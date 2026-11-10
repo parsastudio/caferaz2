@@ -370,6 +370,8 @@ useHead({
           :product-copy="siteContent.product"
           @checkout="openCheckoutModal"
         />
+
+        <CheckoutModal />
       </div>
 
       <NuxtErrorBoundary>
