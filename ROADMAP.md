@@ -16,9 +16,9 @@
 - [x] ۳.۳. پیاده‌سازی اندپوینت‌های دیدگاه‌های عمومی (`/api/comments`) و سفارش‌های پروفایل کاربر (`GET /api/profile/orders`)
 
 ## فاز ۴: کامپوزبل‌های مرکزی، سیستم دیزاین پایه و صفحه اصلی محصول (Landing & Customizer)
-- [ ] ۴.۱. پیاده‌سازی کامپوزبل‌های واکنشی (`useAuthState`, `useSiteData`, `useCoffeeCustomizer`)
-- [ ] ۴.۲. پیاده‌سازی کامپوننت‌های پایه UI و کامپوننت‌های Layout (`GlobalStatusBar`, `AppFooter`, `RouteProgressBar`)
-- [ ] ۴.۳. پیاده‌سازی کامپوننت‌های سفارشی‌ساز قهوه، بخش نظرات با Optimistic UI، مزایا و سوالات متداول در `app/pages/index.vue`
+- [x] ۴.۱. پیاده‌سازی کامپوزبل‌های واکنشی (`useAuthState`, `useSiteData`, `useCoffeeCustomizer`, `useToast`)
+- [x] ۴.۲. پیاده‌سازی کامپوننت‌های پایه UI و کامپوننت‌های Layout (`AdminStatusBar`, `UserStatusBar`, `AppFooter`, `default.vue`)
+- [x] ۴.۳. پیاده‌سازی کامپوننت‌های سفارشی‌ساز قهوه، بخش نظرات با Optimistic UI، مزایا و سوالات متداول در `app/pages/index.vue`
 
 ## فاز ۵: جریان تسویه حساب چندمرحله‌ای (Checkout)، صفحه ورود و پیشخوان کاربری
 - [ ] ۵.۱. پیاده‌سازی کامپوزبل `useCheckoutFlow` و کامپوننت‌های ۴ مرحله‌ای مودال تسویه حساب
