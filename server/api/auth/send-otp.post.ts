@@ -24,12 +24,12 @@ export default defineEventHandler(async (event) => {
     };
   }
 
-  const isValidTiming = verifyFormToken(parsed.data.formToken, 600);
+  const isValidTiming = verifyFormToken(parsed.data.formToken, 1000);
   if (!isValidTiming) {
     throw createError({
       statusCode: 400,
       statusMessage:
-        'توکن امنیتی فرم منقضی شده است. لطفاً دوباره تلاش فرمایید.',
+        'درخواست نامعتبر یا منقضی شده است. لطفاً دوباره تلاش فرمایید.',
     });
   }
 

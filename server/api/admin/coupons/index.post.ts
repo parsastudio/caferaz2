@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { createError, readBody } from 'h3';
 import { db } from '../../../db';
-import { coupons } from '../../../db/schema';
+import { coupons, couponUsages } from '../../../db/schema';
 import { generateId } from '../../../utils/crypto';
 import { requireAdminAuth } from '../../../utils/session';
 import { toAdminCouponDto } from '../../../utils/dto-mappers';
@@ -70,35 +70,66 @@ export default defineEventHandler(async (event) => {
   }
 
   const [existingCode] = await db
-    .select({ id: coupons.id })
+    .select()
     .from(coupons)
     .where(eq(coupons.code, finalCode))
     .limit(1);
 
-  if (existingCode) {
+  if (existingCode && !existingCode.deletedAt) {
     throw createError({
       statusCode: 400,
       statusMessage: 'این کد تخفیف قبلاً در سیستم ثبت شده است.',
     });
   }
 
-  const [inserted] = await db
-    .insert(coupons)
-    .values({
-      id: generateId('cp'),
-      code: finalCode,
-      type: input.type,
-      discountType: input.discountType,
-      discountValue: input.discountValue,
-      productId: input.productId || null,
-      minWeightGrams: input.minWeightGrams || null,
-      validFrom: validFromDate,
-      validTo: validToDate,
-      maxDiscountAmount: input.maxDiscountAmount || null,
-      isActive: input.isActive,
-      allowStacking: input.allowStacking,
-    })
-    .returning();
+  const inserted = await db.transaction(async (tx) => {
+    if (existingCode && existingCode.deletedAt) {
+      await tx
+        .delete(couponUsages)
+        .where(eq(couponUsages.couponId, existingCode.id));
+
+      const [revived] = await tx
+        .update(coupons)
+        .set({
+          type: input.type,
+          discountType: input.discountType,
+          discountValue: input.discountValue,
+          productId: input.productId || null,
+          minWeightGrams: input.minWeightGrams || null,
+          validFrom: validFromDate,
+          validTo: validToDate,
+          maxDiscountAmount: input.maxDiscountAmount || null,
+          isActive: input.isActive,
+          allowStacking: input.allowStacking,
+          createdAt: new Date(),
+          deletedAt: null,
+        })
+        .where(eq(coupons.id, existingCode.id))
+        .returning();
+
+      return revived;
+    }
+
+    const [created] = await tx
+      .insert(coupons)
+      .values({
+        id: generateId('cp'),
+        code: finalCode,
+        type: input.type,
+        discountType: input.discountType,
+        discountValue: input.discountValue,
+        productId: input.productId || null,
+        minWeightGrams: input.minWeightGrams || null,
+        validFrom: validFromDate,
+        validTo: validToDate,
+        maxDiscountAmount: input.maxDiscountAmount || null,
+        isActive: input.isActive,
+        allowStacking: input.allowStacking,
+      })
+      .returning();
+
+    return created;
+  });
 
   if (!inserted) {
     throw createError({

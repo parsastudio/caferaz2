@@ -229,7 +229,7 @@ export default defineEventHandler(async (event) => {
     const unitPrice = Math.round(
       pricingBreakdown.finalPrice / Math.max(1, payload.quantity),
     );
-    const secureOrderId = `ORD-${crypto.randomInt(10000000, 99999999)}`;
+    const secureOrderId = `ORD-${crypto.randomInt(100000000000, 1000000000000)}`;
 
     const effectivePaymentMethod =
       payload.destination === 'other' ? 'online' : payload.paymentMethod;

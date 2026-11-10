@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, eq, gt, gte, desc, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, lt, or, desc, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { otpRecords } from '../db/schema';
 import { sendOtpSms } from './sms';
@@ -19,14 +19,25 @@ export async function issueOtpCode(
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const twoMinutesAgo = new Date(now.getTime() - 2 * 60 * 1000);
+  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  // ۱. بررسی سقف کلی درخواست‌های یک IP در ساعت (حداکثر ۳۰ درخواست)
+  // پاک‌سازی خودکار رکوردهای منقضی‌شده یا قدیمی‌تر از ۲۴ ساعت
+  await db
+    .delete(otpRecords)
+    .where(
+      or(
+        lt(otpRecords.createdAt, oneDayAgo),
+        and(eq(otpRecords.used, true), lt(otpRecords.expiresAt, oneHourAgo)),
+      ),
+    );
+
+  // ۱. بررسی سقف کلی درخواست‌های یک IP در ساعت (حداکثر ۴۰ درخواست)
   const [ipUsage] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(otpRecords)
     .where(and(eq(otpRecords.ip, ip), gte(otpRecords.createdAt, oneHourAgo)));
 
-  if ((ipUsage?.count ?? 0) >= 30) {
+  if ((ipUsage?.count ?? 0) >= 40) {
     return {
       success: false,
       error:
@@ -101,12 +112,12 @@ export async function issueOtpCode(
     };
   }
 
-  const isDev = process.env.NODE_ENV !== 'production';
+  const isExplicitDev = process.env.NODE_ENV === 'development';
 
   return {
     success: true,
-    message: isDev
-      ? `کد تایید با موفقیت ارسال شد. (کد تستی محیط توسعه: ${generatedCode} یا 1234)`
+    message: isExplicitDev
+      ? `کد تایید با موفقیت ارسال شد. (کد تستی: ${generatedCode})`
       : 'کد تایید با موفقیت پیامک شد.',
   };
 }
@@ -122,7 +133,7 @@ export async function verifyAndConsumeOtpCode(
   const cleanCode = rawCode.trim();
   const now = new Date();
 
-  if (process.env.NODE_ENV !== 'production' && cleanCode === '1234') {
+  if (process.env.NODE_ENV === 'development' && cleanCode === '1234') {
     return true;
   }
 

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
       .select()
       .from(coupons)
       .where(isNull(coupons.deletedAt))
-      .orderBy(desc(coupons.id)),
+      .orderBy(desc(coupons.createdAt), desc(coupons.id)),
     db
       .select({ id: products.id, name: products.name })
       .from(products)

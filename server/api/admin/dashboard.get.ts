@@ -29,7 +29,10 @@ export default defineEventHandler(async (event) => {
       .select({ count: sql<number>`count(*)::int` })
       .from(orders)
       .where(inArray(orders.status, ['unreviewed', 'pending'])),
-    db.select({ count: sql<number>`count(*)::int` }).from(comments),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(comments)
+      .where(isNull(comments.parentCommentId)),
     db
       .select({
         total: sql<number>`coalesce(sum(${orders.finalPrice}), 0)::int`,

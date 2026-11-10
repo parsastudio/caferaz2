@@ -1,10 +1,16 @@
 import { eq } from 'drizzle-orm';
 import { createError, readBody } from 'h3';
+import { z } from 'zod';
 import { db } from '../../../db';
 import { options } from '../../../db/schema';
 import { hashPassword, verifyPassword } from '../../../utils/crypto';
 import { requireAdminAuth } from '../../../utils/session';
 import { UpdateAdminPasswordInputSchema } from '~/domain/auth.schema';
+
+const StoredAdminCredsSchema = z.object({
+  username: z.string(),
+  passwordHash: z.string(),
+});
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
@@ -26,16 +32,16 @@ export default defineEventHandler(async (event) => {
     .where(eq(options.key, 'admin_credentials'))
     .limit(1);
 
-  const storedCreds = credRow?.value as
-    | { username?: string; passwordHash?: string }
-    | undefined;
+  const parsedCreds = StoredAdminCredsSchema.safeParse(credRow?.value);
 
-  if (!storedCreds?.username || !storedCreds?.passwordHash) {
+  if (!parsedCreds.success) {
     throw createError({
       statusCode: 404,
       statusMessage: 'تنظیمات ادمین یافت نشد.',
     });
   }
+
+  const storedCreds = parsedCreds.data;
 
   const isOldValid = verifyPassword(
     parsed.data.oldPass,

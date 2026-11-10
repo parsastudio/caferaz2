@@ -15,6 +15,7 @@ import type {
   PaymentMethod,
 } from '~/domain/order.schema';
 import type { UserDto } from '~/domain/auth.schema';
+import { formatPersianNumber } from '~/core/normalizers';
 
 type DbProductRow = typeof products.$inferSelect;
 type DbPricingRow = typeof pricing.$inferSelect;
@@ -123,7 +124,7 @@ export function formatOrderDisplayAddress(params: {
       ? 'پیروزی (ارسال رایگان)'
       : params.tehranZone === 'hakimieh'
         ? 'حکیمیه (ارسال رایگان)'
-        : `سایر مناطق تهران (کرایه پیک: ${params.shippingFee.toLocaleString('en-US')} ت)`;
+        : `سایر مناطق تهران (کرایه پیک: ${formatPersianNumber(params.shippingFee)} ت)`;
   const payText =
     params.paymentMethod === 'online' ? 'پرداخت آنلاین' : 'پرداخت در محل';
 

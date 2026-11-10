@@ -8,7 +8,7 @@ import {
 } from './session';
 import { toUserDto } from './dto-mappers';
 import type { GlobalStatusBarData } from '~/domain/auth.schema';
-import { getTehranTodayString } from '~/core/jalali';
+import { getCurrentJalaliMonthStartDate } from '~/core/jalali';
 
 export async function resolveGlobalStatusBarData(
   event: H3Event,
@@ -17,11 +17,7 @@ export async function resolveGlobalStatusBarData(
     const isAdmin = isAdminAuthenticated(event);
 
     if (isAdmin) {
-      const tehranToday = getTehranTodayString();
-      const [yearStr, monthStr] = tehranToday.split('-');
-      const startOfMonth = new Date(
-        `${yearStr || '2026'}-${monthStr || '01'}-01T00:00:00+03:30`,
-      );
+      const startOfMonth = getCurrentJalaliMonthStartDate();
 
       const [pendingOrdersRow, pendingCommentsRow, monthSalesRow] =
         await Promise.all([

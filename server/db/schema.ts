@@ -80,6 +80,7 @@ export const coupons = pgTable(
     validTo: timestamp('valid_to', { withTimezone: true }),
     maxDiscountAmount: integer('max_discount_amount'),
     isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     allowStacking: boolean('allow_stacking').notNull().default(false),
   },

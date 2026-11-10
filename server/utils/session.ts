@@ -93,13 +93,13 @@ export function verifyScopedToken(
 
 export function createFormToken(purpose = 'otp_challenge'): string {
   const timestamp = Date.now();
-  return createScopedToken('form', `${purpose}:${timestamp}`, 15 * 60 * 1000);
+  return createScopedToken('form', `${purpose}:${timestamp}`, 10 * 60 * 1000);
 }
 
 export function verifyFormToken(
   token: string,
-  minAgeMs = 800,
-  maxAgeMs = 15 * 60 * 1000,
+  minAgeMs = 1000,
+  maxAgeMs = 10 * 60 * 1000,
 ): boolean {
   const verified = verifyScopedToken('form', token);
   if (!verified) return false;
