@@ -6,9 +6,9 @@
 - [x] ۱.۳. پیاده‌سازی کامل لایه `app/core/` (توابع خالص قیمت‌گذاری، تخفیف، تقویم جلالی، نرمال‌سازها و درخت نظرات)
 
 ## فاز ۲: لایه دیتابیس (Drizzle ORM)، امنیت سرور و سرویس‌های پایه Nitro
-- [ ] ۲.۱. تعریف اسکیمای کامل PostgreSQL در `server/db/schema.ts` با ساختار نرمال‌شده سفارش‌ها
-- [ ] ۲.۲. راه‌اندازی اتصال دیتابیس `server/db/index.ts` و اسکریپت `server/db/seed.ts`
-- [ ] ۲.۳. پیاده‌سازی ابزارهای امنیتی سرور (`crypto.ts`, `session.ts`, `dto-mappers.ts`, `rate-limit.ts`, `sms.ts`)
+- [x] ۲.۱. تعریف اسکیمای کامل PostgreSQL در `server/db/schema.ts` با ساختار نرمال‌شده سفارش‌ها
+- [x] ۲.۲. راه‌اندازی اتصال دیتابیس `server/db/index.ts` و اسکریپت `server/db/seed.ts`
+- [x] ۲.۳. پیاده‌سازی ابزارهای امنیتی سرور (`crypto.ts`, `session.ts`, `dto-mappers.ts`, `otp.ts`, `sms.ts`, `options-repository.ts`)
 
 ## فاز ۳: پیاده‌سازی APIهای عمومی و احراز هویت در Nitro (`server/api/`)
 - [ ] ۳.۱. پیاده‌سازی اندپوینت `GET /api/bootstrap` و روت‌های احراز هویت (`/api/auth/*`)
