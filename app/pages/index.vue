@@ -191,13 +191,13 @@ useHead({
       <p class="text-xs text-stone-400 leading-relaxed">
         {{ siteContent.error.errorDesc }}
       </p>
-      <UiBaseButton
+      <BaseButton
         class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-2.5 rounded-xl text-xs"
         @click="refresh()"
       >
         <RotateCcw class="w-4 h-4 ml-1.5" />
         {{ siteContent.error.errorRetryBtn }}
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <!-- ۳. حالت خالی (در صورت عدم وجود محصول فعال) -->
@@ -262,7 +262,7 @@ useHead({
                 </p>
               </div>
 
-              <ProductWeightSelector
+              <WeightSelector
                 :selected-weight="selectedWeight"
                 :is-custom-weight="isCustomWeight"
                 :custom-weight-val="customWeightVal"
@@ -273,24 +273,24 @@ useHead({
                 @blur-custom="normalizeCustomWeightOnBlur"
               />
 
-              <ProductBlendSelector
+              <BlendSelector
                 v-model:selected-blend="selectedBlend"
                 :blend-profile="blendProfile"
                 :product-copy="siteContent.product"
               />
 
-              <ProductGrindSelector
+              <GrindSelector
                 v-model:selected-grind="selectedGrind"
                 :product-copy="siteContent.product"
               />
 
-              <ProductQuantitySelector
+              <QuantitySelector
                 v-model:quantity="quantity"
                 :remaining-stock-count="remainingStockCount"
                 :product-copy="siteContent.product"
               />
 
-              <ProductPriceSummary
+              <PriceSummary
                 :base-price="priceMetrics.basePrice"
                 :final-price="priceMetrics.finalPrice"
                 :is-out-of-stock="isOutOfStock"
@@ -310,14 +310,14 @@ useHead({
                   sectionErr?.message || siteContent.error.widgetErrorDefault
                 }}
               </p>
-              <UiBaseButton
+              <BaseButton
                 size="sm"
                 variant="outline"
                 @click="clearError()"
               >
                 <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
                 {{ siteContent.error.widgetErrorRetry }}
-              </UiBaseButton>
+              </BaseButton>
             </div>
           </template>
         </NuxtErrorBoundary>
@@ -340,19 +340,19 @@ useHead({
               <p class="text-xs font-bold text-stone-300">
                 {{ siteContent.error.widgetErrorDefault }}
               </p>
-              <UiBaseButton
+              <BaseButton
                 size="sm"
                 variant="outline"
                 @click="clearError()"
               >
                 <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
                 {{ siteContent.error.widgetErrorRetry }}
-              </UiBaseButton>
+              </BaseButton>
             </div>
           </template>
         </NuxtErrorBoundary>
 
-        <ProductCommentModal
+        <CommentModal
           v-model:open="isCommentModalOpen"
           :reply-parent-id="replyParentId"
           :is-submitting="isSubmittingComment"
@@ -363,7 +363,7 @@ useHead({
           @dismiss-success="commentSuccessMessage = null"
         />
 
-        <ProductMobileStickyBar
+        <MobileStickyBar
           :base-price="priceMetrics.basePrice"
           :final-price="priceMetrics.finalPrice"
           :is-out-of-stock="isOutOfStock"
@@ -375,11 +375,11 @@ useHead({
       </div>
 
       <NuxtErrorBoundary>
-        <LandingWhyCafeRaz :content="siteContent.whyUs" />
+        <WhyCafeRaz :content="siteContent.whyUs" />
       </NuxtErrorBoundary>
 
       <NuxtErrorBoundary>
-        <LandingFaqSection :header="siteContent.faqHeader" :faqs="faqs" />
+        <FaqSection :header="siteContent.faqHeader" :faqs="faqs" />
       </NuxtErrorBoundary>
     </template>
   </div>

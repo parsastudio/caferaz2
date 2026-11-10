@@ -63,7 +63,7 @@ async function handleViewProfile() {
 </script>
 
 <template>
-  <UiBaseModal
+  <BaseModal
     :open="checkoutModalOpen"
     :show-close-button="false"
     max-width-class="sm:max-w-lg md:max-w-xl"
@@ -120,7 +120,7 @@ async function handleViewProfile() {
       class="flex-1 overflow-y-auto p-4 sm:p-6 overflow-x-hidden scrollbar-thin"
     >
       <Transition name="slide-rtl" mode="out-in">
-        <CheckoutUserInfoStep
+        <UserInfoStep
           v-if="step === 'user_info'"
           key="user_info"
           v-model:first-name="firstName"
@@ -138,7 +138,7 @@ async function handleViewProfile() {
           @submit="handleUserInfoSubmit"
         />
 
-        <CheckoutShippingStep
+        <ShippingStep
           v-else-if="step === 'shipping'"
           key="shipping"
           :destination="destination"
@@ -166,7 +166,7 @@ async function handleViewProfile() {
           @submit="handleShippingSubmit"
         />
 
-        <CheckoutOtpStep
+        <OtpStep
           v-else-if="step === 'otp'"
           key="otp"
           :phone="phone"
@@ -182,7 +182,7 @@ async function handleViewProfile() {
           @submit="handleOtpSubmit"
         />
 
-        <CheckoutSuccessStep
+        <SuccessStep
           v-else-if="step === 'success'"
           key="success"
           :first-name="firstName"
@@ -209,5 +209,5 @@ async function handleViewProfile() {
         {{ errorMessage }}
       </div>
     </div>
-  </UiBaseModal>
+  </BaseModal>
 </template>

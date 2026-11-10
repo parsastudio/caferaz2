@@ -11,8 +11,10 @@ import {
 } from 'lucide-vue-next';
 import { toEnglishDigits, toPersianDigits } from '~/core/normalizers';
 import {
+  deepMergeSiteContent,
   flattenContent,
   isItemMatchingCategory,
+  setNestedValue,
 } from '~/core/content-flattener';
 import {
   CATEGORY_TAGS,
@@ -26,6 +28,8 @@ definePageMeta({
 });
 
 const toast = useToast();
+const { siteContent: globalSiteContent, mainProduct: globalMainProduct } =
+  useSiteData();
 
 const { data, status, error, refresh } = await useFetch<{
   siteContent: SiteContent;
@@ -149,6 +153,29 @@ async function handleSaveItem(path: string) {
     );
 
     savedValues.value[path] = valToSave;
+
+    if (path === 'product.name' && globalMainProduct.value) {
+      globalMainProduct.value = {
+        ...globalMainProduct.value,
+        name: valToSave,
+      };
+    } else if (path === 'product.description' && globalMainProduct.value) {
+      globalMainProduct.value = {
+        ...globalMainProduct.value,
+        description: valToSave,
+      };
+    } else {
+      const updatedNested = setNestedValue(
+        globalSiteContent.value as unknown as Record<string, unknown>,
+        path,
+        valToSave,
+      );
+      globalSiteContent.value = deepMergeSiteContent(
+        globalSiteContent.value,
+        updatedNested,
+      );
+    }
+
     toast.success(res.message || 'تغییرات با موفقیت ذخیره شد.');
   } catch (err: unknown) {
     const fetchErr = err as { data?: { statusMessage?: string } };
@@ -171,8 +198,8 @@ async function handleSaveItem(path: string) {
     </div>
 
     <div v-if="status === 'pending' && !data" class="space-y-4">
-      <UiBaseSkeleton class="h-48 w-full rounded-3xl" />
-      <UiBaseSkeleton class="h-44 w-full rounded-3xl" />
+      <BaseSkeleton class="h-48 w-full rounded-3xl" />
+      <BaseSkeleton class="h-44 w-full rounded-3xl" />
     </div>
 
     <div
@@ -183,10 +210,10 @@ async function handleSaveItem(path: string) {
       <p class="text-xs font-bold text-stone-300">
         خطا در بارگذاری متون سایت.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else>
@@ -374,7 +401,7 @@ async function handleSaveItem(path: string) {
                 />
               </div>
 
-              <UiBaseButton
+              <BaseButton
                 :disabled="savingPath === item.path || !isItemDirty(item)"
                 :class="[
                   'font-black px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shrink-0 self-end sm:self-auto h-10',
@@ -392,7 +419,7 @@ async function handleSaveItem(path: string) {
                   <Check class="w-3.5 h-3.5" />
                   ذخیره تغییر
                 </template>
-              </UiBaseButton>
+              </BaseButton>
             </div>
           </div>
         </div>

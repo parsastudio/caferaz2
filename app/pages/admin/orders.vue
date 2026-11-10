@@ -147,8 +147,8 @@ async function handleDeleteOrder(orderId: string) {
     </div>
 
     <div v-if="status === 'pending' && orders.length === 0" class="space-y-4">
-      <UiBaseSkeleton class="h-12 w-full max-w-2xl rounded-2xl" />
-      <UiBaseSkeleton v-for="i in 3" :key="i" class="h-48 w-full rounded-2xl" />
+      <BaseSkeleton class="h-12 w-full max-w-2xl rounded-2xl" />
+      <BaseSkeleton v-for="i in 3" :key="i" class="h-48 w-full rounded-2xl" />
     </div>
 
     <div
@@ -159,10 +159,10 @@ async function handleDeleteOrder(orderId: string) {
       <p class="text-xs font-bold text-stone-300">
         خطا در دریافت لیست سفارش‌ها.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else>
@@ -279,30 +279,30 @@ async function handleDeleteOrder(orderId: string) {
                   <Loader2 class="w-3.5 h-3.5 animate-spin text-gold-500" />
                   در حال بروزرسانی...
                 </span>
-                <UiBaseBadge
+                <BaseBadge
                   v-else-if="order.status === 'completed'"
                   class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px]"
                 >
                   تکمیل شده
-                </UiBaseBadge>
-                <UiBaseBadge
+                </BaseBadge>
+                <BaseBadge
                   v-else-if="order.status === 'pending'"
                   class="bg-gold-500/10 text-gold-500 border-gold-500/20 text-[10px] animate-pulse"
                 >
                   در حال انجام
-                </UiBaseBadge>
-                <UiBaseBadge
+                </BaseBadge>
+                <BaseBadge
                   v-else-if="order.status === 'unreviewed'"
                   class="bg-red-500/10 text-red-400 border-red-500/20 text-[10px] animate-pulse"
                 >
                   بررسی نشده
-                </UiBaseBadge>
-                <UiBaseBadge
+                </BaseBadge>
+                <BaseBadge
                   v-else
                   class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[10px]"
                 >
                   لغو شده
-                </UiBaseBadge>
+                </BaseBadge>
               </div>
             </div>
 

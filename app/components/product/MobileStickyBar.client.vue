@@ -65,7 +65,7 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
           </div>
         </div>
 
-        <UiBaseButton
+        <BaseButton
           :disabled="isOutOfStock"
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-5 py-2.5 rounded-xl text-xs shadow-lg shadow-gold-500/10 flex items-center gap-1.5 shrink-0"
           @click="emit('checkout')"
@@ -76,7 +76,7 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
               ? productCopy.mobileOutOfStockButton
               : productCopy.mobileQuickOrderButton
           }}
-        </UiBaseButton>
+        </BaseButton>
       </div>
     </div>
   </Transition>

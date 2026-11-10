@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { createError, readBody } from 'h3';
 import { db } from '../../../db';
 import { coupons } from '../../../db/schema';
@@ -66,6 +67,19 @@ export default defineEventHandler(async (event) => {
         ).padStart(2, '0')}T23:59:59.999Z`,
       );
     }
+  }
+
+  const [existingCode] = await db
+    .select({ id: coupons.id })
+    .from(coupons)
+    .where(eq(coupons.code, finalCode))
+    .limit(1);
+
+  if (existingCode) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'این کد تخفیف قبلاً در سیستم ثبت شده است.',
+    });
   }
 
   const [inserted] = await db

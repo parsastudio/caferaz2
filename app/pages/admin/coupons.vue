@@ -246,10 +246,10 @@ async function handleCreateCoupon() {
 
     <div v-if="status === 'pending' && coupons.length === 0" class="space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <UiBaseSkeleton v-for="i in 4" :key="i" class="h-24 rounded-2xl" />
+        <BaseSkeleton v-for="i in 4" :key="i" class="h-24 rounded-2xl" />
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <UiBaseSkeleton v-for="i in 3" :key="i" class="h-56 rounded-3xl" />
+        <BaseSkeleton v-for="i in 3" :key="i" class="h-56 rounded-3xl" />
       </div>
     </div>
 
@@ -261,10 +261,10 @@ async function handleCreateCoupon() {
       <p class="text-xs font-bold text-stone-300">
         خطا در دریافت لیست کوپن‌های تخفیف.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else>
@@ -351,7 +351,7 @@ async function handleCreateCoupon() {
             <Ticket class="w-5 h-5 text-gold-500" />
             کدهای تخفیف جاری در سیستم
           </h2>
-          <UiBaseButton
+          <BaseButton
             class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-4 py-2 text-xs rounded-xl flex items-center gap-1.5"
             @click="
               resetCreateForm();
@@ -360,7 +360,7 @@ async function handleCreateCoupon() {
           >
             <Plus class="w-4 h-4" />
             تعریف کوپن تخفیف جدید
-          </UiBaseButton>
+          </BaseButton>
         </div>
 
         <div
@@ -393,7 +393,7 @@ async function handleCreateCoupon() {
 
             <div class="p-5 space-y-3 pb-4">
               <div class="flex items-center justify-between">
-                <UiBaseBadge
+                <BaseBadge
                   :class="[
                     'text-[9px] px-2 py-0.5 rounded-full font-bold',
                     coupon.type === 'product_direct'
@@ -410,27 +410,27 @@ async function handleCreateCoupon() {
                     تخفیف شرطی سیستمی
                   </span>
                   <span v-else>کوپن دستی خریدار</span>
-                </UiBaseBadge>
+                </BaseBadge>
 
                 <div class="flex items-center gap-1.5">
-                  <UiBaseBadge
+                  <BaseBadge
                     v-if="isCouponExpired(coupon)"
                     class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
                   >
                     منقضی شده
-                  </UiBaseBadge>
-                  <UiBaseBadge
+                  </BaseBadge>
+                  <BaseBadge
                     v-else-if="coupon.isActive"
                     class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
                   >
                     فعال
-                  </UiBaseBadge>
-                  <UiBaseBadge
+                  </BaseBadge>
+                  <BaseBadge
                     v-else
                     class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[9px]"
                   >
                     غیرفعال
-                  </UiBaseBadge>
+                  </BaseBadge>
                 </div>
               </div>
 
@@ -533,7 +533,7 @@ async function handleCreateCoupon() {
         </div>
 
         <!-- مودال تعریف کوپن جدید -->
-        <UiBaseModal
+        <BaseModal
           v-model:open="isCreateOpen"
           max-width-class="sm:max-w-lg"
         >
@@ -734,24 +734,24 @@ async function handleCreateCoupon() {
             <div
               class="border-t border-stone-800 pt-4 mt-6 flex justify-end gap-2"
             >
-              <UiBaseButton
+              <BaseButton
                 type="button"
                 variant="ghost"
                 class="text-stone-400 hover:text-stone-200 text-xs"
                 @click="isCreateOpen = false"
               >
                 انصراف
-              </UiBaseButton>
-              <UiBaseButton
+              </BaseButton>
+              <BaseButton
                 type="submit"
                 :disabled="isSubmitting"
                 class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-5 py-2.5 rounded-xl text-xs"
               >
                 {{ isSubmitting ? 'در حال ثبت...' : 'تعریف نهایی کوپن تخفیف' }}
-              </UiBaseButton>
+              </BaseButton>
             </div>
           </form>
-        </UiBaseModal>
+        </BaseModal>
       </div>
     </NuxtErrorBoundary>
   </div>

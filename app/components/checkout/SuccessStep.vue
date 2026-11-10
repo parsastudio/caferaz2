@@ -125,20 +125,20 @@ const emit = defineEmits<{
     </p>
 
     <div class="flex flex-col gap-2 max-w-xs mx-auto pt-2">
-      <UiBaseButton
+      <BaseButton
         class="w-full bg-gold-500 hover:bg-gold-600 text-stone-950 font-black py-4 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-gold-500/5"
         @click="emit('viewProfile')"
       >
         {{ checkoutCopy.profileRedirectButton }}
         <ArrowRight class="w-4 h-4" />
-      </UiBaseButton>
-      <UiBaseButton
+      </BaseButton>
+      <BaseButton
         variant="ghost"
         class="w-full text-stone-400 hover:text-stone-200 text-[11px] font-bold"
         @click="emit('close')"
       >
         {{ checkoutCopy.closeModalButton }}
-      </UiBaseButton>
+      </BaseButton>
     </div>
   </div>
 </template>

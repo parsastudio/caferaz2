@@ -43,7 +43,7 @@ function formatTime(seconds: number): string {
     dir="rtl"
     @submit.prevent="emit('submit')"
   >
-    <CheckoutOrderSummaryCard
+    <OrderSummaryCard
       :blend="summaryData.blend"
       :grind="summaryData.grind"
       :weight-grams="summaryData.weightGrams"
@@ -72,7 +72,7 @@ function formatTime(seconds: number): string {
       </p>
     </div>
 
-    <UiBaseOtpInput
+    <BaseOtpInput
       :model-value="otp"
       :disabled="isSubmitting"
       :has-error="Boolean(fieldErrors.otp)"
@@ -116,7 +116,7 @@ function formatTime(seconds: number): string {
         </span>
       </div>
       <div class="flex gap-2">
-        <UiBaseButton
+        <BaseButton
           type="button"
           variant="ghost"
           :disabled="isSubmitting"
@@ -124,8 +124,8 @@ function formatTime(seconds: number): string {
           @click="emit('back')"
         >
           {{ checkoutCopy.editDetailsButton }}
-        </UiBaseButton>
-        <UiBaseButton
+        </BaseButton>
+        <BaseButton
           type="submit"
           :disabled="isSubmitting"
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold px-5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs"
@@ -138,7 +138,7 @@ function formatTime(seconds: number): string {
                 : checkoutCopy.verifyAndSubmitButton
             }}
           </span>
-        </UiBaseButton>
+        </BaseButton>
       </div>
     </div>
   </form>

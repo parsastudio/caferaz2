@@ -62,12 +62,12 @@ function formatJalaliDate(isoStr: string | undefined): string {
     <div class="max-w-4xl mx-auto">
       <!-- ۱. وضعیت در حال بارگذاری (اسکلتون هم‌اندازه) -->
       <div v-if="status === 'pending' && !data" class="space-y-8">
-        <UiBaseSkeleton class="h-28 w-full rounded-2xl" />
-        <UiBaseSkeleton class="h-44 w-full rounded-2xl" />
+        <BaseSkeleton class="h-28 w-full rounded-2xl" />
+        <BaseSkeleton class="h-44 w-full rounded-2xl" />
         <div class="space-y-4">
-          <UiBaseSkeleton class="h-8 w-48 rounded-lg" />
-          <UiBaseSkeleton class="h-40 w-full rounded-2xl" />
-          <UiBaseSkeleton class="h-40 w-full rounded-2xl" />
+          <BaseSkeleton class="h-8 w-48 rounded-lg" />
+          <BaseSkeleton class="h-40 w-full rounded-2xl" />
+          <BaseSkeleton class="h-40 w-full rounded-2xl" />
         </div>
       </div>
 
@@ -84,13 +84,13 @@ function formatJalaliDate(isoStr: string | undefined): string {
         <p class="text-sm font-bold text-stone-200">
           {{ siteContent.error.errorTitle }}
         </p>
-        <UiBaseButton
+        <BaseButton
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-5 py-2 rounded-xl text-xs"
           @click="refresh()"
         >
           <RotateCcw class="w-4 h-4 ml-1.5" />
           {{ siteContent.error.errorRetryBtn }}
-        </UiBaseButton>
+        </BaseButton>
       </div>
 
       <!-- ۳. وضعیت موفق با ErrorBoundary -->
@@ -111,11 +111,11 @@ function formatJalaliDate(isoStr: string | undefined): string {
                     {{ pCopy.greetingPrefix }}
                     {{ user?.name || pCopy.defaultUserName }}
                   </h1>
-                  <UiBaseBadge
+                  <BaseBadge
                     class="bg-gold-500/10 text-gold-400 border-gold-500/20 text-[10px] font-bold px-2 py-0.5 rounded-full"
                   >
                     {{ pCopy.userPanelBadge }}
-                  </UiBaseBadge>
+                  </BaseBadge>
                 </div>
                 <p class="text-xs text-stone-400 font-medium font-sans">
                   {{ pCopy.phoneLabel }}
@@ -234,30 +234,30 @@ function formatJalaliDate(isoStr: string | undefined): string {
                   </div>
 
                   <div class="flex items-center gap-2">
-                    <UiBaseBadge
+                    <BaseBadge
                       v-if="order.status === 'completed'"
                       class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px]"
                     >
                       {{ pCopy.statusCompleted }}
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="order.status === 'pending'"
                       class="bg-gold-500/10 text-gold-500 border-gold-500/20 text-[10px] animate-pulse"
                     >
                       {{ pCopy.statusPending }}
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="order.status === 'unreviewed'"
                       class="bg-red-500/10 text-red-400 border-red-500/20 text-[10px] animate-pulse"
                     >
                       {{ pCopy.statusUnreviewed }}
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else
                       class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[10px]"
                     >
                       {{ pCopy.statusCancelled }}
-                    </UiBaseBadge>
+                    </BaseBadge>
                   </div>
                 </div>
 

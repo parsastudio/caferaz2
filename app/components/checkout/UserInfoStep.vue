@@ -43,7 +43,7 @@ function handlePhoneInput(event: Event) {
 
 <template>
   <form class="space-y-4" @submit.prevent="emit('submit')">
-    <CheckoutOrderSummaryCard
+    <OrderSummaryCard
       :blend="summaryData.blend"
       :grind="summaryData.grind"
       :weight-grams="summaryData.weightGrams"
@@ -222,15 +222,15 @@ function handlePhoneInput(event: Event) {
         </span>
       </div>
       <div class="flex gap-2">
-        <UiBaseButton
+        <BaseButton
           type="button"
           variant="ghost"
           class="text-stone-400 hover:text-stone-200 text-xs"
           @click="emit('close')"
         >
           {{ checkoutCopy.cancelButton }}
-        </UiBaseButton>
-        <UiBaseButton
+        </BaseButton>
+        <BaseButton
           type="submit"
           :disabled="isCheckingPhone"
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold px-5 py-2.5 rounded-xl text-xs"
@@ -240,7 +240,7 @@ function handlePhoneInput(event: Event) {
               ? checkoutCopy.checkingButton
               : checkoutCopy.nextStepButton
           }}
-        </UiBaseButton>
+        </BaseButton>
       </div>
     </div>
   </form>

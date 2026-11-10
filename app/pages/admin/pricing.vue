@@ -29,6 +29,7 @@ definePageMeta({
 });
 
 const toast = useToast();
+const { mainProduct } = useSiteData();
 
 const { data, status, error, refresh } = await useFetch<{
   product: ProductDto;
@@ -137,6 +138,19 @@ async function handleSubmit() {
       },
     );
 
+    if (mainProduct.value && mainProduct.value.id === data.value.product.id) {
+      mainProduct.value = {
+        ...mainProduct.value,
+        stockGrams: Math.round(stockKg.value * 1000),
+        tehranDeliveryFee: deliveryFee.value,
+        lastRoastDate: currentGregorianDate.value,
+        pricing: {
+          pricePerKgArabica: arabicaRaw.value,
+          pricePerKgRobusta: robustaRaw.value,
+        },
+      };
+    }
+
     toast.success(
       res.message ||
         'نرخ‌های پایه، موجودی انبار، کرایه پیک و تاریخ رست ذخیره شدند.',
@@ -162,7 +176,7 @@ async function handleSubmit() {
     </div>
 
     <div v-if="status === 'pending' && !data" class="space-y-4">
-      <UiBaseSkeleton class="h-80 w-full rounded-3xl" />
+      <BaseSkeleton class="h-80 w-full rounded-3xl" />
     </div>
 
     <div
@@ -173,10 +187,10 @@ async function handleSubmit() {
       <p class="text-xs font-bold text-stone-300">
         خطا در بارگذاری اطلاعات قیمت‌گذاری.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else-if="data?.product">

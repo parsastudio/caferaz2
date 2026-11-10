@@ -127,7 +127,7 @@ async function handleSubmit() {
         </div>
 
         <div class="pt-2">
-          <UiBaseButton
+          <BaseButton
             type="submit"
             :disabled="isSubmitting"
             class="w-full py-6 text-sm font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-2"
@@ -137,7 +137,7 @@ async function handleSubmit() {
               درحال ورود به سیستم...
             </template>
             <template v-else>ورود به مدیریت</template>
-          </UiBaseButton>
+          </BaseButton>
         </div>
       </form>
     </div>

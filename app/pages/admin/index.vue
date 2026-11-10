@@ -52,11 +52,11 @@ watch(
 
     <div v-if="status === 'pending' && !data" class="space-y-8">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <UiBaseSkeleton v-for="i in 4" :key="i" class="h-24 rounded-2xl" />
+        <BaseSkeleton v-for="i in 4" :key="i" class="h-24 rounded-2xl" />
       </div>
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <UiBaseSkeleton class="h-52 rounded-2xl" />
-        <UiBaseSkeleton class="h-52 rounded-2xl" />
+        <BaseSkeleton class="h-52 rounded-2xl" />
+        <BaseSkeleton class="h-52 rounded-2xl" />
       </div>
     </div>
 
@@ -68,10 +68,10 @@ watch(
       <p class="text-xs font-bold text-stone-300">
         خطا در دریافت آمار پیشخوان مدیریت.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else-if="data">

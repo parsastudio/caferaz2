@@ -88,7 +88,7 @@ const discountPercent = computed(() =>
       </span>
     </div>
 
-    <UiBaseButton
+    <BaseButton
       :disabled="isOutOfStock"
       :variant="isOutOfStock ? 'secondary' : 'default'"
       class="w-full py-6 text-sm md:text-base font-black rounded-xl shadow-lg bg-gold-500 hover:bg-gold-600 text-stone-950 disabled:bg-stone-800 disabled:text-stone-500 relative z-10"
@@ -100,6 +100,6 @@ const discountPercent = computed(() =>
           ? productCopy.outOfStockButton
           : productCopy.orderCheckoutButton
       }}
-    </UiBaseButton>
+    </BaseButton>
   </div>
 </template>

@@ -411,7 +411,7 @@ function handlePostalCodeInput(event: Event) {
             )
           "
         />
-        <UiBaseButton
+        <BaseButton
           v-if="appliedCoupon"
           type="button"
           variant="destructive"
@@ -419,8 +419,8 @@ function handlePostalCodeInput(event: Event) {
           @click="emit('removeCoupon')"
         >
           {{ checkoutCopy.removeCouponButton }}
-        </UiBaseButton>
-        <UiBaseButton
+        </BaseButton>
+        <BaseButton
           v-else
           type="button"
           :disabled="isApplyingCoupon || !couponCode.trim()"
@@ -432,7 +432,7 @@ function handlePostalCodeInput(event: Event) {
               ? checkoutCopy.applyingCouponButton
               : checkoutCopy.applyCouponButton
           }}
-        </UiBaseButton>
+        </BaseButton>
       </div>
       <p v-if="couponError" class="text-[10px] text-destructive font-bold">
         {{ couponError }}
@@ -538,7 +538,7 @@ function handlePostalCodeInput(event: Event) {
         </span>
       </div>
       <div class="flex gap-2">
-        <UiBaseButton
+        <BaseButton
           v-if="!isLoggedIn"
           type="button"
           variant="ghost"
@@ -546,8 +546,8 @@ function handlePostalCodeInput(event: Event) {
           @click="emit('back')"
         >
           {{ checkoutCopy.backButton }}
-        </UiBaseButton>
-        <UiBaseButton
+        </BaseButton>
+        <BaseButton
           type="submit"
           :disabled="isSubmitting"
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold px-5 py-2.5 rounded-xl text-xs"
@@ -563,7 +563,7 @@ function handlePostalCodeInput(event: Event) {
                 : checkoutCopy.getOtpCodeButton
             }}
           </span>
-        </UiBaseButton>
+        </BaseButton>
       </div>
     </div>
   </form>

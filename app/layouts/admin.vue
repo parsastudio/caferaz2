@@ -19,6 +19,6 @@ const { isLoggingOut, logoutAdmin } = useAuthState();
     >
       <slot />
     </main>
-    <UiToastContainer />
+    <ToastContainer />
   </div>
 </template>

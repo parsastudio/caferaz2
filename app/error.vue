@@ -46,13 +46,13 @@ function handleGoHome() {
         {{ errCopy.notFoundDesc }}
       </p>
 
-      <UiBaseButton
+      <BaseButton
         class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-3 rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-gold-500/10"
         @click="handleGoHome"
       >
         <Home class="w-4 h-4" />
         <span>{{ errCopy.notFoundHomeBtn }}</span>
-      </UiBaseButton>
+      </BaseButton>
     </template>
 
     <template v-else>
@@ -69,13 +69,13 @@ function handleGoHome() {
         {{ error?.statusMessage || errCopy.errorDesc }}
       </p>
 
-      <UiBaseButton
+      <BaseButton
         class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-2.5 rounded-xl text-xs flex items-center gap-2"
         @click="handleGoHome"
       >
         <RotateCcw class="w-4 h-4" />
         <span>{{ errCopy.notFoundHomeBtn }}</span>
-      </UiBaseButton>
+      </BaseButton>
     </template>
   </div>
 </template>

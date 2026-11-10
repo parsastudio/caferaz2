@@ -71,7 +71,7 @@ function handleClose() {
 </script>
 
 <template>
-  <UiBaseModal
+  <BaseModal
     :open="open"
     max-width-class="sm:max-w-lg md:max-w-xl"
     @update:open="handleClose"
@@ -104,12 +104,12 @@ function handleClose() {
       <p class="text-sm font-bold text-emerald-400">
         {{ submitSuccessMessage || productCopy.commentSuccessNotice }}
       </p>
-      <UiBaseButton
+      <BaseButton
         class="w-full bg-stone-800 hover:bg-stone-700 text-stone-100 font-bold py-2.5 rounded-xl"
         @click="handleClose"
       >
         {{ productCopy.commentSuccessDismiss }}
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <form
@@ -229,7 +229,7 @@ function handleClose() {
       </div>
 
       <div class="border-t border-stone-800 pt-4 mt-2 flex justify-end gap-2">
-        <UiBaseButton
+        <BaseButton
           type="button"
           variant="ghost"
           :disabled="isSubmitting"
@@ -237,8 +237,8 @@ function handleClose() {
           @click="handleClose"
         >
           {{ productCopy.commentCancelButton }}
-        </UiBaseButton>
-        <UiBaseButton
+        </BaseButton>
+        <BaseButton
           type="submit"
           :disabled="isSubmitting"
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold px-5 py-2.5 rounded-xl flex items-center gap-1.5"
@@ -251,8 +251,8 @@ function handleClose() {
                 : productCopy.commentSubmitButton
             }}
           </span>
-        </UiBaseButton>
+        </BaseButton>
       </div>
     </form>
-  </UiBaseModal>
+  </BaseModal>
 </template>

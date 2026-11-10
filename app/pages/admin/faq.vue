@@ -17,6 +17,7 @@ definePageMeta({
 });
 
 const toast = useToast();
+const { faqs: globalFaqs } = useSiteData();
 
 const { data, status, error, refresh } = await useFetch<{
   faqs: FaqItem[];
@@ -76,6 +77,7 @@ async function handleCreateFaq() {
     });
 
     faqs.value = [...faqs.value, res.faq];
+    globalFaqs.value = faqs.value;
     draftQuestions.value[res.faq.id] = res.faq.question;
     draftAnswers.value[res.faq.id] = res.faq.answer;
     newQuestion.value = '';
@@ -110,6 +112,7 @@ async function handleUpdateFaq(faq: FaqItem) {
     faqs.value = faqs.value.map((item) =>
       item.id === faq.id ? res.faq : item,
     );
+    globalFaqs.value = faqs.value;
     draftQuestions.value[faq.id] = res.faq.question;
     draftAnswers.value[faq.id] = res.faq.answer;
     toast.success(res.message || 'تغییرات ذخیره شد.');
@@ -140,6 +143,7 @@ async function handleDeleteFaq(id: string) {
     );
 
     faqs.value = faqs.value.filter((item) => item.id !== id);
+    globalFaqs.value = faqs.value;
     toast.success(res.message || 'سوال متداول حذف شد.');
   } catch (err: unknown) {
     const fetchErr = err as { data?: { statusMessage?: string } };
@@ -161,8 +165,8 @@ async function handleDeleteFaq(id: string) {
     </div>
 
     <div v-if="status === 'pending' && faqs.length === 0" class="space-y-4">
-      <UiBaseSkeleton class="h-52 w-full rounded-3xl" />
-      <UiBaseSkeleton v-for="i in 3" :key="i" class="h-40 w-full rounded-2xl" />
+      <BaseSkeleton class="h-52 w-full rounded-3xl" />
+      <BaseSkeleton v-for="i in 3" :key="i" class="h-40 w-full rounded-2xl" />
     </div>
 
     <div
@@ -173,10 +177,10 @@ async function handleDeleteFaq(id: string) {
       <p class="text-xs font-bold text-stone-300">
         خطا در دریافت سوالات متداول.
       </p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else>
@@ -219,7 +223,7 @@ async function handleDeleteFaq(id: string) {
             />
 
             <div class="flex justify-end pt-1">
-              <UiBaseButton
+              <BaseButton
                 type="submit"
                 :disabled="
                   isCreating || !newQuestion.trim() || !newAnswer.trim()
@@ -234,7 +238,7 @@ async function handleDeleteFaq(id: string) {
                   <Plus class="w-4 h-4" />
                   افزودن به لیست سوالات
                 </template>
-              </UiBaseButton>
+              </BaseButton>
             </div>
           </form>
         </div>
@@ -293,7 +297,7 @@ async function handleDeleteFaq(id: string) {
                 </div>
 
                 <div class="flex items-center gap-2 self-end sm:self-auto">
-                  <UiBaseButton
+                  <BaseButton
                     size="sm"
                     :disabled="savingId === faq.id || !isFaqDirty(faq)"
                     :class="[
@@ -312,9 +316,9 @@ async function handleDeleteFaq(id: string) {
                       <Check class="w-3.5 h-3.5" />
                       ذخیره تغییر
                     </template>
-                  </UiBaseButton>
+                  </BaseButton>
 
-                  <UiBaseButton
+                  <BaseButton
                     size="sm"
                     variant="ghost"
                     :disabled="deletingId === faq.id"
@@ -323,7 +327,7 @@ async function handleDeleteFaq(id: string) {
                     @click="handleDeleteFaq(faq.id)"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
-                  </UiBaseButton>
+                  </BaseButton>
                 </div>
               </div>
 

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { createError, getRouterParam } from 'h3';
 import { db } from '../../../db';
 import { comments } from '../../../db/schema';
@@ -16,7 +16,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  await db.delete(comments).where(eq(comments.id, commentId));
+  await db
+    .delete(comments)
+    .where(
+      or(eq(comments.id, commentId), eq(comments.parentCommentId, commentId)),
+    );
   const authStatus = await resolveGlobalStatusBarData(event);
 
   return {

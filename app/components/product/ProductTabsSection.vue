@@ -67,13 +67,13 @@ function formatCommentDate(isoStr: string): string {
         <h3 class="text-lg font-black text-stone-200">
           {{ productCopy.commentsSectionTitle }}
         </h3>
-        <UiBaseButton
+        <BaseButton
           class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold"
           @click="emit('openNewComment')"
         >
           <Plus class="w-4 h-4 ml-1.5" />
           {{ productCopy.newCommentButton }}
-        </UiBaseButton>
+        </BaseButton>
       </div>
 
       <div
@@ -173,6 +173,15 @@ function formatCommentDate(isoStr: string): string {
               <p class="text-xs text-stone-300 pr-0 sm:pr-9 leading-relaxed">
                 {{ reply.commentText }}
               </p>
+              <div class="pr-0 sm:pr-9">
+                <button
+                  type="button"
+                  class="text-xs text-gold-500 hover:text-gold-400 hover:underline transition-colors font-bold cursor-pointer"
+                  @click="emit('openReplyComment', comment.id)"
+                >
+                  {{ productCopy.replyButtonText }}
+                </button>
+              </div>
             </div>
           </div>
         </div>

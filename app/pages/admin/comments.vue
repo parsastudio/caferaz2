@@ -85,8 +85,12 @@ const spamCount = computed(
 
 const filteredComments = computed(() =>
   comments.value.filter((c) => {
-    const st = c.status || 'pending';
-    return statusFilter.value === 'all' ? true : st === statusFilter.value;
+    if (statusFilter.value === 'all') return true;
+    const rootStatus = c.status || 'pending';
+    if (rootStatus === statusFilter.value) return true;
+    return c.replies?.some(
+      (r) => (r.status || 'pending') === statusFilter.value,
+    );
   }),
 );
 
@@ -246,8 +250,8 @@ async function handleReplySubmit(parentId: string) {
     </div>
 
     <div v-if="status === 'pending' && comments.length === 0" class="space-y-4">
-      <UiBaseSkeleton class="h-12 w-full max-w-xl rounded-2xl" />
-      <UiBaseSkeleton v-for="i in 3" :key="i" class="h-36 w-full rounded-2xl" />
+      <BaseSkeleton class="h-12 w-full max-w-xl rounded-2xl" />
+      <BaseSkeleton v-for="i in 3" :key="i" class="h-36 w-full rounded-2xl" />
     </div>
 
     <div
@@ -256,10 +260,10 @@ async function handleReplySubmit(parentId: string) {
     >
       <AlertCircle class="w-8 h-8 text-red-400 mx-auto" />
       <p class="text-xs font-bold text-stone-300">خطا در بارگذاری دیدگاه‌ها.</p>
-      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+      <BaseButton size="sm" variant="outline" @click="refresh()">
         <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
         تلاش مجدد
-      </UiBaseButton>
+      </BaseButton>
     </div>
 
     <NuxtErrorBoundary v-else>
@@ -364,32 +368,32 @@ async function handleReplySubmit(parentId: string) {
                     class="text-xs font-bold text-stone-200 flex flex-wrap items-center gap-1.5"
                   >
                     <span>{{ comment.firstName || 'کاربر کافه راز' }}</span>
-                    <UiBaseBadge
+                    <BaseBadge
                       v-if="comment.status === 'approved'"
                       class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
                     >
                       منتشر شده
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="
                         !comment.status || comment.status === 'pending'
                       "
                       class="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse"
                     >
                       در انتظار تایید
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="comment.status === 'rejected'"
                       class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
                     >
                       رد شده
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else
                       class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
                     >
                       اسپم
-                    </UiBaseBadge>
+                    </BaseBadge>
                   </span>
                   <span class="text-[10px] text-stone-500 mt-0.5 font-sans">
                     {{ formatCommentDate(comment.createdAt) }}
@@ -587,30 +591,30 @@ async function handleReplySubmit(parentId: string) {
                     <span class="text-xs font-bold text-stone-200">
                       {{ reply.firstName }}
                     </span>
-                    <UiBaseBadge
+                    <BaseBadge
                       v-if="reply.status === 'approved'"
                       class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
                     >
                       منتشر شده
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="!reply.status || reply.status === 'pending'"
                       class="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse"
                     >
                       در انتظار تایید
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else-if="reply.status === 'rejected'"
                       class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
                     >
                       رد شده
-                    </UiBaseBadge>
-                    <UiBaseBadge
+                    </BaseBadge>
+                    <BaseBadge
                       v-else
                       class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
                     >
                       اسپم
-                    </UiBaseBadge>
+                    </BaseBadge>
                     <span class="text-[10px] text-stone-500 font-sans">
                       {{ formatCommentDate(reply.createdAt) }}
                     </span>
@@ -636,6 +640,16 @@ async function handleReplySubmit(parentId: string) {
                       @click="handleStatusChange(reply.id, 'rejected')"
                     >
                       <EyeOff class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      v-if="reply.status !== 'spam'"
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg border border-stone-800 cursor-pointer"
+                      title="علامت‌گذاری پاسخ به عنوان اسپم"
+                      @click="handleStatusChange(reply.id, 'spam')"
+                    >
+                      <ShieldAlert class="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"

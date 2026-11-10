@@ -326,7 +326,7 @@ async function handleOtpVerify() {
             {{ errorMsg }}
           </div>
 
-          <UiBaseButton
+          <BaseButton
             type="submit"
             :disabled="isSubmitting"
             class="w-full py-6 text-xs font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-1.5"
@@ -339,7 +339,7 @@ async function handleOtpVerify() {
               {{ mode === 'login' ? authCopy.loginCta : authCopy.registerCta }}
               <ArrowRight class="w-4 h-4 rotate-180" />
             </template>
-          </UiBaseButton>
+          </BaseButton>
         </form>
 
         <form
@@ -366,7 +366,7 @@ async function handleOtpVerify() {
               <MessageSquare class="w-3.5 h-3.5 text-stone-500" />
               {{ authCopy.otpLabel }} <span class="text-red-500">*</span>
             </label>
-            <UiBaseOtpInput
+            <BaseOtpInput
               v-model="otp"
               :disabled="isSubmitting"
               :has-error="Boolean(errorMsg)"
@@ -381,7 +381,7 @@ async function handleOtpVerify() {
           </div>
 
           <div class="flex gap-2">
-            <UiBaseButton
+            <BaseButton
               type="button"
               variant="ghost"
               :disabled="isSubmitting"
@@ -393,8 +393,8 @@ async function handleOtpVerify() {
               "
             >
               {{ authCopy.fixDetailsButton }}
-            </UiBaseButton>
-            <UiBaseButton
+            </BaseButton>
+            <BaseButton
               type="submit"
               :disabled="isSubmitting"
               class="flex-1 py-6 text-xs font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-1.5"
@@ -406,7 +406,7 @@ async function handleOtpVerify() {
               <template v-else>
                 {{ authCopy.loginFinalCta }}
               </template>
-            </UiBaseButton>
+            </BaseButton>
           </div>
         </form>
       </Transition>

@@ -27,7 +27,7 @@ if (!mainProduct.value) {
   <div class="min-h-screen flex flex-col bg-background text-foreground" dir="rtl">
     <NuxtLoadingIndicator color="#df9a42" :height="3" />
 
-    <LayoutAdminStatusBar
+    <AdminStatusBar
       v-if="authStatus.type === 'admin'"
       :month-sales="authStatus.data.monthSales"
       :pending-orders-count="authStatus.data.pendingOrdersCount"
@@ -36,7 +36,7 @@ if (!mainProduct.value) {
       @logout="logoutAdmin"
     />
 
-    <LayoutUserStatusBar
+    <UserStatusBar
       v-else-if="authStatus.type === 'user'"
       :user="authStatus.data.user"
       :pending-user-orders-count="authStatus.data.pendingUserOrdersCount"
@@ -49,7 +49,7 @@ if (!mainProduct.value) {
       <slot />
     </main>
 
-    <LayoutAppFooter :content="siteContent.layout" />
-    <UiToastContainer />
+    <AppFooter :content="siteContent.layout" />
+    <ToastContainer />
   </div>
 </template>

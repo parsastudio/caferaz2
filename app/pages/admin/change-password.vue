@@ -110,7 +110,7 @@ async function handleSubmit() {
         </div>
 
         <div class="pt-4">
-          <UiBaseButton
+          <BaseButton
             type="submit"
             :disabled="isSubmitting"
             class="w-full bg-gold-500 hover:bg-gold-600 text-stone-950 font-black py-6 rounded-xl text-xs flex items-center justify-center gap-2"
@@ -123,7 +123,7 @@ async function handleSubmit() {
               <Check class="w-4 h-4" />
               تغییر رمز عبور
             </template>
-          </UiBaseButton>
+          </BaseButton>
         </div>
       </form>
     </div>
