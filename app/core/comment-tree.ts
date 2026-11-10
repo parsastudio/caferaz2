@@ -25,17 +25,34 @@ export function buildCommentTree(comments: RawCommentRecord[]): CommentDto[] {
 
   const rootComments: CommentDto[] = [];
 
+  function findRootParent(parentId: string | null | undefined): CommentDto | undefined {
+    let currentId = parentId;
+    const visited = new Set<string>();
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId);
+      const node = commentMap.get(currentId);
+      if (!node) return undefined;
+      if (!node.parentCommentId || !commentMap.has(node.parentCommentId)) {
+        return node;
+      }
+      currentId = node.parentCommentId;
+    }
+    return undefined;
+  }
+
   comments.forEach((c) => {
     const mapped = commentMap.get(c.id);
     if (!mapped) return;
 
     if (c.parentCommentId && commentMap.has(c.parentCommentId)) {
-      const parent = commentMap.get(c.parentCommentId);
-      if (parent) {
-        parent.replies.push({
+      const rootParent = findRootParent(c.parentCommentId);
+      if (rootParent) {
+        rootParent.replies.push({
           ...mapped,
           replies: [],
         });
+      } else {
+        rootComments.push(mapped);
       }
     } else {
       rootComments.push(mapped);
@@ -111,4 +128,17 @@ export function removeCommentFromTree(
       ...node,
       replies: node.replies.filter((sub) => sub.id !== id),
     }));
+}
+
+export function flattenCommentTree(tree: CommentDto[]): CommentDto[] {
+  const result: CommentDto[] = [];
+  for (const node of tree) {
+    result.push(node);
+    if (node.replies && node.replies.length > 0) {
+      for (const reply of node.replies) {
+        result.push({ ...reply, replies: [] });
+      }
+    }
+  }
+  return result;
 }

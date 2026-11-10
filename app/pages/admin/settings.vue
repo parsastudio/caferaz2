@@ -81,7 +81,7 @@ const allItems = computed<FlattenedContentItem[]>(() => {
 });
 
 const cleanQuery = computed(() => searchQuery.value.trim());
-const isSearchActive = computed(() => cleanQuery.value.length >= 2);
+const isSearchActive = computed(() => cleanQuery.value.length >= 3);
 const isFilterActive = computed(
   () => isSearchActive.value || selectedTag.value !== null,
 );

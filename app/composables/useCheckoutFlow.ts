@@ -57,6 +57,7 @@ export function useCheckoutFlow() {
   );
   const couponError = ref<string | null>(null);
   const isApplyingCoupon = ref(false);
+  const lastValidatedCouponPhone = ref('');
   const checkoutFinalPrice = ref(0);
   const directDiscountAmount = ref(0);
   const conditionalDiscountAmount = ref(0);
@@ -105,10 +106,25 @@ export function useCheckoutFlow() {
     appliedCoupon.value = null;
     couponCode.value = '';
     couponError.value = null;
+    lastValidatedCouponPhone.value = '';
     checkoutFinalPrice.value = session?.finalPrice ?? 0;
     directDiscountAmount.value = session?.directDiscountAmount ?? 0;
     conditionalDiscountAmount.value = session?.conditionalDiscountAmount ?? 0;
   }
+
+  // اگر کاربر پس از اعمال کوپن شماره موبایل خود را تغییر داد، کوپن قبلی را باطل کن تا با محدودیت یکبار مصرف شماره جدید تداخل نکند
+  watch(phone, (nextPhone) => {
+    if (appliedCoupon.value) {
+      const clean = normalizePhone(nextPhone);
+      if (
+        isValidIranianPhone(clean) &&
+        lastValidatedCouponPhone.value &&
+        clean !== lastValidatedCouponPhone.value
+      ) {
+        syncPricesFromSession(checkoutSession.value);
+      }
+    }
+  });
 
   watch(
     [checkoutModalOpen, checkoutSession],
@@ -183,6 +199,7 @@ export function useCheckoutFlow() {
         code: res.code,
         discountAmount: res.discountAmount,
       };
+      lastValidatedCouponPhone.value = normalizePhone(phone.value);
       checkoutFinalPrice.value = res.finalPrice;
       directDiscountAmount.value = res.directDiscountAmount;
       conditionalDiscountAmount.value = res.conditionalDiscountAmount;

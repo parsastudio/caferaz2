@@ -1,6 +1,26 @@
 <script setup lang="ts">
-const { authStatus, isLoggingOut, logoutUser, logoutAdmin } = useAuthState();
-const { siteContent } = useSiteData();
+import type { GlobalStatusBarData } from '~/domain/auth.schema';
+import type { SiteContent } from '~/domain/content.schema';
+
+const { authStatus, isLoggingOut, setAuthStatus, logoutUser, logoutAdmin } =
+  useAuthState();
+const { siteContent, mainProduct } = useSiteData();
+
+// اگر کاربر مستقیماً وارد صفحه‌ای غیر از صفحه اصلی (مانند /login یا /profile) شود،
+// پوسته سایت و وضعیت احراز هویت را در SSR بدون نیاز به onMounted هیدراته می‌کنیم (اصل قرمز ۶)
+if (!mainProduct.value) {
+  const { data: shellData } = await useFetch<{
+    siteContent: SiteContent;
+    authStatus: GlobalStatusBarData;
+  }>('/api/site-shell', {
+    key: 'caferaz-site-shell',
+  });
+
+  if (shellData.value) {
+    siteContent.value = shellData.value.siteContent;
+    setAuthStatus(shellData.value.authStatus);
+  }
+}
 </script>
 
 <template>

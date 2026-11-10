@@ -4,6 +4,7 @@ import { db } from '../../db';
 import { orderItems, orders, users } from '../../db/schema';
 import { getAuthenticatedUserPhone } from '../../utils/session';
 import { toOrderDto, toUserDto } from '../../utils/dto-mappers';
+import { resolveGlobalStatusBarData } from '../../utils/auth-status';
 import { normalizePhone } from '~/core/normalizers';
 
 export default defineEventHandler(async (event) => {
@@ -19,13 +20,14 @@ export default defineEventHandler(async (event) => {
 
   const cleanPhone = normalizePhone(phone);
 
-  const [userRows, orderRows] = await Promise.all([
+  const [userRows, orderRows, authStatus] = await Promise.all([
     db.select().from(users).where(eq(users.phone, cleanPhone)).limit(1),
     db
       .select()
       .from(orders)
       .where(eq(orders.customerPhone, cleanPhone))
       .orderBy(desc(orders.createdAt)),
+    resolveGlobalStatusBarData(event),
   ]);
 
   const orderIds = orderRows.map((o) => o.id);
@@ -51,5 +53,6 @@ export default defineEventHandler(async (event) => {
   return {
     user: userRows[0] ? toUserDto(userRows[0]) : null,
     orders: mappedOrders,
+    authStatus,
   };
 });

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { setHeader } from 'h3';
 import { db } from '../../db';
 import { comments, orders, pricing, products } from '../../db/schema';
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(orders)
-      .where(ne(orders.status, 'completed')),
+      .where(inArray(orders.status, ['unreviewed', 'pending'])),
     db.select({ count: sql<number>`count(*)::int` }).from(comments),
     db
       .select({
@@ -46,13 +46,6 @@ export default defineEventHandler(async (event) => {
     getLastRoastDateFromDb(),
     resolveGlobalStatusBarData(event),
   ]);
-
-  const activeOrdersCountRow = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(orders)
-    .where(
-      sql`${orders.status} IN ('unreviewed', 'pending')`,
-    );
 
   let productDto = null;
   if (productRow[0]) {
@@ -73,8 +66,7 @@ export default defineEventHandler(async (event) => {
   return {
     totalRevenue: totalRevenueRow[0]?.total ?? 0,
     totalOrders: totalOrdersRow[0]?.count ?? 0,
-    pendingOrders:
-      activeOrdersCountRow[0]?.count ?? pendingOrdersRow[0]?.count ?? 0,
+    pendingOrders: pendingOrdersRow[0]?.count ?? 0,
     totalComments: totalCommentsRow[0]?.count ?? 0,
     product: productDto,
     authStatus,

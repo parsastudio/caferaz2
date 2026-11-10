@@ -11,17 +11,18 @@ import {
 } from 'lucide-vue-next';
 import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
 import { formatGregorianToJalaliString } from '~/core/jalali';
-import type { UserDto } from '~/domain/auth.schema';
+import type { GlobalStatusBarData, UserDto } from '~/domain/auth.schema';
 import type { OrderDto } from '~/domain/order.schema';
 
 const { siteContent } = useSiteData();
-const { isLoggingOut, logoutUser, refreshAuthStatus } = useAuthState();
+const { isLoggingOut, logoutUser, setAuthStatus } = useAuthState();
 
 const pCopy = computed(() => siteContent.value.profile);
 
 const { data, status, error, refresh } = await useFetch<{
   user: UserDto | null;
   orders: OrderDto[];
+  authStatus?: GlobalStatusBarData;
 }>('/api/profile/orders', {
   key: 'user-profile-orders',
 });
@@ -30,14 +31,20 @@ if (error.value?.statusCode === 401) {
   await navigateTo('/login');
 }
 
+if (data.value?.authStatus) {
+  setAuthStatus(data.value.authStatus);
+}
+
+watch(data, (val) => {
+  if (val?.authStatus) {
+    setAuthStatus(val.authStatus);
+  }
+});
+
 watch(error, async (err) => {
   if (err?.statusCode === 401) {
     await navigateTo('/login');
   }
-});
-
-onMounted(() => {
-  void refreshAuthStatus();
 });
 
 const user = computed(() => data.value?.user ?? null);

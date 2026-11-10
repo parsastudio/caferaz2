@@ -15,6 +15,7 @@ import {
 import { toPersianDigits } from '~/core/normalizers';
 import { formatGregorianToJalaliString } from '~/core/jalali';
 import {
+  flattenCommentTree,
   insertCommentReply,
   removeCommentFromTree,
   updateCommentInTree,
@@ -61,19 +62,25 @@ const replyAdminName = ref('پشتیبان کافه راز');
 const replyText = ref('');
 const isSubmitting = ref(false);
 
-const totalCount = computed(() => comments.value.length);
+const allFlattenedComments = computed(() => flattenCommentTree(comments.value));
+
+const totalCount = computed(() => allFlattenedComments.value.length);
 const pendingCount = computed(
   () =>
-    comments.value.filter((c) => !c.status || c.status === 'pending').length,
+    allFlattenedComments.value.filter(
+      (c) => !c.status || c.status === 'pending',
+    ).length,
 );
 const approvedCount = computed(
-  () => comments.value.filter((c) => c.status === 'approved').length,
+  () =>
+    allFlattenedComments.value.filter((c) => c.status === 'approved').length,
 );
 const rejectedCount = computed(
-  () => comments.value.filter((c) => c.status === 'rejected').length,
+  () =>
+    allFlattenedComments.value.filter((c) => c.status === 'rejected').length,
 );
 const spamCount = computed(
-  () => comments.value.filter((c) => c.status === 'spam').length,
+  () => allFlattenedComments.value.filter((c) => c.status === 'spam').length,
 );
 
 const filteredComments = computed(() =>
@@ -558,7 +565,7 @@ async function handleReplySubmit(parentId: string) {
               </div>
             </form>
 
-            <!-- پاسخ‌های زیرمجموعه -->
+            <!-- پاسخ‌های زیرمجموعه با امکانات کامل مدیریتی -->
             <div
               v-if="comment.replies && comment.replies.length > 0"
               class="mr-4 sm:mr-12 pr-2.5 sm:pr-4 border-r border-stone-800 space-y-4 pt-3"
@@ -566,10 +573,12 @@ async function handleReplySubmit(parentId: string) {
               <div
                 v-for="reply in comment.replies"
                 :key="reply.id"
-                class="space-y-2 mt-2"
+                class="space-y-2.5 mt-2 bg-stone-950/30 p-3.5 rounded-xl border border-stone-850"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                <div
+                  class="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div class="flex items-center gap-2 flex-wrap">
                     <div
                       class="w-8 h-8 rounded-full bg-stone-850 flex items-center justify-center text-xs font-black text-gold-500 shrink-0"
                     >
@@ -578,22 +587,107 @@ async function handleReplySubmit(parentId: string) {
                     <span class="text-xs font-bold text-stone-200">
                       {{ reply.firstName }}
                     </span>
+                    <UiBaseBadge
+                      v-if="reply.status === 'approved'"
+                      class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
+                    >
+                      منتشر شده
+                    </UiBaseBadge>
+                    <UiBaseBadge
+                      v-else-if="!reply.status || reply.status === 'pending'"
+                      class="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse"
+                    >
+                      در انتظار تایید
+                    </UiBaseBadge>
+                    <UiBaseBadge
+                      v-else-if="reply.status === 'rejected'"
+                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
+                    >
+                      رد شده
+                    </UiBaseBadge>
+                    <UiBaseBadge
+                      v-else
+                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
+                    >
+                      اسپم
+                    </UiBaseBadge>
                     <span class="text-[10px] text-stone-500 font-sans">
                       {{ formatCommentDate(reply.createdAt) }}
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    :disabled="isSubmitting"
-                    class="p-1.5 text-stone-400 hover:text-red-400 rounded-lg border border-stone-800 cursor-pointer"
-                    title="حذف پاسخ"
-                    @click="handleDelete(reply.id)"
-                  >
-                    <Trash class="w-3.5 h-3.5" />
-                  </button>
+                  <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                    <button
+                      v-if="reply.status !== 'approved'"
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="p-1.5 text-emerald-400 hover:bg-emerald-500/10 rounded-lg border border-stone-800 cursor-pointer"
+                      title="تایید انتشار پاسخ"
+                      @click="handleStatusChange(reply.id, 'approved')"
+                    >
+                      <Check class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      v-if="reply.status !== 'rejected'"
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="p-1.5 text-amber-500 hover:bg-amber-500/10 rounded-lg border border-stone-800 cursor-pointer"
+                      title="رد انتشار پاسخ"
+                      @click="handleStatusChange(reply.id, 'rejected')"
+                    >
+                      <EyeOff class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="p-1.5 text-blue-400 hover:bg-blue-500/10 rounded-lg border border-stone-800 cursor-pointer"
+                      title="ویرایش پاسخ"
+                      @click="startEdit(reply)"
+                    >
+                      <Edit3 class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="p-1.5 text-stone-400 hover:text-red-400 rounded-lg border border-stone-800 cursor-pointer"
+                      title="حذف پاسخ"
+                      @click="handleDelete(reply.id)"
+                    >
+                      <Trash class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <p class="text-xs text-stone-300 leading-relaxed">
+
+                <div
+                  v-if="editTargetId === reply.id"
+                  class="bg-stone-950/60 p-3 rounded-xl border border-stone-800 space-y-2.5"
+                >
+                  <textarea
+                    v-model="editText"
+                    rows="2"
+                    class="w-full bg-stone-900 border border-stone-800 rounded-lg px-3 py-2 text-xs text-stone-200 focus:border-gold-500 outline-none resize-none leading-relaxed"
+                  />
+                  <div class="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      class="px-2.5 py-1 rounded-lg text-[10px] text-stone-400 hover:bg-stone-900 cursor-pointer"
+                      @click="editTargetId = null"
+                    >
+                      انصراف
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="isSubmitting"
+                      class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black text-[10px] px-3 py-1 rounded-lg cursor-pointer flex items-center gap-1"
+                      @click="handleSaveEdit(reply.id)"
+                    >
+                      <Check class="w-3 h-3" />
+                      <span>ذخیره</span>
+                    </button>
+                  </div>
+                </div>
+
+                <p v-else class="text-xs text-stone-300 leading-relaxed">
                   {{ reply.commentText }}
                 </p>
               </div>

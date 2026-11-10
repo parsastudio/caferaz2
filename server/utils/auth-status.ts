@@ -19,9 +19,9 @@ export async function resolveGlobalStatusBarData(
     if (isAdmin) {
       const tehranToday = getTehranTodayString();
       const [yearStr, monthStr] = tehranToday.split('-');
-      const year = parseInt(yearStr || '2026', 10);
-      const month = parseInt(monthStr || '1', 10);
-      const startOfMonth = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
+      const startOfMonth = new Date(
+        `${yearStr || '2026'}-${monthStr || '01'}-01T00:00:00+03:30`,
+      );
 
       const [pendingOrdersRow, pendingCommentsRow, monthSalesRow] =
         await Promise.all([
