@@ -1,10 +1,5 @@
 <script setup lang="ts">
 import { MessageSquare, Star, Loader2 } from 'lucide-vue-next';
-import {
-  CommentFormValuesSchema,
-  type CommentFormValues,
-} from '~/domain/comment.schema';
-import type { SiteProductContent } from '~/domain/content.schema';
 
 interface Props {
   open: boolean;

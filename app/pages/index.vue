@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { Flame, AlertCircle, RotateCcw } from 'lucide-vue-next';
-import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
-import type { BootstrapPayload } from '~/domain/bootstrap.schema';
-import type { CommentDto, CommentFormValues } from '~/domain/comment.schema';
 
 const { setAuthStatus } = useAuthState();
 const {

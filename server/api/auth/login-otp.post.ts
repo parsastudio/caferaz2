@@ -1,13 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import { users } from '../../db/schema';
-import { generateId } from '../../utils/crypto';
-import { verifyAndConsumeOtpCode } from '../../utils/otp';
-import { setUserSessionCookie } from '../../utils/session';
-import { resolveGlobalStatusBarData } from '../../utils/auth-status';
-import { toUserDto } from '../../utils/dto-mappers';
-import { LoginUserWithOtpInputSchema } from '~/domain/auth.schema';
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);

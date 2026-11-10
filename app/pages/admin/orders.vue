@@ -13,14 +13,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import {
-  extractErrorMessage,
-  formatPersianNumber,
-  toPersianDigits,
-} from '~/core/normalizers';
-import { formatGregorianToJalaliString } from '~/core/jalali';
-import type { OrderDto, OrderStatus } from '~/domain/order.schema';
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
 
 definePageMeta({
   layout: 'admin',

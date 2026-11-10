@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ShoppingBag, Sparkles } from 'lucide-vue-next';
-import { formatPersianNumber } from '~/core/normalizers';
-import type { SiteProductContent } from '~/domain/content.schema';
 
 interface Props {
   finalPrice: number;

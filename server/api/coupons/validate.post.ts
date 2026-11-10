@@ -1,19 +1,4 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import { coupons, couponUsages, pricing, products } from '../../db/schema';
-import { getAuthenticatedUserPhone } from '../../utils/session';
-import { getSiteContentFromDb } from '../../utils/options-repository';
-import { toAdminCouponDto } from '../../utils/dto-mappers';
-import {
-  ValidateCouponInputSchema,
-  type ValidatedCouponResult,
-} from '~/domain/coupon.schema';
-import {
-  calculateAdvancedPriceMetrics,
-  getBlendProfile,
-} from '~/core/pricing-engine';
-import { normalizePhone } from '~/core/normalizers';
 
 export default defineEventHandler(
   async (event): Promise<ValidatedCouponResult> => {

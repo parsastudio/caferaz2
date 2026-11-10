@@ -1,21 +1,3 @@
-import type { GlobalStatusBarData, CheckPhoneResponse } from '~/domain/auth.schema';
-import type { ValidatedCouponResult } from '~/domain/coupon.schema';
-import {
-  CheckoutFormValuesSchema,
-  type CheckoutSessionData,
-  type CheckoutStep,
-  type DeliveryDestination,
-  type OrderDto,
-  type OtpPurpose,
-  type PaymentMethod,
-  type TehranZone,
-} from '~/domain/order.schema';
-import {
-  extractErrorMessage,
-  isValidIranianPhone,
-  normalizePhone,
-} from '~/core/normalizers';
-
 let timerInterval: ReturnType<typeof setInterval> | null = null;
 
 export function useCheckoutFlow() {

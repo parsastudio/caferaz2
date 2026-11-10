@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
-import { toEnglishDigits, toPersianDigits } from '~/core/normalizers';
-import type { SiteProductContent } from '~/domain/content.schema';
 
 interface Props {
   selectedWeight: number;

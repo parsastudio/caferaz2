@@ -1,10 +1,5 @@
 import crypto from 'node:crypto';
 import { and, eq, gt, gte, lt, or, desc, sql } from 'drizzle-orm';
-import { db } from '../db';
-import { otpRecords } from '../db/schema';
-import { sendOtpSms } from './sms';
-import { generateId } from './crypto';
-import { normalizePhone } from '~/core/normalizers';
 
 /**
  * ارسال کد OTP با رعایت اصل قرمز ۸ (Anti-DoS Rate Limit):

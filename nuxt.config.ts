@@ -10,6 +10,14 @@ export default defineNuxtConfig({
       pathPrefix: false,
     },
   ],
+  imports: {
+    dirs: ['core', 'domain'],
+  },
+  nitro: {
+    imports: {
+      dirs: ['./server/db', './app/core', './app/domain'],
+    },
+  },
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],

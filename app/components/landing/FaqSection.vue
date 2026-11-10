@@ -1,10 +1,5 @@
 <script setup lang="ts">
 import { ChevronDown, HelpCircle } from 'lucide-vue-next';
-import {
-  DEFAULT_SITE_CONTENT,
-  type SiteFaqHeader,
-} from '~/domain/content.schema';
-import type { FaqItem } from '~/domain/faq.schema';
 
 interface Props {
   header?: SiteFaqHeader;

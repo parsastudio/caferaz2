@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { NormalizedStringSchema, NormalizedMultilineStringSchema } from '~/domain/shared.schema';
-import { parseJalaliString } from '~/core/jalali';
 
 export const DEFAULT_PRODUCT_PRICING = {
   pricePerKgArabica: 2200000,

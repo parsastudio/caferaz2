@@ -1,5 +1,3 @@
-import type { SmsSendResult } from '~/domain/auth.schema';
-
 function getSmsConfig() {
   try {
     const config = useRuntimeConfig();

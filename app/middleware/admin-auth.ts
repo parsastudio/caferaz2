@@ -1,5 +1,3 @@
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
-
 export default defineNuxtRouteMiddleware(async () => {
   const { authStatus, setAuthStatus } = useAuthState();
 

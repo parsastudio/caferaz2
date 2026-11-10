@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Loader2, Check, RotateCcw } from 'lucide-vue-next';
-import { extractErrorMessage } from '~/core/normalizers';
 
 definePageMeta({
   layout: 'admin',

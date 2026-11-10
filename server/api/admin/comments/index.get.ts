@@ -1,9 +1,4 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
-import { setHeader } from 'h3';
-import { db } from '../../../db';
-import { comments, products } from '../../../db/schema';
-import { requireAdminAuth } from '../../../utils/session';
-import { buildCommentTree } from '~/core/comment-tree';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

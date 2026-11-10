@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
-import { cn } from '~/core/normalizers';
 
 interface Props {
   open: boolean;

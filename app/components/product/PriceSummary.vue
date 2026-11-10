@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { ShoppingBag, Percent, Sparkles, Flame } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
-import type { SiteProductContent } from '~/domain/content.schema';
-import type { RoastInfo } from '~/domain/shared.schema';
 
 interface Props {
   basePrice: number;

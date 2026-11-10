@@ -1,9 +1,5 @@
 <script setup lang="ts">
 import { MessageSquare, Star, Plus, Clock } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
-import { formatGregorianToJalaliString } from '~/core/jalali';
-import type { CommentDto } from '~/domain/comment.schema';
-import type { SiteProductContent } from '~/domain/content.schema';
 
 interface Props {
   description: string;

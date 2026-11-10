@@ -1,12 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import { users } from '../../db/schema';
-import { toUserDto } from '../../utils/dto-mappers';
-import {
-  CheckPhoneInputSchema,
-  type CheckPhoneResponse,
-} from '~/domain/auth.schema';
 
 export default defineEventHandler(
   async (event): Promise<CheckPhoneResponse> => {

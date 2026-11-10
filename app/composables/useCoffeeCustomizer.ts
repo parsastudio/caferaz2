@@ -1,14 +1,3 @@
-import { STATIC_BLENDS, STATIC_GRINDS } from '~/domain/content.schema';
-import type { ProductDto } from '~/domain/product.schema';
-import type { PublicCouponDto } from '~/domain/coupon.schema';
-import type { CheckoutSessionData } from '~/domain/order.schema';
-import {
-  calculateAdvancedPriceMetrics,
-  calculateRemainingStock,
-  getBlendProfile,
-} from '~/core/pricing-engine';
-import { getRoastDateDisplayInfo } from '~/core/jalali';
-
 export function useCoffeeCustomizer(
   product: Ref<ProductDto | null>,
   activeCoupons: Ref<PublicCouponDto[]>,

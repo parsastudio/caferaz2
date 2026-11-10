@@ -1,18 +1,5 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from '../db';
-import { options } from '../db/schema';
-import {
-  DEFAULT_SITE_CONTENT,
-  type SiteContent,
-} from '~/domain/content.schema';
-import {
-  DEFAULT_FAQS,
-  FaqItemSchema,
-  type FaqItem,
-} from '~/domain/faq.schema';
-import { DEFAULT_TEHRAN_DELIVERY_FEE } from '~/domain/product.schema';
-import { deepMergeSiteContent } from '~/core/content-flattener';
 
 export async function getSiteContentFromDb(): Promise<SiteContent> {
   try {

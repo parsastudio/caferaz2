@@ -1,13 +1,4 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { createError, setHeader } from 'h3';
-import { db } from '../../db';
-import { pricing, products } from '../../db/schema';
-import { requireAdminAuth } from '../../utils/session';
-import {
-  getLastRoastDateFromDb,
-  getTehranDeliveryFeeFromDb,
-} from '../../utils/options-repository';
-import { toProductDto } from '../../utils/dto-mappers';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

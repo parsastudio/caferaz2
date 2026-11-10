@@ -1,8 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, getRouterParam } from 'h3';
-import { db } from '../../../../db';
-import { coupons } from '../../../../db/schema';
-import { requireAdminAuth } from '../../../../utils/session';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

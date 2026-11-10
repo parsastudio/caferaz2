@@ -1,10 +1,4 @@
 import { z } from 'zod';
-import {
-  IranianPhoneSchema,
-  OtpCodeSchema,
-  NormalizedStringSchema,
-  NormalizedMultilineStringSchema,
-} from '~/domain/shared.schema';
 
 export const SessionScopeSchema = z.enum(['admin', 'user', 'form']);
 

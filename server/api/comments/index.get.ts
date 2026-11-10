@@ -1,8 +1,4 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { createError, getQuery, setHeader } from 'h3';
-import { db } from '../../db';
-import { comments } from '../../db/schema';
-import { buildCommentTree } from '~/core/comment-tree';
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Cache-Control', 'no-store');

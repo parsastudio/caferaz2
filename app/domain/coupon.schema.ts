@@ -1,9 +1,4 @@
 import { z } from 'zod';
-import {
-  NormalizedStringSchema,
-  OptionalIranianPhoneSchema,
-  OptionalJalaliDateStringSchema,
-} from '~/domain/shared.schema';
 
 export const CouponTypeSchema = z.enum(['product_direct', 'conditional', 'user_code']);
 export const DiscountTypeSchema = z.enum(['percentage', 'fixed']);

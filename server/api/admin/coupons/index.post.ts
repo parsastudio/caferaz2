@@ -1,12 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../../db';
-import { coupons, couponUsages } from '../../../db/schema';
-import { generateId } from '../../../utils/crypto';
-import { requireAdminAuth } from '../../../utils/session';
-import { toAdminCouponDto } from '../../../utils/dto-mappers';
-import { CreateCouponInputSchema } from '~/domain/coupon.schema';
-import { parseJalaliString } from '~/core/jalali';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

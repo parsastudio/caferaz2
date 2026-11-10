@@ -17,23 +17,6 @@ import {
   ChevronDown,
   Loader2,
 } from 'lucide-vue-next';
-import {
-  extractErrorMessage,
-  formatPersianNumber,
-  toPersianDigits,
-} from '~/core/normalizers';
-import {
-  formatGregorianToJalaliString,
-  getTehranTodayString,
-} from '~/core/jalali';
-import {
-  CreateCouponInputSchema,
-  type AdminCouponDto,
-  type CouponType,
-  type DiscountType,
-  type PublicCouponDto,
-} from '~/domain/coupon.schema';
-import type { ProductSummaryOption } from '~/domain/product.schema';
 
 definePageMeta({
   layout: 'admin',

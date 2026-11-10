@@ -1,13 +1,5 @@
 import crypto from 'node:crypto';
-import {
-  getCookie,
-  setCookie,
-  deleteCookie,
-  getRequestIP,
-  createError,
-  type H3Event,
-} from 'h3';
-import type { SessionScope } from '~/domain/auth.schema';
+import type { H3Event } from 'h3';
 
 function getSessionSecret(): string {
   try {

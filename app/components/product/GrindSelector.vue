@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { SiteProductContent } from '~/domain/content.schema';
-
 interface Props {
   selectedGrind: string;
   productCopy: SiteProductContent;

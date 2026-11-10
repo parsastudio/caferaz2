@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { Coffee, Layers, Scale, Sparkles, Flame } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
-import type { SiteCheckoutContent } from '~/domain/content.schema';
-import type { RoastInfo } from '~/domain/shared.schema';
 
 interface Props {
   blend: string;

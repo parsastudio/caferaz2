@@ -1,9 +1,4 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { setHeader } from 'h3';
-import { db } from '../../db';
-import { products } from '../../db/schema';
-import { requireAdminAuth } from '../../utils/session';
-import { getSiteContentFromDb } from '../../utils/options-repository';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

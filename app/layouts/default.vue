@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
-import type { SiteContent } from '~/domain/content.schema';
-
 const { authStatus, isLoggingOut, setAuthStatus, logoutUser, logoutAdmin } =
   useAuthState();
 const { siteContent, mainProduct } = useSiteData();

@@ -1,14 +1,5 @@
 import { and, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
-import { db } from '../db';
-import { comments, orders, users } from '../db/schema';
-import {
-  getAuthenticatedUserPhone,
-  isAdminAuthenticated,
-} from './session';
-import { toUserDto } from './dto-mappers';
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
-import { getCurrentJalaliMonthStartDate } from '~/core/jalali';
 
 export async function resolveGlobalStatusBarData(
   event: H3Event,

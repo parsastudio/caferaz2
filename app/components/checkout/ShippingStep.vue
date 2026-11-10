@@ -10,13 +10,6 @@ import {
   Banknote,
   Building2,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toEnglishDigits } from '~/core/normalizers';
-import type { SiteCheckoutContent } from '~/domain/content.schema';
-import type {
-  DeliveryDestination,
-  PaymentMethod,
-  TehranZone,
-} from '~/domain/order.schema';
 
 interface Props {
   destination: DeliveryDestination;

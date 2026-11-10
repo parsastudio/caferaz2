@@ -7,22 +7,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import {
-  extractErrorMessage,
-  formatPersianNumber,
-  toEnglishDigits,
-  toPersianDigits,
-} from '~/core/normalizers';
-import {
-  calculateDaysAgoFromGregorian,
-  calculateGregorianDateFromDaysAgo,
-  formatGregorianToJalaliString,
-} from '~/core/jalali';
-import {
-  DEFAULT_PRODUCT_PRICING,
-  DEFAULT_STOCK_GRAMS,
-  type ProductDto,
-} from '~/domain/product.schema';
 
 definePageMeta({
   layout: 'admin',

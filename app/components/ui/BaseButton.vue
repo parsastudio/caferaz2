@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { cn } from '~/core/normalizers';
-
 interface Props {
   variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link';
   size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-sm';

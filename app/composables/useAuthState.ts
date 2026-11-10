@@ -1,5 +1,3 @@
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
-
 export function useAuthState() {
   const authStatus = useState<GlobalStatusBarData>(
     'caferaz_auth_status',

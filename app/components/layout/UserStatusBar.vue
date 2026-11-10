@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { User, Award, Clock, Home, LogOut } from 'lucide-vue-next';
-import type { UserDto } from '~/domain/auth.schema';
-import type { SiteLayoutContent } from '~/domain/content.schema';
 
 interface Props {
   user: UserDto;

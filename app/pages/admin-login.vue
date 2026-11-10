@@ -7,8 +7,6 @@ import {
   Coffee,
   RotateCcw,
 } from 'lucide-vue-next';
-import { extractErrorMessage } from '~/core/normalizers';
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
 
 const route = useRoute();
 const { setAuthStatus } = useAuthState();

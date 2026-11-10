@@ -1,13 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, getRouterParam, readBody } from 'h3';
-import { db } from '../../../db';
-import { comments } from '../../../db/schema';
-import { requireAdminAuth } from '../../../utils/session';
-import { resolveGlobalStatusBarData } from '../../../utils/auth-status';
-import {
-  CommentStatusSchema,
-  EditCommentInputSchema,
-} from '~/domain/comment.schema';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

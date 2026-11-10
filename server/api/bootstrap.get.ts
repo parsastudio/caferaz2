@@ -1,19 +1,4 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
-import { createError, setHeader } from 'h3';
-import { db } from '../db';
-import { comments, coupons, pricing, products } from '../db/schema';
-import {
-  getFaqsFromDb,
-  getLastRoastDateFromDb,
-  getSiteContentFromDb,
-  getTehranDeliveryFeeFromDb,
-} from '../utils/options-repository';
-import { toProductDto, toPublicCouponDto } from '../utils/dto-mappers';
-import { resolveGlobalStatusBarData } from '../utils/auth-status';
-import { buildCommentTree } from '~/core/comment-tree';
-import { getTehranTodayString } from '~/core/jalali';
-import type { BootstrapPayload } from '~/domain/bootstrap.schema';
-import type { PublicCouponDto } from '~/domain/coupon.schema';
 
 export default defineEventHandler(async (event): Promise<BootstrapPayload> => {
   setHeader(event, 'Cache-Control', 'no-store, must-revalidate');

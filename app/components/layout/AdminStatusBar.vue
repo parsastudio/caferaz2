@@ -7,7 +7,6 @@ import {
   LogOut,
   Home,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
 
 interface Props {
   monthSales: number;

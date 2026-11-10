@@ -1,10 +1,5 @@
 <script setup lang="ts">
 import { Percent, Zap, Coffee, Sparkles } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
-import type {
-  BlendProfile,
-  SiteProductContent,
-} from '~/domain/content.schema';
 
 interface Props {
   selectedBlend: string;

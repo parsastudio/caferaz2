@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { User, Phone, KeyRound } from 'lucide-vue-next';
-import { formatPersianNumber, toEnglishDigits } from '~/core/normalizers';
-import type { SiteCheckoutContent } from '~/domain/content.schema';
-import type { RoastInfo } from '~/domain/shared.schema';
 
 interface Props {
   firstName: string;

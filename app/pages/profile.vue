@@ -9,10 +9,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
-import { formatGregorianToJalaliString } from '~/core/jalali';
-import type { GlobalStatusBarData, UserDto } from '~/domain/auth.schema';
-import type { OrderDto } from '~/domain/order.schema';
 
 const { siteContent } = useSiteData();
 const { isLoggingOut, logoutUser, setAuthStatus } = useAuthState();

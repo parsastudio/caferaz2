@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Coffee, Home, AlertTriangle, RotateCcw } from 'lucide-vue-next';
-import { DEFAULT_SITE_CONTENT } from '~/domain/content.schema';
 
 interface Props {
   error: {

@@ -8,9 +8,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
-import type { ProductDto } from '~/domain/product.schema';
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
 
 definePageMeta({
   layout: 'admin',

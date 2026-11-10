@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { Flame } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
-import type { SiteProductContent } from '~/domain/content.schema';
 
 interface Props {
   quantity: number;

@@ -1,9 +1,3 @@
-import {
-  SiteContentSchema,
-  type SiteContent,
-  type FlattenedContentItem,
-} from '~/domain/content.schema';
-
 function isPlainObject(item: unknown): item is Record<string, unknown> {
   return Boolean(
     item &&

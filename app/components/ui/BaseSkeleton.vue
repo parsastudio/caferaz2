@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { cn } from '~/core/normalizers';
-
 interface Props {
   class?: string;
 }

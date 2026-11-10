@@ -1,19 +1,3 @@
-import {
-  DEFAULT_SITE_CONTENT,
-  type SiteContent,
-} from '~/domain/content.schema';
-import { DEFAULT_FAQS, type FaqItem } from '~/domain/faq.schema';
-import type { ProductDto } from '~/domain/product.schema';
-import type { PublicCouponDto } from '~/domain/coupon.schema';
-import type { CommentDto } from '~/domain/comment.schema';
-import type { BootstrapPayload } from '~/domain/bootstrap.schema';
-import { getTehranTodayString } from '~/core/jalali';
-import {
-  insertCommentReply,
-  removeCommentFromTree,
-  replaceCommentInTree,
-} from '~/core/comment-tree';
-
 export function useSiteData() {
   const siteContent = useState<SiteContent>(
     'caferaz_site_content',

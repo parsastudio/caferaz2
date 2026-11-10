@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { NormalizedMultilineStringSchema } from '~/domain/shared.schema';
 
 export const FaqItemSchema = z.object({
   id: z.string(),

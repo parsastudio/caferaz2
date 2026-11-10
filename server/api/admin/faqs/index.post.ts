@@ -1,12 +1,3 @@
-import { createError, readBody } from 'h3';
-import { generateId } from '../../../utils/crypto';
-import { requireAdminAuth } from '../../../utils/session';
-import {
-  getFaqsFromDb,
-  saveFaqsToDb,
-} from '../../../utils/options-repository';
-import { CreateFaqInputSchema, type FaqItem } from '~/domain/faq.schema';
-
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 

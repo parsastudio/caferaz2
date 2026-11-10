@@ -1,11 +1,4 @@
 import { desc, eq, inArray } from 'drizzle-orm';
-import { createError, setHeader } from 'h3';
-import { db } from '../../db';
-import { orderItems, orders, users } from '../../db/schema';
-import { getAuthenticatedUserPhone } from '../../utils/session';
-import { toOrderDto, toUserDto } from '../../utils/dto-mappers';
-import { resolveGlobalStatusBarData } from '../../utils/auth-status';
-import { normalizePhone } from '~/core/normalizers';
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Cache-Control', 'no-store');

@@ -6,10 +6,6 @@ import {
   Coffee,
   HelpCircle,
 } from 'lucide-vue-next';
-import {
-  DEFAULT_SITE_CONTENT,
-  type SiteWhyUsContent,
-} from '~/domain/content.schema';
 
 interface Props {
   content?: SiteWhyUsContent;

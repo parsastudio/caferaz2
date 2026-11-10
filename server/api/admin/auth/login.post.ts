@@ -1,12 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
 import { z } from 'zod';
-import { db } from '../../../db';
-import { options } from '../../../db/schema';
-import { verifyPassword } from '../../../utils/crypto';
-import { getClientIp, setAdminSessionCookie } from '../../../utils/session';
-import { resolveGlobalStatusBarData } from '../../../utils/auth-status';
-import { AdminLoginInputSchema } from '~/domain/auth.schema';
 
 const StoredAdminCredsSchema = z.object({
   username: z.string(),

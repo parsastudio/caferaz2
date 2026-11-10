@@ -1,9 +1,4 @@
 import { desc, inArray } from 'drizzle-orm';
-import { setHeader } from 'h3';
-import { db } from '../../../db';
-import { orderItems, orders } from '../../../db/schema';
-import { requireAdminAuth } from '../../../utils/session';
-import { toOrderDto } from '../../../utils/dto-mappers';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

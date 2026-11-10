@@ -9,16 +9,6 @@ import {
   Coffee,
   RotateCcw,
 } from 'lucide-vue-next';
-import {
-  extractErrorMessage,
-  isValidIranianPhone,
-  normalizePhone,
-  toPersianDigits,
-} from '~/core/normalizers';
-import type {
-  CheckPhoneResponse,
-  GlobalStatusBarData,
-} from '~/domain/auth.schema';
 
 const { siteContent } = useSiteData();
 const { setAuthStatus } = useAuthState();

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toEnglishDigits } from '~/core/normalizers';
-
 interface Props {
   modelValue: string;
   length?: number;

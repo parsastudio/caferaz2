@@ -1,10 +1,4 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
-import { createError, getRouterParam, readBody } from 'h3';
-import { db } from '../../../../db';
-import { orderItems, orders, products } from '../../../../db/schema';
-import { requireAdminAuth } from '../../../../utils/session';
-import { resolveGlobalStatusBarData } from '../../../../utils/auth-status';
-import { OrderStatusSchema } from '~/domain/order.schema';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

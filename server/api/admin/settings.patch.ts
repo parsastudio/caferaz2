@@ -1,20 +1,4 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import { products } from '../../db/schema';
-import { requireAdminAuth } from '../../utils/session';
-import {
-  getSiteContentFromDb,
-  saveSiteContentToDb,
-} from '../../utils/options-repository';
-import {
-  SiteContentSchema,
-  UpdateSingleContentKeySchema,
-} from '~/domain/content.schema';
-import {
-  deepMergeSiteContent,
-  setNestedValue,
-} from '~/core/content-flattener';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);

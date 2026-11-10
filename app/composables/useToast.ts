@@ -1,5 +1,3 @@
-import type { ToastItem, ToastType } from '~/domain/shared.schema';
-
 export function useToast() {
   const toasts = useState<ToastItem[]>('caferaz_toasts', () => []);
 

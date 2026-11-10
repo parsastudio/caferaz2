@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Star, Flame, Truck, ShieldCheck } from 'lucide-vue-next';
-import type { SiteHeroContent } from '~/domain/content.schema';
 
 interface Props {
   productName: string;

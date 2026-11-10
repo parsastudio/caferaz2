@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { Sparkles, ArrowRight, Flame, CheckCircle2 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
-import type { SiteCheckoutContent } from '~/domain/content.schema';
-import type { RoastInfo } from '~/domain/shared.schema';
 
 interface Props {
   firstName: string;

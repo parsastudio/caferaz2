@@ -1,5 +1,3 @@
-import { setHeader } from 'h3';
-
 export default defineEventHandler((event) => {
   const config = useRuntimeConfig();
   const baseUrl = (config.public.siteUrl || 'https://caferaz.ir').replace(

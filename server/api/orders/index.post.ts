@@ -1,33 +1,5 @@
 import crypto from 'node:crypto';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import {
-  coupons,
-  couponUsages,
-  options,
-  orderItems,
-  orders,
-  pricing,
-  products,
-  users,
-} from '../../db/schema';
-import { generateId } from '../../utils/crypto';
-import { verifyAndConsumeOtpCode } from '../../utils/otp';
-import {
-  getAuthenticatedUserPhone,
-  setUserSessionCookie,
-} from '../../utils/session';
-import { resolveGlobalStatusBarData } from '../../utils/auth-status';
-import { getSiteContentFromDb } from '../../utils/options-repository';
-import { toAdminCouponDto, toOrderDto } from '../../utils/dto-mappers';
-import { CreateOrderPayloadSchema } from '~/domain/order.schema';
-import { DEFAULT_TEHRAN_DELIVERY_FEE } from '~/domain/product.schema';
-import {
-  calculateAdvancedPriceMetrics,
-  getBlendProfile,
-} from '~/core/pricing-engine';
-import { normalizePhone } from '~/core/normalizers';
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);

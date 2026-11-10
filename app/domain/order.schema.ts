@@ -1,11 +1,4 @@
 import { z } from 'zod';
-import {
-  IranianPhoneSchema,
-  OtpCodeSchema,
-  NormalizedStringSchema,
-  NormalizedMultilineStringSchema,
-  RoastInfoSchema,
-} from '~/domain/shared.schema';
 
 export const OrderStatusSchema = z.enum([
   'unreviewed',

@@ -1,10 +1,3 @@
-import { createError, getRouterParam } from 'h3';
-import { requireAdminAuth } from '../../../utils/session';
-import {
-  getFaqsFromDb,
-  saveFaqsToDb,
-} from '../../../utils/options-repository';
-
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 

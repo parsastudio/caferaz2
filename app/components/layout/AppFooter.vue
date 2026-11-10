@@ -1,11 +1,5 @@
 <script setup lang="ts">
 import { Phone, MapPin, ShieldCheck, Award, Coffee } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
-import { getCurrentTehranYear } from '~/core/jalali';
-import {
-  DEFAULT_SITE_CONTENT,
-  type SiteLayoutContent,
-} from '~/domain/content.schema';
 
 interface Props {
   content?: SiteLayoutContent;

@@ -8,8 +8,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
-import type { FaqItem } from '~/domain/faq.schema';
 
 definePageMeta({
   layout: 'admin',

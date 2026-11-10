@@ -1,22 +1,3 @@
-import type {
-  products,
-  pricing,
-  coupons,
-  orders,
-  orderItems,
-  users,
-} from '../db/schema';
-import type { ProductDto } from '~/domain/product.schema';
-import type { AdminCouponDto, PublicCouponDto } from '~/domain/coupon.schema';
-import type {
-  OrderDto,
-  DeliveryDestination,
-  TehranZone,
-  PaymentMethod,
-} from '~/domain/order.schema';
-import type { UserDto } from '~/domain/auth.schema';
-import { formatPersianNumber } from '~/core/normalizers';
-
 type DbProductRow = typeof products.$inferSelect;
 type DbPricingRow = typeof pricing.$inferSelect;
 type DbCouponRow = typeof coupons.$inferSelect;

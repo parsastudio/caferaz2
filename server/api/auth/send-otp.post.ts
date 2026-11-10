@@ -1,8 +1,3 @@
-import { createError, readBody } from 'h3';
-import { SendOtpInputSchema } from '~/domain/auth.schema';
-import { getClientIp, verifyFormToken } from '../../utils/session';
-import { issueOtpCode } from '../../utils/otp';
-
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
   const parsed = SendOtpInputSchema.safeParse(body);

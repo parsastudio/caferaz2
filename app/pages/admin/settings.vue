@@ -9,22 +9,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import {
-  extractErrorMessage,
-  toEnglishDigits,
-  toPersianDigits,
-} from '~/core/normalizers';
-import {
-  deepMergeSiteContent,
-  flattenContent,
-  isItemMatchingCategory,
-  setNestedValue,
-} from '~/core/content-flattener';
-import {
-  CATEGORY_TAGS,
-  type FlattenedContentItem,
-  type SiteContent,
-} from '~/domain/content.schema';
 
 definePageMeta({
   layout: 'admin',

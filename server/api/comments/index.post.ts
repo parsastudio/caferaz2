@@ -1,11 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { createError, readBody } from 'h3';
-import { db } from '../../db';
-import { comments, users } from '../../db/schema';
-import { generateId } from '../../utils/crypto';
-import { isAdminAuthenticated } from '../../utils/session';
-import { SubmitCommentInputSchema, type CommentDto } from '~/domain/comment.schema';
-import { normalizePhone } from '~/core/normalizers';
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);

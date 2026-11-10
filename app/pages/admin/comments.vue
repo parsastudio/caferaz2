@@ -12,15 +12,6 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
-import { formatGregorianToJalaliString } from '~/core/jalali';
-import {
-  insertCommentReply,
-  removeCommentFromTree,
-  updateCommentInTree,
-} from '~/core/comment-tree';
-import type { CommentDto, CommentStatus } from '~/domain/comment.schema';
-import type { GlobalStatusBarData } from '~/domain/auth.schema';
 
 definePageMeta({
   layout: 'admin',
