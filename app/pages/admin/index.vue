@@ -1,0 +1,225 @@
+<script setup lang="ts">
+import {
+  TrendingUp,
+  Package,
+  Clock,
+  MessageSquare,
+  Coffee,
+  AlertCircle,
+  RotateCcw,
+} from 'lucide-vue-next';
+import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
+import type { ProductDto } from '~/domain/product.schema';
+import type { GlobalStatusBarData } from '~/domain/auth.schema';
+
+definePageMeta({
+  layout: 'admin',
+  middleware: ['admin-auth'],
+});
+
+const { setAuthStatus } = useAuthState();
+
+const { data, status, error, refresh } = await useFetch<{
+  totalRevenue: number;
+  totalOrders: number;
+  pendingOrders: number;
+  totalComments: number;
+  product: ProductDto | null;
+  authStatus: GlobalStatusBarData;
+}>('/api/admin/dashboard', {
+  key: 'admin-dashboard-summary',
+});
+
+watch(
+  data,
+  (val) => {
+    if (val?.authStatus) {
+      setAuthStatus(val.authStatus);
+    }
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <div class="space-y-8" dir="rtl">
+    <div>
+      <h1 class="text-2xl font-black text-stone-100">پیشخوان سیستم</h1>
+      <p class="text-xs text-stone-400 mt-1">
+        خلاصه‌ای از وضعیت کلی فروش و بازخورد مشتریان
+      </p>
+    </div>
+
+    <div v-if="status === 'pending' && !data" class="space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <UiBaseSkeleton v-for="i in 4" :key="i" class="h-24 rounded-2xl" />
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <UiBaseSkeleton class="h-52 rounded-2xl" />
+        <UiBaseSkeleton class="h-52 rounded-2xl" />
+      </div>
+    </div>
+
+    <div
+      v-else-if="error"
+      class="bg-stone-900/40 border border-stone-800 rounded-2xl p-8 text-center space-y-4"
+    >
+      <AlertCircle class="w-8 h-8 text-red-400 mx-auto" />
+      <p class="text-xs font-bold text-stone-300">
+        خطا در دریافت آمار پیشخوان مدیریت.
+      </p>
+      <UiBaseButton size="sm" variant="outline" @click="refresh()">
+        <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+        تلاش مجدد
+      </UiBaseButton>
+    </div>
+
+    <NuxtErrorBoundary v-else-if="data">
+      <div class="space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div
+            class="bg-stone-900/40 border border-stone-800 rounded-2xl p-6 flex items-center justify-between"
+          >
+            <div class="space-y-1">
+              <span class="text-xs font-bold text-stone-400 block">
+                کل درآمدهای فروش
+              </span>
+              <span class="text-lg font-black text-gold-500 block font-sans">
+                {{ formatPersianNumber(data.totalRevenue) }}
+                <span class="text-xs">تومان</span>
+              </span>
+            </div>
+            <div
+              class="w-11 h-11 rounded-xl bg-stone-900 border border-stone-800 flex items-center justify-center text-gold-500"
+            >
+              <TrendingUp class="w-5 h-5" :stroke-width="1.5" />
+            </div>
+          </div>
+
+          <div
+            class="bg-stone-900/40 border border-stone-800 rounded-2xl p-6 flex items-center justify-between"
+          >
+            <div class="space-y-1">
+              <span class="text-xs font-bold text-stone-400 block">
+                کل سفارش‌های ثبت‌شده
+              </span>
+              <span class="text-lg font-black text-stone-100 block font-sans">
+                {{ toPersianDigits(data.totalOrders) }} سفارش
+              </span>
+            </div>
+            <div
+              class="w-11 h-11 rounded-xl bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-300"
+            >
+              <Package class="w-5 h-5" :stroke-width="1.5" />
+            </div>
+          </div>
+
+          <div
+            class="bg-stone-900/40 border border-gold-500/20 bg-gold-500/5 rounded-2xl p-6 flex items-center justify-between relative overflow-hidden"
+          >
+            <div class="absolute top-0 right-0 w-1.5 h-full bg-gold-500" />
+            <div class="space-y-1">
+              <span class="text-xs font-bold text-gold-400 block">
+                سفارش‌های در حال انجام
+              </span>
+              <span
+                class="text-lg font-black text-gold-500 flex items-center gap-1.5 font-sans"
+              >
+                {{ toPersianDigits(data.pendingOrders) }} مورد
+              </span>
+            </div>
+            <div
+              class="w-11 h-11 rounded-xl bg-gold-500/10 border border-gold-500/20 flex items-center justify-center text-gold-500"
+            >
+              <Clock class="w-5 h-5" :stroke-width="1.5" />
+            </div>
+          </div>
+
+          <div
+            class="bg-stone-900/40 border border-stone-800 rounded-2xl p-6 flex items-center justify-between"
+          >
+            <div class="space-y-1">
+              <span class="text-xs font-bold text-stone-400 block">
+                دیدگاه‌های مشتریان
+              </span>
+              <span class="text-lg font-black text-stone-100 block font-sans">
+                {{ toPersianDigits(data.totalComments) }} دیدگاه
+              </span>
+            </div>
+            <div
+              class="w-11 h-11 rounded-xl bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-300"
+            >
+              <MessageSquare class="w-5 h-5" :stroke-width="1.5" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+          <div
+            class="bg-stone-900/20 border border-stone-800/80 rounded-2xl p-6 space-y-4"
+          >
+            <h2 class="text-sm font-black text-stone-200">
+              جزئیات موجودی انبار قهوه
+            </h2>
+            <div v-if="data.product" class="space-y-3 pt-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-stone-400">نام تجاری کالا:</span>
+                <span class="font-bold text-stone-200">
+                  {{ data.product.name }}
+                </span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-stone-400">موجودی فیزیکی کل:</span>
+                <span class="font-bold text-gold-400 font-sans">
+                  {{
+                    toPersianDigits((data.product.stockGrams / 1000).toFixed(1))
+                  }}
+                  کیلوگرم
+                </span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-stone-400">قیمت مبنای عربیکا:</span>
+                <span class="font-bold text-stone-300 font-sans">
+                  {{
+                    formatPersianNumber(
+                      data.product.pricing?.pricePerKgArabica ?? 0,
+                    )
+                  }}
+                  تومان / کیلوگرم
+                </span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-stone-400">قیمت مبنای روبوستا:</span>
+                <span class="font-bold text-stone-300 font-sans">
+                  {{
+                    formatPersianNumber(
+                      data.product.pricing?.pricePerKgRobusta ?? 0,
+                    )
+                  }}
+                  تومان / کیلوگرم
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="bg-stone-900/20 border border-stone-800/80 rounded-2xl p-6 flex flex-col justify-center items-center text-center space-y-3"
+          >
+            <div
+              class="w-12 h-12 rounded-2xl bg-stone-900 border border-stone-800 flex items-center justify-center text-gold-500"
+            >
+              <Coffee class="w-6 h-6" :stroke-width="1.5" />
+            </div>
+            <span class="text-xs font-black text-stone-300">
+              سیستم مدیریت یکپارچه
+            </span>
+            <p class="text-[11px] text-stone-500 max-w-xs leading-relaxed">
+              تمامی فرم‌ها، ثبت فاکتورها، تغییر قیمت‌ها و مدیریت دیدگاه‌ها به طور
+              مستقیم و اتمیک در پایگاه داده اعمال می‌شوند.
+            </p>
+          </div>
+        </div>
+      </div>
+    </NuxtErrorBoundary>
+  </div>
+</template>
