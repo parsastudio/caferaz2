@@ -1,0 +1,114 @@
+import type { CommentDto, RawCommentRecord } from '~/domain/comment.schema';
+
+export function buildCommentTree(comments: RawCommentRecord[]): CommentDto[] {
+  const commentMap = new Map<string, CommentDto>();
+
+  comments.forEach((c) => {
+    const createdAtIso =
+      c.createdAt instanceof Date
+        ? c.createdAt.toISOString()
+        : new Date(c.createdAt).toISOString();
+
+    commentMap.set(c.id, {
+      id: c.id,
+      productId: c.productId ?? undefined,
+      firstName: c.firstName ?? 'کاربر کافه راز',
+      lastName: c.lastName ?? undefined,
+      rating: c.rating,
+      commentText: c.commentText,
+      createdAt: createdAtIso,
+      status: c.status,
+      parentCommentId: c.parentCommentId,
+      replies: [],
+    });
+  });
+
+  const rootComments: CommentDto[] = [];
+
+  comments.forEach((c) => {
+    const mapped = commentMap.get(c.id);
+    if (!mapped) return;
+
+    if (c.parentCommentId && commentMap.has(c.parentCommentId)) {
+      const parent = commentMap.get(c.parentCommentId);
+      if (parent) {
+        parent.replies.push({
+          ...mapped,
+          replies: [],
+        });
+      }
+    } else {
+      rootComments.push(mapped);
+    }
+  });
+
+  rootComments.forEach((root) => {
+    if (root.replies.length > 0) {
+      root.replies.sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      );
+    }
+  });
+
+  return rootComments;
+}
+
+export function insertCommentReply(
+  tree: CommentDto[],
+  parentId: string,
+  reply: CommentDto,
+): CommentDto[] {
+  return tree.map((node) => {
+    if (node.id === parentId) {
+      return {
+        ...node,
+        replies: [...node.replies, { ...reply, replies: [] }],
+      };
+    }
+    if (node.replies.length > 0) {
+      return {
+        ...node,
+        replies: node.replies.map((sub) =>
+          sub.id === parentId
+            ? { ...sub, replies: [...sub.replies, reply] }
+            : sub,
+        ),
+      };
+    }
+    return node;
+  });
+}
+
+export function updateCommentInTree(
+  tree: CommentDto[],
+  id: string,
+  updater: (node: CommentDto) => CommentDto,
+): CommentDto[] {
+  return tree.map((node) => {
+    if (node.id === id) {
+      return updater(node);
+    }
+    if (node.replies.length > 0) {
+      return {
+        ...node,
+        replies: node.replies.map((sub) =>
+          sub.id === id ? updater({ ...sub, replies: sub.replies ?? [] }) : sub,
+        ),
+      };
+    }
+    return node;
+  });
+}
+
+export function removeCommentFromTree(
+  tree: CommentDto[],
+  id: string,
+): CommentDto[] {
+  return tree
+    .filter((node) => node.id !== id)
+    .map((node) => ({
+      ...node,
+      replies: node.replies.filter((sub) => sub.id !== id),
+    }));
+}

@@ -1,0 +1,317 @@
+import { toEnglishDigits } from '~/core/normalizers';
+
+function div(a: number, b: number): number {
+  return Math.trunc(a / b);
+}
+
+function mod(a: number, b: number): number {
+  return a - Math.trunc(a / b) * b;
+}
+
+function jalCal(jy: number): { leap: number; gy: number; march: number } {
+  const breaks = [
+    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
+    2192, 2262, 2324, 2394, 2456, 3178,
+  ];
+  const bl = breaks.length;
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = breaks[0]!;
+  let jm = 0;
+  let jump = 0;
+
+  if (jy < jp || jy >= breaks[bl - 1]!) {
+    throw new Error(`Invalid Jalaali year ${jy}`);
+  }
+
+  for (let i = 1; i < bl; i += 1) {
+    jm = breaks[i]!;
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
+    jp = jm;
+  }
+  let n = jy - jp;
+  leapJ = leapJ + div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
+  if (mod(jump, 33) === 4 && jump - n === 4) {
+    leapJ += 1;
+  }
+  const leapG = div(gy, 4) - div((div(gy, 100) + 1) * 3, 4) - 150;
+  const march = 20 + leapJ - leapG;
+
+  if (jump - n < 6) {
+    n = n - jump + div(jump + 4, 33) * 33;
+  }
+  let leap = mod(mod(n + 1, 33) - 1, 4);
+  if (leap === -1) {
+    leap = 4;
+  }
+  return { leap, gy, march };
+}
+
+function g2d(gy: number, gm: number, gd: number): number {
+  let d =
+    div((gy + div(gm - 8, 6) + 100100) * 1461, 4) +
+    div(153 * mod(gm + 9, 12) + 2, 5) +
+    gd -
+    34840408;
+  d = d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
+  return d;
+}
+
+function d2g(jdn: number): { gy: number; gm: number; gd: number } {
+  let j = 4 * jdn + 139361631;
+  j = j + div(div(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+  const i = div(mod(j, 1461), 4) * 5 + 308;
+  const gd = div(mod(i, 153), 5) + 1;
+  const gm = mod(div(i, 153), 12) + 1;
+  const gy = div(j, 1461) - 100100 + div(8 - gm, 6);
+  return { gy, gm, gd };
+}
+
+function j2d(jy: number, jm: number, jd: number): number {
+  const r = jalCal(jy);
+  return g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
+}
+
+function d2j(jdn: number): { jy: number; jm: number; jd: number } {
+  const gy = d2g(jdn).gy;
+  let jy = gy - 621;
+  const r = jalCal(jy);
+  const jdn1f = g2d(gy, 3, r.march);
+  let k = jdn - jdn1f;
+  if (k >= 0) {
+    if (k <= 185) {
+      const jm = 1 + div(k, 31);
+      const jd = mod(k, 31) + 1;
+      return { jy, jm, jd };
+    }
+    k -= 186;
+  } else {
+    jy -= 1;
+    k += 179;
+    if (r.leap === 1) k += 1;
+  }
+  const jm = 7 + div(k, 30);
+  const jd = mod(k, 30) + 1;
+  return { jy, jm, jd };
+}
+
+export function isLeapJalaaliYear(jy: number): boolean {
+  return jalCal(jy).leap === 0;
+}
+
+export function jalaaliMonthLength(jy: number, jm: number): number {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  if (isLeapJalaaliYear(jy)) return 30;
+  return 29;
+}
+
+export function toJalaali(
+  gy: number,
+  gm: number,
+  gd: number,
+): { jy: number; jm: number; jd: number } {
+  try {
+    const d = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
+    const formatter = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    });
+    const parts = formatter.formatToParts(d);
+    const jy = parseInt(parts.find((p) => p.type === 'year')?.value || '0', 10);
+    const jm = parseInt(parts.find((p) => p.type === 'month')?.value || '0', 10);
+    const jd = parseInt(parts.find((p) => p.type === 'day')?.value || '0', 10);
+    if (jy > 0 && jm >= 1 && jm <= 12 && jd >= 1 && jd <= 31) {
+      return { jy, jm, jd };
+    }
+  } catch {
+    // Fallback to deterministic arithmetic conversion
+  }
+  return d2j(g2d(gy, gm, gd));
+}
+
+export function toGregorian(
+  jy: number,
+  jm: number,
+  jd: number,
+): { gy: number; gm: number; gd: number } {
+  return d2g(j2d(jy, jm, jd));
+}
+
+export function isValidJalaaliDate(jy: number, jm: number, jd: number): boolean {
+  return (
+    jy >= -61 &&
+    jy <= 3177 &&
+    jm >= 1 &&
+    jm <= 12 &&
+    jd >= 1 &&
+    jd <= jalaaliMonthLength(jy, jm)
+  );
+}
+
+export function parseJalaliString(
+  str: string,
+): { gy: number; gm: number; gd: number } | null {
+  const clean = toEnglishDigits(str.trim());
+  const match = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (!match) return null;
+  const jy = parseInt(match[1]!, 10);
+  const jm = parseInt(match[2]!, 10);
+  const jd = parseInt(match[3]!, 10);
+  if (!isValidJalaaliDate(jy, jm, jd)) return null;
+  return toGregorian(jy, jm, jd);
+}
+
+function formatJalaliParts(jy: number, jm: number, jd: number): string {
+  const mm = String(jm).padStart(2, '0');
+  const dd = String(jd).padStart(2, '0');
+  return `${jy}/${mm}/${dd}`;
+}
+
+export function formatGregorianToJalaliString(gregorianStr: string | null | undefined): string {
+  if (!gregorianStr || !gregorianStr.trim()) return '';
+  const clean = toEnglishDigits(gregorianStr.trim());
+
+  const matchYmd = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (matchYmd) {
+    const y = parseInt(matchYmd[1]!, 10);
+    const m = parseInt(matchYmd[2]!, 10);
+    const d = parseInt(matchYmd[3]!, 10);
+    if (y < 1700 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return formatJalaliParts(y, m, d);
+    }
+    if (y >= 1700) {
+      const res = toJalaali(y, m, d);
+      return formatJalaliParts(res.jy, res.jm, res.jd);
+    }
+  }
+
+  const d = new Date(clean);
+  if (Number.isNaN(d.getTime())) return clean;
+
+  const res = toJalaali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+  return formatJalaliParts(res.jy, res.jm, res.jd);
+}
+
+export function getTehranTodayString(): string {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return formatter.format(new Date());
+}
+
+export function calculateGregorianDateFromDaysAgo(
+  daysAgo: number,
+  todayGregorianStr?: string,
+): string {
+  const safeDaysAgo = Math.max(0, Math.floor(daysAgo));
+  const tehranToday = todayGregorianStr || getTehranTodayString();
+  const parts = tehranToday.split('-').map((p) => parseInt(p, 10));
+  const gy = parts[0] || 2026;
+  const gm = parts[1] || 1;
+  const gd = parts[2] || 1;
+  const d = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
+  d.setUTCDate(d.getUTCDate() - safeDaysAgo);
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function calculateDaysAgoFromGregorian(
+  dateStr?: string | null,
+  todayGregorianStr?: string,
+): number | null {
+  if (!dateStr || !dateStr.trim()) return null;
+  const clean = toEnglishDigits(dateStr.trim());
+
+  let targetDate: Date | null = null;
+  const matchIso = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (matchIso) {
+    const y = parseInt(matchIso[1]!, 10);
+    const m = parseInt(matchIso[2]!, 10);
+    const d = parseInt(matchIso[3]!, 10);
+    if (y > 1700) {
+      targetDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    } else {
+      const parsedJalali = parseJalaliString(clean);
+      if (parsedJalali) {
+        targetDate = new Date(
+          Date.UTC(parsedJalali.gy, parsedJalali.gm - 1, parsedJalali.gd, 12, 0, 0),
+        );
+      }
+    }
+  } else {
+    const parsed = new Date(clean);
+    if (!Number.isNaN(parsed.getTime())) {
+      targetDate = new Date(
+        Date.UTC(
+          parsed.getUTCFullYear(),
+          parsed.getUTCMonth(),
+          parsed.getUTCDate(),
+          12,
+          0,
+          0,
+        ),
+      );
+    }
+  }
+
+  if (!targetDate) return null;
+
+  const todayStr = todayGregorianStr || getTehranTodayString();
+  const parts = todayStr.split('-').map((p) => parseInt(p, 10));
+  const ty = parts[0] || 2026;
+  const tm = parts[1] || 1;
+  const td = parts[2] || 1;
+  const todayDate = new Date(Date.UTC(ty, tm - 1, td, 12, 0, 0));
+
+  const diffMs = todayDate.getTime() - targetDate.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
+export function getRoastDateDisplayInfo(
+  roastDateStr?: string | null,
+  todayGregorianStr?: string,
+): {
+  isFresh: boolean;
+  formattedDate: string;
+  daysAgo: number;
+  freshnessLabel: string;
+} | null {
+  if (!roastDateStr || !roastDateStr.trim()) return null;
+
+  const daysAgo = calculateDaysAgoFromGregorian(roastDateStr, todayGregorianStr);
+  if (daysAgo === null || daysAgo < 0 || daysAgo > 21) {
+    return null;
+  }
+
+  const clean = toEnglishDigits(roastDateStr.trim());
+  const formattedDate =
+    clean.startsWith('14') || clean.startsWith('13')
+      ? clean
+      : formatGregorianToJalaliString(clean);
+
+  let freshnessLabel = 'رست تازه کارگاه';
+  if (daysAgo === 0) {
+    freshnessLabel = 'رست داغ امروز';
+  } else if (daysAgo <= 3) {
+    freshnessLabel = 'فوق‌العاده تازه (کمتر از ۳ روز)';
+  } else if (daysAgo <= 7) {
+    freshnessLabel = 'رست تازه هفته جاری';
+  }
+
+  return {
+    isFresh: true,
+    formattedDate,
+    daysAgo,
+    freshnessLabel,
+  };
+}
