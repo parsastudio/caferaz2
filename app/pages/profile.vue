@@ -27,15 +27,15 @@ if (error.value?.statusCode === 401) {
   await navigateTo('/login');
 }
 
-if (data.value?.authStatus) {
-  setAuthStatus(data.value.authStatus);
-}
-
-watch(data, (val) => {
-  if (val?.authStatus) {
-    setAuthStatus(val.authStatus);
-  }
-});
+watch(
+  data,
+  (val) => {
+    if (val?.authStatus) {
+      setAuthStatus(val.authStatus);
+    }
+  },
+  { immediate: true },
+);
 
 watch(error, async (err) => {
   if (err?.statusCode === 401) {
@@ -46,11 +46,6 @@ watch(error, async (err) => {
 const user = computed(() => data.value?.user ?? null);
 const orders = computed(() => data.value?.orders ?? []);
 const latestOrder = computed(() => orders.value[0] ?? null);
-
-function formatJalaliDate(isoStr: string | undefined): string {
-  if (!isoStr) return '-';
-  return toPersianDigits(formatGregorianToJalaliString(isoStr));
-}
 </script>
 
 <template>
@@ -90,7 +85,7 @@ function formatJalaliDate(isoStr: string | undefined): string {
       </div>
 
       <!-- ۳. وضعیت موفق با ErrorBoundary -->
-      <NuxtErrorBoundary v-else>
+      <SectionErrorBoundary v-else wrapper-class="my-6">
         <div class="space-y-8">
           <div
             class="bg-stone-900/30 border border-stone-800/80 rounded-2xl p-6 md:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm"
@@ -120,7 +115,7 @@ function formatJalaliDate(isoStr: string | undefined): string {
                   </span>
                   | {{ pCopy.joinDateLabel }}
                   <span class="font-sans">
-                    {{ formatJalaliDate(user?.createdAt) }}
+                    {{ formatPersianJalaliDate(user?.createdAt) }}
                   </span>
                 </p>
               </div>
@@ -225,35 +220,20 @@ function formatJalaliDate(isoStr: string | undefined): string {
                       {{ order.id }}
                     </span>
                     <span class="text-[10px] text-stone-500 font-sans">
-                      {{ formatJalaliDate(order.createdAt) }}
+                      {{ formatPersianJalaliDate(order.createdAt) }}
                     </span>
                   </div>
 
                   <div class="flex items-center gap-2">
-                    <BaseBadge
-                      v-if="order.status === 'completed'"
-                      class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px]"
-                    >
-                      {{ pCopy.statusCompleted }}
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="order.status === 'pending'"
-                      class="bg-gold-500/10 text-gold-500 border-gold-500/20 text-[10px] animate-pulse"
-                    >
-                      {{ pCopy.statusPending }}
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="order.status === 'unreviewed'"
-                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[10px] animate-pulse"
-                    >
-                      {{ pCopy.statusUnreviewed }}
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else
-                      class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[10px]"
-                    >
-                      {{ pCopy.statusCancelled }}
-                    </BaseBadge>
+                    <OrderStatusBadge
+                      :status="order.status"
+                      :labels="{
+                        completed: pCopy.statusCompleted,
+                        pending: pCopy.statusPending,
+                        unreviewed: pCopy.statusUnreviewed,
+                        cancelled: pCopy.statusCancelled,
+                      }"
+                    />
                   </div>
                 </div>
 
@@ -309,21 +289,7 @@ function formatJalaliDate(isoStr: string | undefined): string {
             </div>
           </div>
         </div>
-
-        <template #error="{ clearError }">
-          <div
-            class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3 my-6"
-          >
-            <p class="text-xs font-bold text-stone-300">
-              {{ siteContent.error.widgetErrorDefault }}
-            </p>
-            <BaseButton size="sm" variant="outline" @click="clearError()">
-              <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-              {{ siteContent.error.widgetErrorRetry }}
-            </BaseButton>
-          </div>
-        </template>
-      </NuxtErrorBoundary>
+      </SectionErrorBoundary>
     </div>
   </div>
 </template>

@@ -22,17 +22,16 @@ const { data, status, error, refresh } = await useFetch<BootstrapPayload>(
   },
 );
 
-if (data.value) {
-  hydrateFromBootstrap(data.value);
-  setAuthStatus(data.value.authStatus);
-}
-
-watch(data, (newVal) => {
-  if (newVal) {
-    hydrateFromBootstrap(newVal);
-    setAuthStatus(newVal.authStatus);
-  }
-});
+watch(
+  data,
+  (newVal) => {
+    if (newVal) {
+      hydrateFromBootstrap(newVal);
+      setAuthStatus(newVal.authStatus);
+    }
+  },
+  { immediate: true },
+);
 
 const {
   selectedWeight,
@@ -231,7 +230,7 @@ useHead({
           />
         </div>
 
-        <NuxtErrorBoundary>
+        <SectionErrorBoundary>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             <div class="lg:col-span-5 space-y-6">
               <ProductVisuals
@@ -307,29 +306,9 @@ useHead({
               />
             </div>
           </div>
+        </SectionErrorBoundary>
 
-          <template #error="{ error: sectionErr, clearError }">
-            <div
-              class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3 my-4"
-            >
-              <p class="text-xs font-bold text-stone-300">
-                {{
-                  sectionErr?.message || siteContent.error.widgetErrorDefault
-                }}
-              </p>
-              <BaseButton
-                size="sm"
-                variant="outline"
-                @click="clearError()"
-              >
-                <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-                {{ siteContent.error.widgetErrorRetry }}
-              </BaseButton>
-            </div>
-          </template>
-        </NuxtErrorBoundary>
-
-        <NuxtErrorBoundary>
+        <SectionErrorBoundary wrapper-class="my-6">
           <ProductTabsSection
             :description="
               siteContent.layout.brandSubtitle || mainProduct.description
@@ -339,25 +318,7 @@ useHead({
             @open-new-comment="handleOpenNewComment"
             @open-reply-comment="handleOpenReplyComment"
           />
-
-          <template #error="{ clearError }">
-            <div
-              class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3 my-6"
-            >
-              <p class="text-xs font-bold text-stone-300">
-                {{ siteContent.error.widgetErrorDefault }}
-              </p>
-              <BaseButton
-                size="sm"
-                variant="outline"
-                @click="clearError()"
-              >
-                <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-                {{ siteContent.error.widgetErrorRetry }}
-              </BaseButton>
-            </div>
-          </template>
-        </NuxtErrorBoundary>
+        </SectionErrorBoundary>
 
         <CommentModal
           v-model:open="isCommentModalOpen"
@@ -381,39 +342,13 @@ useHead({
         <CheckoutModal />
       </div>
 
-      <NuxtErrorBoundary>
+      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-6">
         <WhyCafeRaz :content="siteContent.whyUs" />
-        <template #error="{ clearError }">
-          <div
-            class="max-w-7xl mx-auto px-4 my-6 bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-          >
-            <p class="text-xs font-bold text-stone-300">
-              {{ siteContent.error.widgetErrorDefault }}
-            </p>
-            <BaseButton size="sm" variant="outline" @click="clearError()">
-              <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-              {{ siteContent.error.widgetErrorRetry }}
-            </BaseButton>
-          </div>
-        </template>
-      </NuxtErrorBoundary>
+      </SectionErrorBoundary>
 
-      <NuxtErrorBoundary>
+      <SectionErrorBoundary wrapper-class="max-w-4xl mx-auto px-4 my-6">
         <FaqSection :header="siteContent.faqHeader" :faqs="faqs" />
-        <template #error="{ clearError }">
-          <div
-            class="max-w-4xl mx-auto px-4 my-6 bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-          >
-            <p class="text-xs font-bold text-stone-300">
-              {{ siteContent.error.widgetErrorDefault }}
-            </p>
-            <BaseButton size="sm" variant="outline" @click="clearError()">
-              <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-              {{ siteContent.error.widgetErrorRetry }}
-            </BaseButton>
-          </div>
-        </template>
-      </NuxtErrorBoundary>
+      </SectionErrorBoundary>
     </template>
   </div>
 </template>

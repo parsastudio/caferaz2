@@ -7,11 +7,11 @@ import {
   User,
   MapPin,
   Coffee,
-  RotateCcw,
 } from 'lucide-vue-next';
 
 const { siteContent } = useSiteData();
 const { setAuthStatus } = useAuthState();
+const { setToken, ensureFormToken } = useFormToken('caferaz_login_form_token');
 
 const authCopy = computed(() => siteContent.value.auth);
 
@@ -23,8 +23,6 @@ const name = ref('');
 const address = ref('');
 const otp = ref('');
 const honeypot = ref('');
-const formToken = ref('');
-const formTokenIssuedAt = ref(0);
 const errorMsg = ref<string | null>(null);
 const isSubmitting = ref(false);
 
@@ -36,28 +34,7 @@ const { data: tokenData } = await useFetch<{ token: string }>(
 );
 
 if (tokenData.value?.token) {
-  formToken.value = tokenData.value.token;
-  formTokenIssuedAt.value = Date.now();
-}
-
-async function ensureToken(forceRefresh = false): Promise<string> {
-  const now = Date.now();
-  const isFresh =
-    formToken.value &&
-    formTokenIssuedAt.value > 0 &&
-    now - formTokenIssuedAt.value < 8 * 60 * 1000;
-
-  if (!forceRefresh && isFresh) {
-    return formToken.value;
-  }
-  try {
-    const res = await $fetch<{ token: string }>('/api/auth/form-token');
-    formToken.value = res.token;
-    formTokenIssuedAt.value = Date.now();
-    return res.token;
-  } catch {
-    return '';
-  }
+  setToken(tokenData.value.token);
 }
 
 function handlePhoneInput(event: Event) {
@@ -105,7 +82,7 @@ async function handlePhoneSubmit() {
       return;
     }
 
-    const activeToken = await ensureToken();
+    const activeToken = await ensureFormToken();
     await $fetch('/api/auth/send-otp', {
       method: 'POST',
       body: {
@@ -122,7 +99,7 @@ async function handlePhoneSubmit() {
       err,
       'خطا در ارسال کد تایید پیامکی.',
     );
-    void ensureToken(true);
+    void ensureFormToken(true);
   } finally {
     isSubmitting.value = false;
   }
@@ -195,7 +172,7 @@ async function handleOtpVerify() {
       class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
     />
 
-    <NuxtErrorBoundary>
+    <SectionErrorBoundary wrapper-class="w-full max-w-md relative z-10">
       <div
         class="w-full max-w-md md:max-w-lg bg-stone-900/40 border border-stone-800/80 rounded-3xl p-7 sm:p-8 backdrop-blur-md relative z-10 space-y-6"
       >
@@ -255,10 +232,7 @@ async function handleOtpVerify() {
             </button>
           </div>
 
-          <div
-            style="position: absolute; opacity: 0; top: 0; left: -9999px; height: 0; width: 0; overflow: hidden"
-            aria-hidden="true"
-          >
+          <div class="sr-only" aria-hidden="true">
             <input
               v-model="honeypot"
               type="text"
@@ -415,20 +389,6 @@ async function handleOtpVerify() {
         </form>
       </Transition>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="w-full max-w-md bg-stone-900/40 border border-stone-800 rounded-3xl p-8 text-center space-y-4 relative z-10"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            {{ siteContent.error.widgetErrorDefault }}
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            {{ siteContent.error.widgetErrorRetry }}
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

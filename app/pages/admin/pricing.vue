@@ -62,28 +62,21 @@ const currentJalaliDisplay = computed(() =>
     : null,
 );
 
-const roastStatus = computed(() => {
-  if (roastDaysAgo.value === '') return null;
-  const d = Number(roastDaysAgo.value);
-  if (d === 0) return { label: 'رست داغ امروز', isValid: true };
-  if (d <= 3) return { label: 'فوق‌العاده تازه (کمتر از ۳ روز)', isValid: true };
-  if (d <= 7) return { label: 'رست تازه هفته جاری', isValid: true };
-  if (d <= 21) return { label: 'رست تازه کارگاه', isValid: true };
-  return {
-    label: 'بیش از ۲۱ روز (به خریدار نشان داده نمی‌شود)',
-    isValid: false,
-  };
-});
+const roastStatus = computed(() =>
+  roastDaysAgo.value === ''
+    ? null
+    : getRoastStatusByDaysAgo(Number(roastDaysAgo.value)),
+);
 
 function parseNumberInput(event: Event): number {
   const target = event.target as HTMLInputElement;
-  const clean = toEnglishDigits(target.value).replace(/[^0-9]/g, '');
+  const clean = sanitizeNumericString(target.value);
   return clean === '' ? 0 : parseInt(clean, 10);
 }
 
 function handleRoastDaysInput(event: Event) {
   const target = event.target as HTMLInputElement;
-  const clean = toEnglishDigits(target.value).replace(/[^0-9]/g, '');
+  const clean = sanitizeNumericString(target.value);
   roastDaysAgo.value = clean === '' ? '' : parseInt(clean, 10);
 }
 
@@ -171,7 +164,10 @@ async function handleSubmit() {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else-if="data?.product">
+    <SectionErrorBoundary
+      v-else-if="data?.product"
+      fallback-message="خطایی در نمایش فرم قیمت‌گذاری رخ داد."
+    >
       <div
         class="bg-stone-900/30 border border-stone-800 p-6 rounded-3xl space-y-6"
       >
@@ -375,20 +371,6 @@ async function handleSubmit() {
           کرده و مشتریان در صفحه اصلی جدیدترین نرخ‌ها را مشاهده خواهند کرد.
         </p>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش فرم قیمت‌گذاری رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

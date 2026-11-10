@@ -21,14 +21,31 @@ const { data, status, error, refresh } = await useFetch<{
   faqs: FaqItem[];
 }>('/api/admin/faqs', {
   key: 'admin-faqs-list',
+  default: () => ({ faqs: [] }),
 });
 
-const faqs = ref<FaqItem[]>(data.value?.faqs ?? []);
-const draftQuestions = ref<Record<string, string>>(
-  Object.fromEntries((data.value?.faqs ?? []).map((f) => [f.id, f.question])),
-);
-const draftAnswers = ref<Record<string, string>>(
-  Object.fromEntries((data.value?.faqs ?? []).map((f) => [f.id, f.answer])),
+const faqs = computed({
+  get: () => data.value.faqs,
+  set: (next) => {
+    data.value.faqs = next;
+  },
+});
+const draftQuestions = ref<Record<string, string>>({});
+const draftAnswers = ref<Record<string, string>>({});
+
+watch(
+  faqs,
+  (list) => {
+    for (const f of list) {
+      if (draftQuestions.value[f.id] === undefined) {
+        draftQuestions.value[f.id] = f.question;
+      }
+      if (draftAnswers.value[f.id] === undefined) {
+        draftAnswers.value[f.id] = f.answer;
+      }
+    }
+  },
+  { immediate: true },
 );
 
 const newQuestion = ref('');
@@ -170,7 +187,10 @@ async function executeDeleteFaq() {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else>
+    <SectionErrorBoundary
+      v-else
+      fallback-message="خطایی در نمایش مدیریت سوالات متداول رخ داد."
+    >
       <div class="space-y-6">
         <!-- فرم افزودن سریع سوال جدید -->
         <div
@@ -346,20 +366,6 @@ async function executeDeleteFaq() {
           @confirm="executeDeleteFaq"
         />
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش مدیریت سوالات متداول رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

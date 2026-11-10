@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Check, RotateCcw } from 'lucide-vue-next';
+import { Loader2, Check } from 'lucide-vue-next';
 
 definePageMeta({
   layout: 'admin',
@@ -67,7 +67,9 @@ async function handleSubmit() {
       </p>
     </div>
 
-    <NuxtErrorBoundary>
+    <SectionErrorBoundary
+      fallback-message="خطایی در نمایش فرم تغییر رمز رخ داد."
+    >
       <div class="bg-stone-900/30 border border-stone-800 p-6 rounded-2xl">
       <form class="space-y-5" @submit.prevent="handleSubmit">
         <div class="space-y-2">
@@ -135,20 +137,6 @@ async function handleSubmit() {
           داده خواهد شد.
         </p>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش فرم تغییر رمز رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

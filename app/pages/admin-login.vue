@@ -5,7 +5,6 @@ import {
   Loader2,
   AlertCircle,
   Coffee,
-  RotateCcw,
 } from 'lucide-vue-next';
 
 const route = useRoute();
@@ -70,7 +69,10 @@ async function handleSubmit() {
       class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
     />
 
-    <NuxtErrorBoundary>
+    <SectionErrorBoundary
+      fallback-message="خطایی در بارگذاری فرم ورود رخ داد."
+      wrapper-class="w-full max-w-md relative z-10"
+    >
       <div
         class="w-full max-w-md bg-stone-900/40 border border-stone-800/80 rounded-3xl p-8 backdrop-blur-md relative z-10 space-y-6"
       >
@@ -149,20 +151,6 @@ async function handleSubmit() {
         </div>
       </form>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="w-full max-w-md bg-stone-900/40 border border-stone-800 rounded-3xl p-8 text-center space-y-4 relative z-10"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در بارگذاری فرم ورود رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

@@ -26,10 +26,16 @@ const { data, status, error, refresh } = await useFetch<{
   comments: CommentDto[];
 }>('/api/admin/comments', {
   key: 'admin-comments-list',
+  default: () => ({ productId: 'prod_coffee_bulk_01', comments: [] }),
 });
 
-const comments = ref<CommentDto[]>(data.value?.comments ?? []);
-const productId = ref(data.value?.productId || 'prod_coffee_bulk_01');
+const comments = computed({
+  get: () => data.value.comments,
+  set: (next) => {
+    data.value.comments = next;
+  },
+});
+const productId = computed(() => data.value.productId || 'prod_coffee_bulk_01');
 
 const statusFilter = ref<'all' | CommentStatus>('all');
 const replyTargetId = ref<string | null>(null);
@@ -62,10 +68,6 @@ const filteredComments = computed(() =>
     return rootStatus === statusFilter.value;
   }),
 );
-
-function formatCommentDate(isoStr: string): string {
-  return toPersianDigits(formatGregorianToJalaliString(isoStr));
-}
 
 function startEdit(comment: { id: string; commentText: string }) {
   editTargetId.value = comment.id;
@@ -232,7 +234,10 @@ async function handleReplySubmit(parentId: string) {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else>
+    <SectionErrorBoundary
+      v-else
+      fallback-message="خطایی در نمایش مدیریت دیدگاه‌ها رخ داد."
+    >
       <div class="space-y-6">
         <div
           class="flex items-center gap-2 bg-stone-900/40 p-1 rounded-2xl border border-stone-850 max-w-full overflow-x-auto whitespace-nowrap select-none"
@@ -362,7 +367,7 @@ async function handleReplySubmit(parentId: string) {
                     </BaseBadge>
                   </span>
                   <span class="text-[10px] text-stone-500 mt-0.5 font-sans">
-                    {{ formatCommentDate(comment.createdAt) }}
+                    {{ formatPersianJalaliDate(comment.createdAt) }}
                   </span>
                 </div>
                 <div
@@ -582,7 +587,7 @@ async function handleReplySubmit(parentId: string) {
                       اسپم
                     </BaseBadge>
                     <span class="text-[10px] text-stone-500 font-sans">
-                      {{ formatCommentDate(reply.createdAt) }}
+                      {{ formatPersianJalaliDate(reply.createdAt) }}
                     </span>
                   </div>
 
@@ -684,20 +689,6 @@ async function handleReplySubmit(parentId: string) {
           @confirm="executeDeleteComment"
         />
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش مدیریت دیدگاه‌ها رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

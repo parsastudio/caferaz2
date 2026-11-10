@@ -31,10 +31,16 @@ const { data, status, error, refresh } = await useFetch<{
   products: ProductSummaryOption[];
 }>('/api/admin/coupons', {
   key: 'admin-coupons-list',
+  default: () => ({ coupons: [], products: [] }),
 });
 
-const coupons = ref<AdminCouponDto[]>(data.value?.coupons ?? []);
-const products = ref<ProductSummaryOption[]>(data.value?.products ?? []);
+const coupons = computed({
+  get: () => data.value.coupons,
+  set: (next) => {
+    data.value.coupons = next;
+  },
+});
+const products = computed(() => data.value.products);
 
 const isCreateOpen = ref(false);
 const isSubmitting = ref(false);
@@ -54,28 +60,9 @@ const formAllowStacking = ref(false);
 const formError = ref<string | null>(null);
 
 function syncGlobalPublicCoupons() {
-  const mapped: PublicCouponDto[] = [];
-  for (const c of coupons.value) {
-    if (
-      c.isActive &&
-      !c.deletedAt &&
-      (c.type === 'product_direct' || c.type === 'conditional')
-    ) {
-      mapped.push({
-        id: c.id,
-        type: c.type,
-        discountType: c.discountType,
-        discountValue: c.discountValue,
-        productId: c.productId,
-        minWeightGrams: c.minWeightGrams,
-        validFrom: c.validFrom,
-        validTo: c.validTo,
-        maxDiscountAmount: c.maxDiscountAmount,
-        isActive: c.isActive,
-      });
-    }
-  }
-  globalPublicCoupons.value = mapped;
+  globalPublicCoupons.value = coupons.value
+    .map(toPublicCouponDto)
+    .filter((c): c is PublicCouponDto => c !== null);
 }
 
 const totalCoupons = computed(() => coupons.value.length);
@@ -100,11 +87,6 @@ function isCouponExpired(coupon: AdminCouponDto): boolean {
     tehranTodayTimestamp.value >
     new Date(coupon.validTo).setUTCHours(23, 59, 59, 999)
   );
-}
-
-function formatValidTo(validTo?: string): string {
-  if (!validTo) return '';
-  return toPersianDigits(formatGregorianToJalaliString(validTo));
 }
 
 function resetCreateForm() {
@@ -268,7 +250,10 @@ async function handleCreateCoupon() {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else>
+    <SectionErrorBoundary
+      v-else
+      fallback-message="خطایی در نمایش مدیریت کوپن‌ها رخ داد."
+    >
       <div class="space-y-8">
         <!-- آمار خلاصه کوپن‌ها -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -493,7 +478,7 @@ async function handleCreateCoupon() {
                   class="flex items-center gap-1 font-sans text-[11px]"
                 >
                   <Calendar class="w-3.5 h-3.5 text-stone-600" />
-                  <span>معتبر تا: {{ formatValidTo(coupon.validTo) }}</span>
+                  <span>معتبر تا: {{ formatPersianJalaliDate(coupon.validTo) }}</span>
                 </p>
                 <p v-else class="flex items-center gap-1 text-[11px]">
                   <Calendar class="w-3.5 h-3.5 text-stone-600" />
@@ -788,20 +773,6 @@ async function handleCreateCoupon() {
           @confirm="executeDeleteCoupon"
         />
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش مدیریت کوپن‌ها رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

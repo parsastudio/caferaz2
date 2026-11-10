@@ -26,32 +26,10 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-settings-content',
 });
 
-function buildSettingsMap(
-  payload:
-    | {
-        siteContent: SiteContent;
-        product: { id: string; name: string; description: string } | null;
-      }
-    | null
-    | undefined,
-): Record<string, string> {
-  if (!payload) return {};
-  const flattened = flattenContent(payload.siteContent);
-  const map: Record<string, string> = {};
-  flattened.forEach((item) => {
-    map[item.path] = item.value;
-  });
-  if (payload.product) {
-    map['product.name'] = payload.product.name;
-    map['product.description'] = payload.product.description;
-  }
-  return map;
-}
-
 const searchQuery = ref('');
 const selectedTag = ref<string | null>(null);
-const savedValues = ref<Record<string, string>>(buildSettingsMap(data.value));
-const values = ref<Record<string, string>>(buildSettingsMap(data.value));
+const savedValues = ref<Record<string, string>>({});
+const values = ref<Record<string, string>>({});
 const savingPath = ref<string | null>(null);
 
 const allItems = computed<FlattenedContentItem[]>(() => {
@@ -73,6 +51,19 @@ const allItems = computed<FlattenedContentItem[]>(() => {
   }
   return list;
 });
+
+watch(
+  allItems,
+  (items) => {
+    const map: Record<string, string> = {};
+    for (const item of items) {
+      map[item.path] = item.value;
+    }
+    savedValues.value = { ...map };
+    values.value = { ...map };
+  },
+  { immediate: true },
+);
 
 const cleanQuery = computed(() => searchQuery.value.trim());
 const isSearchActive = computed(() => cleanQuery.value.length >= 3);
@@ -205,7 +196,10 @@ async function handleSaveItem(path: string) {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else>
+    <SectionErrorBoundary
+      v-else
+      fallback-message="خطایی در نمایش ویرایشگر متون سایت رخ داد."
+    >
       <div class="space-y-6">
         <div
           class="bg-stone-900/40 border border-stone-800 p-4 sm:p-6 rounded-3xl space-y-5"
@@ -413,20 +407,6 @@ async function handleSaveItem(path: string) {
           </div>
         </div>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش ویرایشگر متون سایت رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

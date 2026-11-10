@@ -27,9 +27,15 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-dashboard-summary',
 });
 
-if (data.value?.authStatus) {
-  setAuthStatus(data.value.authStatus);
-}
+watch(
+  data,
+  (val) => {
+    if (val?.authStatus) {
+      setAuthStatus(val.authStatus);
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -65,7 +71,10 @@ if (data.value?.authStatus) {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else-if="data">
+    <SectionErrorBoundary
+      v-else-if="data"
+      fallback-message="خطایی در نمایش پیشخوان مدیریت رخ داد."
+    >
       <div class="space-y-8">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div
@@ -211,20 +220,6 @@ if (data.value?.authStatus) {
           </div>
         </div>
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش پیشخوان مدیریت رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>

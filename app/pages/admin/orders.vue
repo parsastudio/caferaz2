@@ -26,9 +26,15 @@ const { data, status, error, refresh } = await useFetch<{
   orders: OrderDto[];
 }>('/api/admin/orders', {
   key: 'admin-orders-list',
+  default: () => ({ orders: [] }),
 });
 
-const orders = ref<OrderDto[]>(data.value?.orders ?? []);
+const orders = computed({
+  get: () => data.value.orders,
+  set: (next) => {
+    data.value.orders = next;
+  },
+});
 
 const statusFilter = ref<'all' | OrderStatus>('all');
 const updatingId = ref<string | null>(null);
@@ -53,10 +59,6 @@ const filteredOrders = computed(() =>
     statusFilter.value === 'all' ? true : o.status === statusFilter.value,
   ),
 );
-
-function formatOrderDate(isoStr: string): string {
-  return toPersianDigits(formatGregorianToJalaliString(isoStr));
-}
 
 async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
   if (updatingId.value) return;
@@ -149,7 +151,10 @@ async function executeDeleteOrder() {
       </BaseButton>
     </div>
 
-    <NuxtErrorBoundary v-else>
+    <SectionErrorBoundary
+      v-else
+      fallback-message="خطایی در نمایش لیست سفارش‌ها رخ داد."
+    >
       <div class="space-y-6">
         <!-- تب‌های فیلتر وضعیت -->
         <div
@@ -251,7 +256,7 @@ async function executeDeleteOrder() {
                   class="text-xs text-stone-500 font-sans flex items-center gap-1.5"
                 >
                   <Calendar class="w-3.5 h-3.5 text-stone-600" />
-                  {{ formatOrderDate(order.createdAt) }}
+                  {{ formatPersianJalaliDate(order.createdAt) }}
                 </span>
               </div>
 
@@ -263,30 +268,7 @@ async function executeDeleteOrder() {
                   <Loader2 class="w-3.5 h-3.5 animate-spin text-gold-500" />
                   در حال بروزرسانی...
                 </span>
-                <BaseBadge
-                  v-else-if="order.status === 'completed'"
-                  class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px]"
-                >
-                  تکمیل شده
-                </BaseBadge>
-                <BaseBadge
-                  v-else-if="order.status === 'pending'"
-                  class="bg-gold-500/10 text-gold-500 border-gold-500/20 text-[10px] animate-pulse"
-                >
-                  در حال انجام
-                </BaseBadge>
-                <BaseBadge
-                  v-else-if="order.status === 'unreviewed'"
-                  class="bg-red-500/10 text-red-400 border-red-500/20 text-[10px] animate-pulse"
-                >
-                  بررسی نشده
-                </BaseBadge>
-                <BaseBadge
-                  v-else
-                  class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[10px]"
-                >
-                  لغو شده
-                </BaseBadge>
+                <OrderStatusBadge v-else :status="order.status" />
               </div>
             </div>
 
@@ -438,20 +420,6 @@ async function executeDeleteOrder() {
           @confirm="executeDeleteOrder"
         />
       </div>
-
-      <template #error="{ clearError }">
-        <div
-          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
-        >
-          <p class="text-xs font-bold text-stone-300">
-            خطایی در نمایش لیست سفارش‌ها رخ داد.
-          </p>
-          <BaseButton size="sm" variant="outline" @click="clearError()">
-            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
-            تلاش مجدد
-          </BaseButton>
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </SectionErrorBoundary>
   </div>
 </template>
