@@ -2,16 +2,13 @@
 import { Percent, Zap, Coffee, Sparkles } from 'lucide-vue-next';
 
 interface Props {
-  selectedBlend: string;
   blendProfile: BlendProfile;
   productCopy: SiteProductContent;
 }
 
 defineProps<Props>();
 
-const emit = defineEmits<{
-  (e: 'update:selectedBlend', value: string): void;
-}>();
+const selectedBlend = defineModel<string>('selectedBlend', { required: true });
 </script>
 
 <template>
@@ -36,7 +33,7 @@ const emit = defineEmits<{
             ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
             : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-300',
         ]"
-        @click="emit('update:selectedBlend', blend.value)"
+        @click="selectedBlend = blend.value"
       >
         <span class="text-xs font-bold block z-10">{{ blend.value }}</span>
         <span class="text-[11px] text-stone-500 leading-normal z-10">

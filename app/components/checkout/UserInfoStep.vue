@@ -2,10 +2,6 @@
 import { User, Phone, KeyRound } from 'lucide-vue-next';
 
 interface Props {
-  firstName: string;
-  lastName: string;
-  phone: string;
-  honeypot: string;
   finalPrice: number;
   isLoginMode: boolean;
   isCheckingPhone: boolean;
@@ -22,11 +18,12 @@ interface Props {
 
 defineProps<Props>();
 
+const firstName = defineModel<string>('firstName', { required: true });
+const lastName = defineModel<string>('lastName', { required: true });
+const phone = defineModel<string>('phone', { required: true });
+const honeypot = defineModel<string>('honeypot', { required: true });
+
 const emit = defineEmits<{
-  (e: 'update:firstName', val: string): void;
-  (e: 'update:lastName', val: string): void;
-  (e: 'update:phone', val: string): void;
-  (e: 'update:honeypot', val: string): void;
   (e: 'toggleLoginMode'): void;
   (e: 'close'): void;
   (e: 'submit'): void;
@@ -34,7 +31,7 @@ const emit = defineEmits<{
 
 function handlePhoneInput(event: Event) {
   const target = event.target as HTMLInputElement;
-  emit('update:phone', toEnglishDigits(target.value));
+  phone.value = toEnglishDigits(target.value);
 }
 </script>
 
@@ -50,17 +47,13 @@ function handlePhoneInput(event: Event) {
     />
 
     <!-- فیلد مخفی Honeypot ضدربات -->
-    <div
-      style="position: absolute; opacity: 0; top: 0; left: -9999px; height: 0; width: 0; overflow: hidden"
-      aria-hidden="true"
-    >
+    <div class="sr-only" aria-hidden="true">
       <input
+        v-model="honeypot"
         type="text"
         name="company_website_url"
         tabindex="-1"
         autocomplete="off"
-        :value="honeypot"
-        @input="emit('update:honeypot', ($event.target as HTMLInputElement).value)"
       />
     </div>
 
@@ -114,8 +107,8 @@ function handlePhoneInput(event: Event) {
             <span class="text-red-500">*</span>
           </label>
           <input
+            v-model="firstName"
             type="text"
-            :value="firstName"
             :placeholder="checkoutCopy.firstNamePlaceholder"
             :class="[
               'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all',
@@ -123,9 +116,6 @@ function handlePhoneInput(event: Event) {
                 ? 'border-destructive/60 focus:border-destructive'
                 : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
             ]"
-            @input="
-              emit('update:firstName', ($event.target as HTMLInputElement).value)
-            "
           />
           <p
             v-if="fieldErrors.firstName"
@@ -143,8 +133,8 @@ function handlePhoneInput(event: Event) {
             {{ checkoutCopy.lastNameLabel }} <span class="text-red-500">*</span>
           </label>
           <input
+            v-model="lastName"
             type="text"
-            :value="lastName"
             :placeholder="checkoutCopy.lastNamePlaceholder"
             :class="[
               'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all',
@@ -152,9 +142,6 @@ function handlePhoneInput(event: Event) {
                 ? 'border-destructive/60 focus:border-destructive'
                 : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
             ]"
-            @input="
-              emit('update:lastName', ($event.target as HTMLInputElement).value)
-            "
           />
           <p
             v-if="fieldErrors.lastName"

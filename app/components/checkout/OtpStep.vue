@@ -3,7 +3,6 @@ import { Smartphone, Loader2 } from 'lucide-vue-next';
 
 interface Props {
   phone: string;
-  otp: string;
   timer: number;
   isSubmitting: boolean;
   finalPrice: number;
@@ -20,8 +19,9 @@ interface Props {
 
 defineProps<Props>();
 
+const otp = defineModel<string>('otp', { required: true });
+
 const emit = defineEmits<{
-  (e: 'update:otp', val: string): void;
   (e: 'resend'): void;
   (e: 'back'): void;
   (e: 'submit'): void;
@@ -80,10 +80,9 @@ function formatTime(seconds: number): string {
 
     <BaseOtpInput
       ref="otpInputRef"
-      :model-value="otp"
+      v-model="otp"
       :disabled="isSubmitting"
       :has-error="Boolean(fieldErrors.otp)"
-      @update:model-value="emit('update:otp', $event)"
     />
 
     <p

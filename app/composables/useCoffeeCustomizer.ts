@@ -113,20 +113,9 @@ export function useCoffeeCustomizer(
       directDiscountAmount: priceMetrics.value.directDiscountAmount,
       conditionalDiscountAmount: priceMetrics.value.conditionalDiscountAmount,
       tehranDeliveryFee: product.value.tehranDeliveryFee ?? 70000,
-      roastInfo: roastInfo.value
-        ? {
-            isFresh: true,
-            daysAgo: roastInfo.value.daysAgo,
-            formattedDate: roastInfo.value.formattedDate,
-            freshnessLabel: roastInfo.value.freshnessLabel,
-          }
-        : null,
+      roastInfo: roastInfo.value,
     };
     checkoutModalOpen.value = true;
-  }
-
-  function closeCheckoutModal() {
-    checkoutModalOpen.value = false;
   }
 
   return {
@@ -149,6 +138,5 @@ export function useCoffeeCustomizer(
     updateCustomWeight,
     normalizeCustomWeightOnBlur,
     openCheckoutModal,
-    closeCheckoutModal,
   };
 }

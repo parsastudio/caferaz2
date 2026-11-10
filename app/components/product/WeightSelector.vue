@@ -27,8 +27,7 @@ const presetWeights = [
 
 function handleCustomInput(event: Event) {
   const target = event.target as HTMLInputElement;
-  const cleanVal = toEnglishDigits(target.value).replace(/[^0-9]/g, '');
-  const numericVal = parseInt(cleanVal, 10) || 0;
+  const numericVal = parseInt(sanitizeNumericString(target.value), 10) || 0;
   emit('updateCustom', Math.min(numericVal, 50000));
 }
 </script>

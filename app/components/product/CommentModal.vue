@@ -2,7 +2,6 @@
 import { MessageSquare, Star, Loader2 } from 'lucide-vue-next';
 
 interface Props {
-  open: boolean;
   replyParentId: string | null;
   isSubmitting: boolean;
   submitError: string | null;
@@ -12,8 +11,9 @@ interface Props {
 
 const props = defineProps<Props>();
 
+const open = defineModel<boolean>('open', { required: true });
+
 const emit = defineEmits<{
-  (e: 'update:open', value: boolean): void;
   (e: 'submit', values: CommentFormValues): void;
   (e: 'dismissSuccess'): void;
 }>();
@@ -70,7 +70,7 @@ function handleFormSubmit() {
 function handleClose() {
   resetFields();
   emit('dismissSuccess');
-  emit('update:open', false);
+  open.value = false;
 }
 </script>
 

@@ -2,26 +2,23 @@
 import { Flame } from 'lucide-vue-next';
 
 interface Props {
-  quantity: number;
   remainingStockCount: number;
   productCopy: SiteProductContent;
 }
 
 const props = defineProps<Props>();
 
-const emit = defineEmits<{
-  (e: 'update:quantity', value: number): void;
-}>();
+const quantity = defineModel<number>('quantity', { required: true });
 
 function decrement() {
-  if (props.quantity > 1) {
-    emit('update:quantity', props.quantity - 1);
+  if (quantity.value > 1) {
+    quantity.value -= 1;
   }
 }
 
 function increment() {
-  if (props.quantity < props.remainingStockCount) {
-    emit('update:quantity', props.quantity + 1);
+  if (quantity.value < props.remainingStockCount) {
+    quantity.value += 1;
   }
 }
 </script>

@@ -9,19 +9,6 @@ export function useAuthState() {
     authStatus.value = nextStatus;
   }
 
-  async function refreshAuthStatus() {
-    try {
-      const res = await $fetch<{ status: GlobalStatusBarData }>(
-        '/api/auth/status',
-      );
-      if (res?.status) {
-        authStatus.value = res.status;
-      }
-    } catch {
-      // Keep current state on network failure
-    }
-  }
-
   async function logoutUser() {
     if (isLoggingOut.value) return;
     isLoggingOut.value = true;
@@ -72,7 +59,6 @@ export function useAuthState() {
     isAdmin,
     isLoggingOut,
     setAuthStatus,
-    refreshAuthStatus,
     logoutUser,
     logoutAdmin,
   };

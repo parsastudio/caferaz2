@@ -2,7 +2,6 @@
 import { X } from 'lucide-vue-next';
 
 interface Props {
-  open: boolean;
   showCloseButton?: boolean;
   maxWidthClass?: string;
   contentClass?: string;
@@ -14,13 +13,14 @@ const props = withDefaults(defineProps<Props>(), {
   contentClass: 'p-6 md:p-8',
 });
 
+const open = defineModel<boolean>('open', { required: true });
+
 const emit = defineEmits<{
-  (e: 'update:open', value: boolean): void;
   (e: 'close'): void;
 }>();
 
 function handleClose() {
-  emit('update:open', false);
+  open.value = false;
   emit('close');
 }
 </script>

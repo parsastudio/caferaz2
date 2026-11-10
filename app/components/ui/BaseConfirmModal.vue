@@ -2,7 +2,6 @@
 import { AlertTriangle, Loader2 } from 'lucide-vue-next';
 
 interface Props {
-  open: boolean;
   title?: string;
   description?: string;
   confirmText?: string;
@@ -18,14 +17,15 @@ withDefaults(defineProps<Props>(), {
   isLoading: false,
 });
 
+const open = defineModel<boolean>('open', { required: true });
+
 const emit = defineEmits<{
-  (e: 'update:open', value: boolean): void;
   (e: 'confirm'): void;
   (e: 'cancel'): void;
 }>();
 
 function handleCancel() {
-  emit('update:open', false);
+  open.value = false;
   emit('cancel');
 }
 </script>

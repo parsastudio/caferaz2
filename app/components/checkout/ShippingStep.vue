@@ -13,10 +13,6 @@ import {
 
 interface Props {
   destination: DeliveryDestination;
-  tehranZone: TehranZone;
-  postalCode: string;
-  paymentMethod: PaymentMethod;
-  shippingAddress: string;
   basePrice: number;
   directDiscountAmount: number;
   conditionalDiscountAmount: number;
@@ -24,7 +20,6 @@ interface Props {
   tehranDeliveryFee: number;
   isLoggedIn: boolean;
   isSubmitting: boolean;
-  couponCode: string;
   appliedCoupon: { code: string; discountAmount: number } | null;
   couponError: string | null;
   isApplyingCoupon: boolean;
@@ -34,13 +29,14 @@ interface Props {
 
 defineProps<Props>();
 
+const tehranZone = defineModel<TehranZone>('tehranZone', { required: true });
+const postalCode = defineModel<string>('postalCode', { required: true });
+const paymentMethod = defineModel<PaymentMethod>('paymentMethod', { required: true });
+const shippingAddress = defineModel<string>('shippingAddress', { required: true });
+const couponCode = defineModel<string>('couponCode', { required: true });
+
 const emit = defineEmits<{
   (e: 'update:destination', val: DeliveryDestination): void;
-  (e: 'update:tehranZone', val: TehranZone): void;
-  (e: 'update:postalCode', val: string): void;
-  (e: 'update:paymentMethod', val: PaymentMethod): void;
-  (e: 'update:shippingAddress', val: string): void;
-  (e: 'update:couponCode', val: string): void;
   (e: 'applyCoupon'): void;
   (e: 'removeCoupon'): void;
   (e: 'back'): void;
@@ -49,8 +45,7 @@ const emit = defineEmits<{
 
 function handlePostalCodeInput(event: Event) {
   const target = event.target as HTMLInputElement;
-  const cleaned = toEnglishDigits(target.value).replace(/[^0-9]/g, '');
-  emit('update:postalCode', cleaned);
+  postalCode.value = sanitizeNumericString(target.value);
 }
 </script>
 
@@ -170,7 +165,7 @@ function handlePostalCodeInput(event: Event) {
               ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-md ring-1 ring-emerald-500/30'
               : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
           ]"
-          @click="emit('update:tehranZone', 'piroozi')"
+          @click="tehranZone = 'piroozi'"
         >
           <span class="text-xs font-black text-stone-100 block">پیروزی</span>
           <span class="text-[10px] text-emerald-400 font-bold block">
@@ -186,7 +181,7 @@ function handlePostalCodeInput(event: Event) {
               ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-md ring-1 ring-emerald-500/30'
               : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
           ]"
-          @click="emit('update:tehranZone', 'hakimieh')"
+          @click="tehranZone = 'hakimieh'"
         >
           <span class="text-xs font-black text-stone-100 block">حکیمیه</span>
           <span class="text-[10px] text-emerald-400 font-bold block">
@@ -202,7 +197,7 @@ function handlePostalCodeInput(event: Event) {
               ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-md ring-1 ring-gold-500/30'
               : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
           ]"
-          @click="emit('update:tehranZone', 'other_tehran')"
+          @click="tehranZone = 'other_tehran'"
         >
           <span class="text-xs font-black text-stone-100 block">
             سایر مناطق
@@ -222,8 +217,8 @@ function handlePostalCodeInput(event: Event) {
         <span class="text-red-500">*</span>
       </label>
       <textarea
+        v-model="shippingAddress"
         rows="2"
-        :value="shippingAddress"
         :placeholder="
           destination === 'tehran'
             ? 'تهران، منطقه/محله، خیابان، کوچه، پلاک، واحد...'
@@ -235,12 +230,6 @@ function handlePostalCodeInput(event: Event) {
             ? 'border-destructive/60 focus:border-destructive'
             : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
         ]"
-        @input="
-          emit(
-            'update:shippingAddress',
-            ($event.target as HTMLTextAreaElement).value,
-          )
-        "
       />
       <p
         v-if="fieldErrors.shippingAddress"
@@ -322,7 +311,7 @@ function handlePostalCodeInput(event: Event) {
               ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-md ring-1 ring-gold-500/30'
               : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
           ]"
-          @click="emit('update:paymentMethod', 'cod')"
+          @click="paymentMethod = 'cod'"
         >
           <div class="flex items-center gap-2">
             <Banknote class="w-4 h-4 text-gold-500 shrink-0" />
@@ -360,7 +349,7 @@ function handlePostalCodeInput(event: Event) {
               ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-md ring-1 ring-gold-500/30'
               : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
           ]"
-          @click="emit('update:paymentMethod', 'online')"
+          @click="paymentMethod = 'online'"
         >
           <div class="flex items-center gap-2">
             <CreditCard class="w-4 h-4 text-gold-500 shrink-0" />
@@ -406,12 +395,7 @@ function handlePostalCodeInput(event: Event) {
           :placeholder="checkoutCopy.couponPlaceholder"
           :disabled="Boolean(appliedCoupon) || isApplyingCoupon"
           class="flex-1 bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 rounded-xl px-3 py-2 text-xs sm:text-sm text-stone-100 outline-none text-left font-sans font-bold tracking-wider"
-          @input="
-            emit(
-              'update:couponCode',
-              ($event.target as HTMLInputElement).value.toUpperCase(),
-            )
-          "
+          @input="couponCode = ($event.target as HTMLInputElement).value.toUpperCase()"
         />
         <BaseButton
           v-if="appliedCoupon"

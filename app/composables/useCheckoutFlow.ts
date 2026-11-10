@@ -1,8 +1,42 @@
 let timerInterval: ReturnType<typeof setInterval> | null = null;
 
+function getInitialCheckoutState() {
+  return {
+    step: 'user_info' as CheckoutStep,
+    isLoginMode: false,
+    otpPurpose: 'checkout' as OtpPurpose,
+    isLoggedInUser: false,
+    firstName: '',
+    lastName: '',
+    phone: '',
+    destination: 'tehran' as DeliveryDestination,
+    tehranZone: 'piroozi' as TehranZone,
+    postalCode: '',
+    paymentMethod: 'cod' as PaymentMethod,
+    shippingAddress: '',
+    otp: '',
+    honeypot: '',
+    fieldErrors: {} as Record<string, string>,
+    errorMessage: null as string | null,
+    isCheckingPhone: false,
+    isSubmitting: false,
+    trackingCode: '',
+    couponCode: '',
+    appliedCoupon: null as { code: string; discountAmount: number } | null,
+    couponError: null as string | null,
+    isApplyingCoupon: false,
+    lastValidatedCouponPhone: '',
+    checkoutFinalPrice: 0,
+    directDiscountAmount: 0,
+    conditionalDiscountAmount: 0,
+    otpTimer: 120,
+  };
+}
+
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
   const { mainProduct } = useSiteData();
+  const { ensureFormToken } = useFormToken('caferaz_checkout_form_token');
 
   const checkoutModalOpen = useState<boolean>(
     'caferaz_checkout_modal_open',
@@ -13,44 +47,37 @@ export function useCheckoutFlow() {
     () => null,
   );
 
-  const step = useState<CheckoutStep>('caferaz_checkout_step', () => 'user_info');
-  const isLoginMode = useState<boolean>('caferaz_checkout_login_mode', () => false);
-  const otpPurpose = useState<OtpPurpose>('caferaz_checkout_otp_purpose', () => 'checkout');
-  const isLoggedInUser = useState<boolean>('caferaz_checkout_is_logged_in', () => false);
-
-  const firstName = useState<string>('caferaz_checkout_first_name', () => '');
-  const lastName = useState<string>('caferaz_checkout_last_name', () => '');
-  const phone = useState<string>('caferaz_checkout_phone', () => '');
-  const destination = useState<DeliveryDestination>('caferaz_checkout_dest', () => 'tehran');
-  const tehranZone = useState<TehranZone>('caferaz_checkout_zone', () => 'piroozi');
-  const postalCode = useState<string>('caferaz_checkout_postal', () => '');
-  const paymentMethod = useState<PaymentMethod>('caferaz_checkout_pay_method', () => 'cod');
-  const shippingAddress = useState<string>('caferaz_checkout_address', () => '');
-  const otp = useState<string>('caferaz_checkout_otp', () => '');
-  const honeypot = useState<string>('caferaz_checkout_honeypot', () => '');
-  const formToken = useState<string>('caferaz_checkout_form_token', () => '');
-  const formTokenIssuedAt = useState<number>('caferaz_checkout_token_ts', () => 0);
-
-  const fieldErrors = useState<Record<string, string>>('caferaz_checkout_errors', () => ({}));
-  const errorMessage = useState<string | null>('caferaz_checkout_err_msg', () => null);
-
-  const isCheckingPhone = useState<boolean>('caferaz_checkout_checking_phone', () => false);
-  const isSubmitting = useState<boolean>('caferaz_checkout_submitting', () => false);
-  const trackingCode = useState<string>('caferaz_checkout_tracking', () => '');
-
-  const couponCode = useState<string>('caferaz_checkout_coupon_code', () => '');
-  const appliedCoupon = useState<{ code: string; discountAmount: number } | null>(
-    'caferaz_checkout_applied_coupon',
-    () => null,
-  );
-  const couponError = useState<string | null>('caferaz_checkout_coupon_err', () => null);
-  const isApplyingCoupon = useState<boolean>('caferaz_checkout_applying_coupon', () => false);
-  const lastValidatedCouponPhone = useState<string>('caferaz_checkout_coupon_phone', () => '');
-  const checkoutFinalPrice = useState<number>('caferaz_checkout_final_price', () => 0);
-  const directDiscountAmount = useState<number>('caferaz_checkout_direct_disc', () => 0);
-  const conditionalDiscountAmount = useState<number>('caferaz_checkout_cond_disc', () => 0);
-
-  const otpTimer = useState<number>('caferaz_checkout_otp_timer', () => 120);
+  const state = useState('caferaz_checkout_state', getInitialCheckoutState);
+  const {
+    step,
+    isLoginMode,
+    otpPurpose,
+    isLoggedInUser,
+    firstName,
+    lastName,
+    phone,
+    destination,
+    tehranZone,
+    postalCode,
+    paymentMethod,
+    shippingAddress,
+    otp,
+    honeypot,
+    fieldErrors,
+    errorMessage,
+    isCheckingPhone,
+    isSubmitting,
+    trackingCode,
+    couponCode,
+    appliedCoupon,
+    couponError,
+    isApplyingCoupon,
+    lastValidatedCouponPhone,
+    checkoutFinalPrice,
+    directDiscountAmount,
+    conditionalDiscountAmount,
+    otpTimer,
+  } = toRefs(state.value);
 
   function stopOtpTimer() {
     if (timerInterval) {
@@ -76,26 +103,6 @@ export function useCheckoutFlow() {
   onScopeDispose(() => {
     stopOtpTimer();
   });
-
-  async function ensureFormToken(forceRefresh = false): Promise<string> {
-    const now = Date.now();
-    const isFresh =
-      formToken.value &&
-      formTokenIssuedAt.value > 0 &&
-      now - formTokenIssuedAt.value < 8 * 60 * 1000;
-
-    if (!forceRefresh && isFresh) {
-      return formToken.value;
-    }
-    try {
-      const res = await $fetch<{ token: string }>('/api/auth/form-token');
-      formToken.value = res.token;
-      formTokenIssuedAt.value = Date.now();
-      return res.token;
-    } catch {
-      return '';
-    }
-  }
 
   function syncPricesFromSession(session: CheckoutSessionData | null) {
     appliedCoupon.value = null;
@@ -475,23 +482,7 @@ export function useCheckoutFlow() {
     checkoutModalOpen.value = false;
     stopOtpTimer();
     setTimeout(() => {
-      step.value = 'user_info';
-      isLoginMode.value = false;
-      otpPurpose.value = 'checkout';
-      isLoggedInUser.value = false;
-      firstName.value = '';
-      lastName.value = '';
-      phone.value = '';
-      destination.value = 'tehran';
-      tehranZone.value = 'piroozi';
-      postalCode.value = '';
-      paymentMethod.value = 'cod';
-      shippingAddress.value = '';
-      otp.value = '';
-      honeypot.value = '';
-      errorMessage.value = null;
-      fieldErrors.value = {};
-      syncPricesFromSession(null);
+      Object.assign(state.value, getInitialCheckoutState());
     }, 250);
   }
 

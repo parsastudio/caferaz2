@@ -1,14 +1,11 @@
 <script setup lang="ts">
 interface Props {
-  selectedGrind: string;
   productCopy: SiteProductContent;
 }
 
 defineProps<Props>();
 
-const emit = defineEmits<{
-  (e: 'update:selectedGrind', value: string): void;
-}>();
+const selectedGrind = defineModel<string>('selectedGrind', { required: true });
 </script>
 
 <template>
@@ -32,7 +29,7 @@ const emit = defineEmits<{
             ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
             : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-300',
         ]"
-        @click="emit('update:selectedGrind', grind.value)"
+        @click="selectedGrind = grind.value"
       >
         <span class="text-xs font-bold block leading-relaxed">
           {{ grind.value }}

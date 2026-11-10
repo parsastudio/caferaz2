@@ -10,12 +10,14 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const phones = computed(() =>
-  props.content.phones && props.content.phones.length > 0
+  props.content.phones?.length
     ? props.content.phones
-    : ['09002570060', '09002570040', '021-77311806'],
+    : DEFAULT_SITE_CONTENT.layout.phones,
 );
 
-const address = computed(() => props.content.address || 'تهران، کافه راز');
+const address = computed(
+  () => props.content.address || DEFAULT_SITE_CONTENT.layout.address,
+);
 const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
 </script>
 

@@ -15,10 +15,6 @@ const emit = defineEmits<{
 }>();
 
 const activeTab = ref<'comments' | 'description'>('comments');
-
-function formatCommentDate(isoStr: string): string {
-  return toPersianDigits(formatGregorianToJalaliString(isoStr));
-}
 </script>
 
 <template>
@@ -111,7 +107,7 @@ function formatCommentDate(isoStr: string): string {
               </div>
             </div>
             <span class="text-[11px] text-stone-500 font-sans">
-              {{ formatCommentDate(comment.createdAt) }}
+              {{ formatPersianJalaliDate(comment.createdAt) }}
             </span>
           </div>
 
@@ -163,7 +159,7 @@ function formatCommentDate(isoStr: string): string {
                   </span>
                 </div>
                 <span class="text-[10px] text-stone-500 font-sans">
-                  {{ formatCommentDate(reply.createdAt) }}
+                  {{ formatPersianJalaliDate(reply.createdAt) }}
                 </span>
               </div>
               <p class="text-xs text-stone-300 pr-0 sm:pr-9 leading-relaxed">

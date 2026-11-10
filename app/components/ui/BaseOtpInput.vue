@@ -1,6 +1,5 @@
 <script setup lang="ts">
 interface Props {
-  modelValue: string;
   length?: number;
   disabled?: boolean;
   hasError?: boolean;
@@ -12,14 +11,12 @@ const props = withDefaults(defineProps<Props>(), {
   hasError: false,
 });
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-}>();
+const modelValue = defineModel<string>({ required: true });
 
 const inputRefs = ref<(HTMLInputElement | null)[]>([]);
 
 const digits = computed(() =>
-  Array.from({ length: props.length }, (_, i) => props.modelValue[i] || ''),
+  Array.from({ length: props.length }, (_, i) => modelValue.value[i] || ''),
 );
 
 function setInputRef(el: Element | ComponentPublicInstance | null, index: number) {
@@ -36,12 +33,11 @@ defineExpose({
 
 function handleDigitInput(event: Event, index: number) {
   const target = event.target as HTMLInputElement;
-  const clean = toEnglishDigits(target.value).replace(/[^0-9]/g, '');
+  const clean = sanitizeNumericString(target.value);
   const nextDigits = [...digits.value];
   nextDigits[index] = clean ? clean.slice(-1) : '';
 
-  const fullValue = nextDigits.join('');
-  emit('update:modelValue', fullValue);
+  modelValue.value = nextDigits.join('');
 
   if (clean && index < props.length - 1) {
     inputRefs.value[index + 1]?.focus();
@@ -54,12 +50,12 @@ function handleKeyDown(event: KeyboardEvent, index: number) {
     if (digits.value[index] === '') {
       if (index > 0) {
         nextDigits[index - 1] = '';
-        emit('update:modelValue', nextDigits.join(''));
+        modelValue.value = nextDigits.join('');
         inputRefs.value[index - 1]?.focus();
       }
     } else {
       nextDigits[index] = '';
-      emit('update:modelValue', nextDigits.join(''));
+      modelValue.value = nextDigits.join('');
     }
   }
 }
@@ -67,12 +63,10 @@ function handleKeyDown(event: KeyboardEvent, index: number) {
 function handlePaste(event: ClipboardEvent) {
   event.preventDefault();
   const raw = event.clipboardData?.getData('text') || '';
-  const pasted = toEnglishDigits(raw)
-    .replace(/[^0-9]/g, '')
-    .slice(0, props.length);
+  const pasted = sanitizeNumericString(raw).slice(0, props.length);
 
   if (pasted.length > 0) {
-    emit('update:modelValue', pasted);
+    modelValue.value = pasted;
     const focusIdx = Math.min(pasted.length, props.length - 1);
     inputRefs.value[focusIdx]?.focus();
   }
