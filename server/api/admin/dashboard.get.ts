@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { inArray, isNull, ne, sql } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
@@ -9,9 +9,7 @@ export default defineEventHandler(async (event) => {
     pendingOrdersRow,
     totalCommentsRow,
     totalRevenueRow,
-    productRow,
-    tehranDeliveryFee,
-    lastRoastDate,
+    productDto,
     authStatus,
   ] = await Promise.all([
     db.select({ count: sql<number>`count(*)::int` }).from(orders),
@@ -29,32 +27,9 @@ export default defineEventHandler(async (event) => {
       })
       .from(orders)
       .where(ne(orders.status, 'cancelled')),
-    db
-      .select()
-      .from(products)
-      .where(and(isNull(products.deletedAt), eq(products.isActive, true)))
-      .orderBy(asc(products.createdAt))
-      .limit(1),
-    getTehranDeliveryFeeFromDb(),
-    getLastRoastDateFromDb(),
+    getFullProductDto(),
     resolveGlobalStatusBarData(event),
   ]);
-
-  let productDto = null;
-  if (productRow[0]) {
-    const [pricingRow] = await db
-      .select()
-      .from(pricing)
-      .where(eq(pricing.productId, productRow[0].id))
-      .limit(1);
-
-    productDto = toProductDto(
-      productRow[0],
-      pricingRow ?? null,
-      tehranDeliveryFee,
-      lastRoastDate,
-    );
-  }
 
   return {
     totalRevenue: totalRevenueRow[0]?.total ?? 0,

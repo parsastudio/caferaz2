@@ -1,20 +1,13 @@
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = LoginUserWithOtpInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: parsed.error.issues[0]?.message || 'اطلاعات ناقص است.',
-    });
-  }
-
-  const isOtpValid = await verifyAndConsumeOtpCode(
-    parsed.data.phone,
-    parsed.data.otp,
+  const input = await readValidatedBody(
+    event,
+    LoginUserWithOtpInputSchema,
+    'اطلاعات ناقص است.',
   );
+
+  const isOtpValid = await verifyAndConsumeOtpCode(input.phone, input.otp);
 
   if (!isOtpValid) {
     throw createError({
@@ -27,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const [existing] = await db
     .select()
     .from(users)
-    .where(eq(users.phone, parsed.data.phone))
+    .where(eq(users.phone, input.phone))
     .limit(1);
 
   let userRow = existing;
@@ -36,7 +29,7 @@ export default defineEventHandler(async (event) => {
       .insert(users)
       .values({
         id: generateId('usr'),
-        phone: parsed.data.phone,
+        phone: input.phone,
         name: 'کاربر کافه راز',
       })
       .returning();

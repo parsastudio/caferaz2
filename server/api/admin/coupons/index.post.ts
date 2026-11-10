@@ -3,18 +3,11 @@ import { eq } from 'drizzle-orm';
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 
-  const body = await readBody(event);
-  const parsed = CreateCouponInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات کوپن معتبر نیست.',
-    });
-  }
-
-  const input = parsed.data;
+  const input = await readValidatedBody(
+    event,
+    CreateCouponInputSchema,
+    'اطلاعات کوپن معتبر نیست.',
+  );
   let finalCode = input.code?.trim().toUpperCase();
 
   if (!finalCode) {

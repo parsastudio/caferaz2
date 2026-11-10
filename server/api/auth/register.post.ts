@@ -1,19 +1,11 @@
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = RegisterUserInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات ثبت‌نام ناقص است.',
-    });
-  }
-
-  const isOtpValid = await verifyAndConsumeOtpCode(
-    parsed.data.phone,
-    parsed.data.otp,
+  const input = await readValidatedBody(
+    event,
+    RegisterUserInputSchema,
+    'اطلاعات ثبت‌نام ناقص است.',
   );
+
+  const isOtpValid = await verifyAndConsumeOtpCode(input.phone, input.otp);
 
   if (!isOtpValid) {
     throw createError({
@@ -27,15 +19,15 @@ export default defineEventHandler(async (event) => {
     .insert(users)
     .values({
       id: generateId('usr'),
-      phone: parsed.data.phone,
-      name: parsed.data.name,
-      address: parsed.data.address,
+      phone: input.phone,
+      name: input.name,
+      address: input.address,
     })
     .onConflictDoUpdate({
       target: users.phone,
       set: {
-        name: parsed.data.name,
-        address: parsed.data.address,
+        name: input.name,
+        address: input.address,
       },
     })
     .returning();

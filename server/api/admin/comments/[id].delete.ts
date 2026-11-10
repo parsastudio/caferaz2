@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
@@ -11,32 +11,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  await db.transaction(async (tx) => {
-    const allRows = await tx
-      .select({ id: comments.id, parentCommentId: comments.parentCommentId })
-      .from(comments);
-
-    const idsToDelete = new Set<string>([commentId]);
-    let added = true;
-
-    while (added) {
-      added = false;
-      for (const row of allRows) {
-        if (
-          row.parentCommentId &&
-          idsToDelete.has(row.parentCommentId) &&
-          !idsToDelete.has(row.id)
-        ) {
-          idsToDelete.add(row.id);
-          added = true;
-        }
-      }
-    }
-
-    await tx
-      .delete(comments)
-      .where(inArray(comments.id, Array.from(idsToDelete)));
-  });
+  await db.delete(comments).where(eq(comments.id, commentId));
 
   const authStatus = await resolveGlobalStatusBarData(event);
 

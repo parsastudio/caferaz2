@@ -2,23 +2,18 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(
   async (event): Promise<ValidatedCouponResult> => {
-    const body = await readBody(event);
-    const parsed = ValidateCouponInputSchema.safeParse(body);
+    const input = await readValidatedBody(
+      event,
+      ValidateCouponInputSchema,
+      'اطلاعات کد تخفیف ناقص است.',
+    );
 
-    if (!parsed.success) {
-      throw createError({
-        statusCode: 400,
-        statusMessage:
-          parsed.error.issues[0]?.message || 'اطلاعات کد تخفیف ناقص است.',
-      });
-    }
-
-    const cleanCode = parsed.data.code.trim().toUpperCase();
+    const cleanCode = input.code.trim().toUpperCase();
     const sessionPhone = getAuthenticatedUserPhone(event);
     const cleanPhone = sessionPhone
       ? normalizePhone(sessionPhone)
-      : parsed.data.phone
-        ? normalizePhone(parsed.data.phone)
+      : input.phone
+        ? normalizePhone(input.phone)
         : null;
 
     const [couponRow] = await db
@@ -44,7 +39,7 @@ export default defineEventHandler(
 
     if (
       couponRow.productId &&
-      couponRow.productId !== parsed.data.productId
+      couponRow.productId !== input.productId
     ) {
       throw createError({
         statusCode: 400,
@@ -78,7 +73,7 @@ export default defineEventHandler(
       .from(products)
       .where(
         and(
-          eq(products.id, parsed.data.productId),
+          eq(products.id, input.productId),
           isNull(products.deletedAt),
           eq(products.isActive, true),
         ),
@@ -106,12 +101,12 @@ export default defineEventHandler(
     ]);
 
     const blendProfile = getBlendProfile(
-      parsed.data.blend,
+      input.blend,
       siteContent.product.blends,
     );
 
     const pricingBreakdown = calculateAdvancedPriceMetrics({
-      productId: parsed.data.productId,
+      productId: input.productId,
       pricing: pricingRows[0]
         ? {
             pricePerKgArabica: pricingRows[0].pricePerKgArabica,
@@ -119,12 +114,11 @@ export default defineEventHandler(
           }
         : null,
       blendProfile,
-      weightGrams: parsed.data.weightGrams,
-      quantity: parsed.data.quantity,
+      weightGrams: input.weightGrams,
+      quantity: input.quantity,
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
       userPhone: cleanPhone,
-      couponUsages: [],
     });
 
     if (pricingBreakdown.userCouponDiscountAmount <= 0) {

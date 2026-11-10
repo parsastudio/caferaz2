@@ -49,15 +49,7 @@ export default defineEventHandler(async (event) => {
 
     // اگر سفارش لغو شد، موجودی را به صورت اتمیک به انبار برگردان
     if (existingOrder.status !== 'cancelled' && nextStatus === 'cancelled') {
-      for (const item of items) {
-        const returnGrams = item.weightGrams * item.quantity;
-        await tx
-          .update(products)
-          .set({
-            stockGrams: sql`${products.stockGrams} + ${returnGrams}`,
-          })
-          .where(eq(products.id, item.productId));
-      }
+      await restockOrderItems(tx, orderId);
     } else if (
       existingOrder.status === 'cancelled' &&
       nextStatus !== 'cancelled'

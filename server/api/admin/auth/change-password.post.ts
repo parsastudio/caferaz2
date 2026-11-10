@@ -1,46 +1,22 @@
-import { eq } from 'drizzle-orm';
-import { z } from 'zod';
-
-const StoredAdminCredsSchema = z.object({
-  username: z.string(),
-  passwordHash: z.string(),
-});
-
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 
-  const body = await readBody(event);
-  const parsed = UpdateAdminPasswordInputSchema.safeParse(body);
+  const input = await readValidatedBody(
+    event,
+    UpdateAdminPasswordInputSchema,
+    'اطلاعات ارسالی نامعتبر است.',
+  );
 
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات ارسالی نامعتبر است.',
-    });
-  }
+  const storedCreds = await getAdminCredentialsFromDb();
 
-  const [credRow] = await db
-    .select()
-    .from(options)
-    .where(eq(options.key, 'admin_credentials'))
-    .limit(1);
-
-  const parsedCreds = StoredAdminCredsSchema.safeParse(credRow?.value);
-
-  if (!parsedCreds.success) {
+  if (!storedCreds) {
     throw createError({
       statusCode: 404,
       statusMessage: 'تنظیمات ادمین یافت نشد.',
     });
   }
 
-  const storedCreds = parsedCreds.data;
-
-  const isOldValid = verifyPassword(
-    parsed.data.oldPass,
-    storedCreds.passwordHash,
-  );
+  const isOldValid = verifyPassword(input.oldPass, storedCreds.passwordHash);
   if (!isOldValid) {
     throw createError({
       statusCode: 400,
@@ -48,21 +24,10 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const updatedCreds = {
+  await saveAdminCredentialsToDb({
     username: storedCreds.username,
-    passwordHash: hashPassword(parsed.data.newPass),
-  };
-
-  await db
-    .insert(options)
-    .values({
-      key: 'admin_credentials',
-      value: updatedCreds,
-    })
-    .onConflictDoUpdate({
-      target: options.key,
-      set: { value: updatedCreds },
-    });
+    passwordHash: hashPassword(input.newPass),
+  });
 
   return {
     success: true,

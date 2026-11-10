@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
@@ -29,20 +29,7 @@ export default defineEventHandler(async (event) => {
       existingOrder.status === 'unreviewed' ||
       existingOrder.status === 'pending'
     ) {
-      const items = await tx
-        .select()
-        .from(orderItems)
-        .where(eq(orderItems.orderId, orderId));
-
-      for (const item of items) {
-        const returnGrams = item.weightGrams * item.quantity;
-        await tx
-          .update(products)
-          .set({
-            stockGrams: sql`${products.stockGrams} + ${returnGrams}`,
-          })
-          .where(eq(products.id, item.productId));
-      }
+      await restockOrderItems(tx, orderId);
     }
 
     await tx.delete(orders).where(eq(orders.id, orderId));

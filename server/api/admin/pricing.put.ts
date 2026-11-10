@@ -3,18 +3,11 @@ import { eq } from 'drizzle-orm';
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 
-  const body = await readBody(event);
-  const parsed = UpdateProductDetailsInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات ارسالی نامعتبر است.',
-    });
-  }
-
-  const input = parsed.data;
+  const input = await readValidatedBody(
+    event,
+    UpdateProductDetailsInputSchema,
+    'اطلاعات ارسالی نامعتبر است.',
+  );
 
   await db.transaction(async (tx) => {
     await tx
@@ -39,30 +32,11 @@ export default defineEventHandler(async (event) => {
       });
 
     if (input.tehranDeliveryFee !== undefined) {
-      await tx
-        .insert(options)
-        .values({
-          key: 'tehran_delivery_fee',
-          value: input.tehranDeliveryFee,
-        })
-        .onConflictDoUpdate({
-          target: options.key,
-          set: { value: input.tehranDeliveryFee },
-        });
+      await setOption('tehran_delivery_fee', input.tehranDeliveryFee, tx);
     }
 
     if (input.lastRoastDate !== undefined) {
-      const cleanRoastDate = input.lastRoastDate?.trim() || null;
-      await tx
-        .insert(options)
-        .values({
-          key: 'last_roast_date',
-          value: cleanRoastDate,
-        })
-        .onConflictDoUpdate({
-          target: options.key,
-          set: { value: cleanRoastDate },
-        });
+      await setOption('last_roast_date', input.lastRoastDate?.trim() || null, tx);
     }
   });
 

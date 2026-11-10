@@ -1,25 +1,19 @@
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = SendOtpInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message ||
-        'شماره همراه یا توکن امنیتی نامعتبر است.',
-    });
-  }
+  const input = await readValidatedBody(
+    event,
+    SendOtpInputSchema,
+    'شماره همراه یا توکن امنیتی نامعتبر است.',
+  );
 
   // تله Honeypot برای مسدودسازی خاموش ربات‌ها
-  if (parsed.data.honeypot && parsed.data.honeypot.trim().length > 0) {
+  if (input.honeypot && input.honeypot.trim().length > 0) {
     return {
       success: true,
       message: 'کد تایید با موفقیت ارسال شد.',
     };
   }
 
-  const isValidTiming = verifyFormToken(parsed.data.formToken, 1000);
+  const isValidTiming = verifyFormToken(input.formToken, 1000);
   if (!isValidTiming) {
     throw createError({
       statusCode: 400,
@@ -29,7 +23,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const ip = getClientIp(event);
-  const otpResult = await issueOtpCode(parsed.data.phone, ip);
+  const otpResult = await issueOtpCode(input.phone, ip);
 
   if (!otpResult.success) {
     throw createError({

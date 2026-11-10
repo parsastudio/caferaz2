@@ -3,19 +3,14 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
 
-  const body = await readBody(event);
-  const parsed = UpdateSingleContentKeySchema.safeParse(body);
+  const input = await readValidatedBody(
+    event,
+    UpdateSingleContentKeySchema,
+    'اطلاعات کلید محتوا معتبر نیست.',
+  );
 
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات کلید محتوا معتبر نیست.',
-    });
-  }
-
-  const trimmedPath = parsed.data.path.trim();
-  const newValue = parsed.data.newValue;
+  const trimmedPath = input.path.trim();
+  const newValue = input.newValue;
 
   if (
     trimmedPath === 'product.name' ||
@@ -25,8 +20,8 @@ export default defineEventHandler(async (event) => {
       .select()
       .from(products)
       .where(
-        parsed.data.productId
-          ? eq(products.id, parsed.data.productId)
+        input.productId
+          ? eq(products.id, input.productId)
           : and(isNull(products.deletedAt), eq(products.isActive, true)),
       )
       .orderBy(asc(products.createdAt))

@@ -1,11 +1,3 @@
-import { eq } from 'drizzle-orm';
-import { z } from 'zod';
-
-const StoredAdminCredsSchema = z.object({
-  username: z.string(),
-  passwordHash: z.string(),
-});
-
 const loginAttemptBucket = new Map<
   string,
   { count: number; windowStart: number }
@@ -57,42 +49,28 @@ function clearAdminLoginFailures(ip: string, username: string): void {
 }
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = AdminLoginInputSchema.safeParse(body);
+  const input = await readValidatedBody(
+    event,
+    AdminLoginInputSchema,
+    'اطلاعات ورود ناقص است.',
+  );
 
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: parsed.error.issues[0]?.message || 'اطلاعات ورود ناقص است.',
-    });
-  }
-
-  const cleanUsername = parsed.data.username.trim();
+  const cleanUsername = input.username.trim();
   const ip = getClientIp(event);
 
   checkAdminLoginRateLimit(ip, cleanUsername);
 
-  const [credRow] = await db
-    .select()
-    .from(options)
-    .where(eq(options.key, 'admin_credentials'))
-    .limit(1);
+  const storedCreds = await getAdminCredentialsFromDb();
 
-  const parsedCreds = StoredAdminCredsSchema.safeParse(credRow?.value);
-
-  if (!parsedCreds.success) {
+  if (!storedCreds) {
     throw createError({
       statusCode: 401,
       statusMessage: 'تنظیمات امنیتی ادمین در دیتابیس یافت نشد.',
     });
   }
 
-  const storedCreds = parsedCreds.data;
   const isUserMatch = cleanUsername === storedCreds.username;
-  const isPassMatch = verifyPassword(
-    parsed.data.password,
-    storedCreds.passwordHash,
-  );
+  const isPassMatch = verifyPassword(input.password, storedCreds.passwordHash);
 
   if (!isUserMatch || !isPassMatch) {
     recordFailedAdminLogin(ip, cleanUsername);

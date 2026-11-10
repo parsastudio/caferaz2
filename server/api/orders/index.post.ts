@@ -2,18 +2,11 @@ import crypto from 'node:crypto';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = CreateOrderPayloadSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات سفارش معتبر نیست.',
-    });
-  }
-
-  const payload = parsed.data;
+  const payload = await readValidatedBody(
+    event,
+    CreateOrderPayloadSchema,
+    'اطلاعات سفارش معتبر نیست.',
+  );
   const sessionPhone = getAuthenticatedUserPhone(event);
   const isAuthenticated = Boolean(sessionPhone);
   const cleanPhone = normalizePhone(
@@ -148,7 +141,6 @@ export default defineEventHandler(async (event) => {
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: payload.appliedCouponCode,
       userPhone: cleanPhone,
-      couponUsages: [],
     });
 
     // ۴. ثبت مصرف کوپن در صورت اعمال شدن
@@ -180,22 +172,10 @@ export default defineEventHandler(async (event) => {
       .returning();
 
     // ۶. محاسبه کرایه ارسال تهران از دیتابیس
-    let shippingFee = 0;
-    if (
-      payload.destination === 'tehran' &&
-      payload.tehranZone === 'other_tehran'
-    ) {
-      const [feeOpt] = await tx
-        .select()
-        .from(options)
-        .where(eq(options.key, 'tehran_delivery_fee'))
-        .limit(1);
-
-      shippingFee =
-        feeOpt && typeof feeOpt.value === 'number'
-          ? feeOpt.value
-          : DEFAULT_TEHRAN_DELIVERY_FEE;
-    }
+    const shippingFee =
+      payload.destination === 'tehran' && payload.tehranZone === 'other_tehran'
+        ? await getTehranDeliveryFeeFromDb(tx)
+        : 0;
 
     const totalOrderFinalPrice = pricingBreakdown.finalPrice + shippingFee;
     const unitPrice = Math.round(
@@ -239,7 +219,6 @@ export default defineEventHandler(async (event) => {
         quantity: payload.quantity,
         blend: payload.blend,
         grind: payload.grind,
-        grindType: `ترکیب: ${payload.blend} | آسیاب: ${payload.grind}`,
         price: unitPrice,
       })
       .returning();

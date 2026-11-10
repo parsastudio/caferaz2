@@ -1,18 +1,11 @@
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const parsed = SubmitCommentInputSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        parsed.error.issues[0]?.message || 'اطلاعات دیدگاه معتبر نیست.',
-    });
-  }
-
-  const input = parsed.data;
+  const input = await readValidatedBody(
+    event,
+    SubmitCommentInputSchema,
+    'اطلاعات دیدگاه معتبر نیست.',
+  );
   const isAdmin = isAdminAuthenticated(event);
   const status = isAdmin ? 'approved' : 'pending';
 

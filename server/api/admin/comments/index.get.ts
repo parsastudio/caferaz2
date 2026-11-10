@@ -1,15 +1,10 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   requireAdminAuth(event);
   setHeader(event, 'Cache-Control', 'no-store');
 
-  const [mainProduct] = await db
-    .select()
-    .from(products)
-    .where(and(isNull(products.deletedAt), eq(products.isActive, true)))
-    .orderBy(asc(products.createdAt))
-    .limit(1);
+  const mainProduct = await getActiveMainProduct();
 
   if (!mainProduct) {
     return {
