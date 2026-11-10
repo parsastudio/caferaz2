@@ -34,11 +34,6 @@ export const EditCommentInputSchema = z.object({
   ),
 });
 
-export const UpdateCommentStatusInputSchema = z.object({
-  commentId: z.string().min(1, 'شناسه دیدگاه الزامی است.'),
-  status: CommentStatusSchema,
-});
-
 export const BaseCommentNodeSchema = z.object({
   id: z.string(),
   productId: z.string().optional(),
@@ -50,7 +45,6 @@ export const BaseCommentNodeSchema = z.object({
   status: CommentStatusSchema.optional(),
   parentCommentId: z.string().nullable().optional(),
   isPending: z.boolean().optional(),
-  parentIdTemp: z.string().nullable().optional(),
 });
 
 type BaseCommentNode = z.infer<typeof BaseCommentNodeSchema>;
@@ -80,5 +74,4 @@ export type CommentStatus = z.infer<typeof CommentStatusSchema>;
 export type CommentFormValues = z.infer<typeof CommentFormValuesSchema>;
 export type SubmitCommentInput = z.infer<typeof SubmitCommentInputSchema>;
 export type EditCommentInput = z.infer<typeof EditCommentInputSchema>;
-export type UpdateCommentStatusInput = z.infer<typeof UpdateCommentStatusInputSchema>;
 export type RawCommentRecord = z.infer<typeof RawCommentRecordSchema>;

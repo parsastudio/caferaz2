@@ -130,14 +130,3 @@ export function removeCommentFromTree(
           : [],
     }));
 }
-
-export function flattenCommentTree(tree: CommentDto[]): CommentDto[] {
-  const result: CommentDto[] = [];
-  for (const node of tree) {
-    result.push(node);
-    if (node.replies.length > 0) {
-      result.push(...flattenCommentTree(node.replies));
-    }
-  }
-  return result;
-}

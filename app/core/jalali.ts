@@ -195,6 +195,11 @@ export function formatGregorianToJalaliString(gregorianStr: string | null | unde
   return formatJalaliParts(res.jy, res.jm, res.jd);
 }
 
+export function formatPersianJalaliDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '-';
+  return toPersianDigits(formatGregorianToJalaliString(dateStr));
+}
+
 export function getTehranTodayString(): string {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tehran',
@@ -240,10 +245,7 @@ export function calculateGregorianDateFromDaysAgo(
   const gd = parts[2] || 1;
   const d = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
   d.setUTCDate(d.getUTCDate() - safeDaysAgo);
-  const year = d.getUTCFullYear();
-  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return d.toISOString().slice(0, 10);
 }
 
 export function calculateDaysAgoFromGregorian(
@@ -298,16 +300,33 @@ export function calculateDaysAgoFromGregorian(
   return Math.round(diffMs / (1000 * 60 * 60 * 24));
 }
 
+export function getRoastStatusByDaysAgo(daysAgo: number): {
+  label: string;
+  isValid: boolean;
+} {
+  if (daysAgo < 0 || daysAgo > 21) {
+    return {
+      label: 'بیش از ۲۱ روز (به خریدار نشان داده نمی‌شود)',
+      isValid: false,
+    };
+  }
+  if (daysAgo === 0) return { label: 'رست داغ امروز', isValid: true };
+  if (daysAgo <= 3) return { label: 'فوق‌العاده تازه (کمتر از ۳ روز)', isValid: true };
+  if (daysAgo <= 7) return { label: 'رست تازه هفته جاری', isValid: true };
+  return { label: 'رست تازه کارگاه', isValid: true };
+}
+
 export function getRoastDateDisplayInfo(
   roastDateStr?: string | null,
   todayGregorianStr?: string,
-): RoastDateDisplayInfo | null {
+): RoastInfo | null {
   if (!roastDateStr || !roastDateStr.trim()) return null;
 
   const daysAgo = calculateDaysAgoFromGregorian(roastDateStr, todayGregorianStr);
-  if (daysAgo === null || daysAgo < 0 || daysAgo > 21) {
-    return null;
-  }
+  if (daysAgo === null) return null;
+
+  const status = getRoastStatusByDaysAgo(daysAgo);
+  if (!status.isValid) return null;
 
   const clean = toEnglishDigits(roastDateStr.trim());
   const formattedDate =
@@ -315,19 +334,10 @@ export function getRoastDateDisplayInfo(
       ? clean
       : formatGregorianToJalaliString(clean);
 
-  let freshnessLabel = 'رست تازه کارگاه';
-  if (daysAgo === 0) {
-    freshnessLabel = 'رست داغ امروز';
-  } else if (daysAgo <= 3) {
-    freshnessLabel = 'فوق‌العاده تازه (کمتر از ۳ روز)';
-  } else if (daysAgo <= 7) {
-    freshnessLabel = 'رست تازه هفته جاری';
-  }
-
   return {
     isFresh: true,
     formattedDate,
     daysAgo,
-    freshnessLabel,
+    freshnessLabel: status.label,
   };
 }

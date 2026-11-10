@@ -84,7 +84,7 @@ export function setNestedValue(
   path: string,
   value: unknown,
 ): Record<string, unknown> {
-  const root = JSON.parse(JSON.stringify(obj)) as Record<string, unknown>;
+  const root = structuredClone(obj) as Record<string, unknown>;
   const keys = path.split('.');
   let current: Record<string, unknown> = root;
 

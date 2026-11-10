@@ -31,6 +31,46 @@ function isCouponDeleted(coupon: EvaluableCoupon): boolean {
   return 'deletedAt' in coupon && Boolean(coupon.deletedAt);
 }
 
+export function toPublicCouponDto(
+  row: {
+    id: string;
+    type: string;
+    discountType: 'percentage' | 'fixed';
+    discountValue: number;
+    productId?: string | null;
+    minWeightGrams?: number | null;
+    validFrom?: Date | string | null;
+    validTo?: Date | string | null;
+    maxDiscountAmount?: number | null;
+    isActive: boolean;
+    deletedAt?: Date | string | null;
+  },
+): PublicCouponDto | null {
+  if (!row.isActive || row.deletedAt) return null;
+  if (row.type !== 'product_direct' && row.type !== 'conditional') {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    type: row.type,
+    discountType: row.discountType,
+    discountValue: row.discountValue,
+    productId: row.productId ?? undefined,
+    minWeightGrams: row.minWeightGrams ?? undefined,
+    validFrom:
+      row.validFrom instanceof Date
+        ? row.validFrom.toISOString()
+        : (row.validFrom ?? undefined),
+    validTo:
+      row.validTo instanceof Date
+        ? row.validTo.toISOString()
+        : (row.validTo ?? undefined),
+    maxDiscountAmount: row.maxDiscountAmount ?? undefined,
+    isActive: row.isActive,
+  };
+}
+
 export function isCouponDateWithinRange(
   coupon: Pick<EvaluableCoupon, 'validFrom' | 'validTo'>,
   targetDateStr: string,
@@ -74,7 +114,6 @@ export function calculateAdvancedPriceMetrics(params: {
   activeCoupons: EvaluableCoupon[];
   appliedUserCouponCode?: string | null;
   userPhone?: string | null;
-  couponUsages?: CouponUsageDto[];
   serverTodayStr?: string;
 }): AdvancedPriceMetrics {
   const pricing = params.pricing ?? DEFAULT_PRODUCT_PRICING;
@@ -137,21 +176,11 @@ export function calculateAdvancedPriceMetrics(params: {
     );
 
     if (matchedCoupon) {
-      const isAlreadyUsed =
-        params.userPhone &&
-        params.couponUsages?.some(
-          (u) =>
-            u.couponId === matchedCoupon.id &&
-            u.phone === params.userPhone?.trim(),
-        );
-
-      if (!isAlreadyUsed) {
-        userCouponDiscount = calculateCouponDiscountValue(
-          matchedCoupon,
-          basePrice,
-        );
-        allowsStacking = Boolean(matchedCoupon.allowStacking);
-      }
+      userCouponDiscount = calculateCouponDiscountValue(
+        matchedCoupon,
+        basePrice,
+      );
+      allowsStacking = Boolean(matchedCoupon.allowStacking);
     }
   }
 

@@ -9,33 +9,33 @@
 }
 
 @theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: #0d1510;
+  --color-foreground: #f6f3ee;
 
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
+  --color-card: #14221a;
+  --color-card-foreground: #fcfbf9;
 
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: #14221a;
+  --color-popover-foreground: #fcfbf9;
 
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: #df9a42;
+  --color-primary-foreground: #0d1510;
 
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: #1a2920;
+  --color-secondary-foreground: #f6f3ee;
 
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: #1a2920;
+  --color-muted-foreground: #9eb0a2;
 
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: #1a2920;
+  --color-accent-foreground: #f6f3ee;
 
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fcfbf9;
 
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-border: #233429;
+  --color-input: #1c2b22;
+  --color-ring: #df9a42;
 
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
@@ -44,9 +44,6 @@
   --radius-2xl: 1.25rem;
 
   --font-sans:
-    "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-heading:
     "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
 
@@ -88,35 +85,6 @@
   --color-coffee-800: #893d20;
   --color-coffee-900: #70331d;
   --color-coffee-950: #3c190d;
-}
-
-:root {
-  --background: #0d1510;
-  --foreground: #f6f3ee;
-
-  --card: #14221a;
-  --card-foreground: #fcfbf9;
-
-  --popover: #14221a;
-  --popover-foreground: #fcfbf9;
-
-  --primary: #df9a42;
-  --primary-foreground: #0d1510;
-
-  --secondary: #1a2920;
-  --secondary-foreground: #f6f3ee;
-
-  --muted: #1a2920;
-  --muted-foreground: #9eb0a2;
-
-  --destructive: #ef4444;
-  --destructive-foreground: #fcfbf9;
-
-  --border: #233429;
-  --input: #1c2b22;
-  --ring: #df9a42;
-
-  --radius: 1rem;
 }
 
 @layer base {

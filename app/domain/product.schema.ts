@@ -53,16 +53,7 @@ export const UpdateProductDetailsInputSchema = z.object({
     }),
 });
 
-export const UpdateProductBasicInfoInputSchema = z.object({
-  productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
-  name: NormalizedStringSchema.pipe(z.string().min(1, 'نام کالا نمی‌تواند خالی باشد.')),
-  description: NormalizedMultilineStringSchema.pipe(
-    z.string().min(1, 'توضیحات کالا نمی‌تواند خالی باشد.'),
-  ),
-});
-
 export type ProductPricing = z.infer<typeof ProductPricingSchema>;
 export type ProductDto = z.infer<typeof ProductDtoSchema>;
 export type ProductSummaryOption = z.infer<typeof ProductSummaryOptionSchema>;
 export type UpdateProductDetailsInput = z.infer<typeof UpdateProductDetailsInputSchema>;
-export type UpdateProductBasicInfoInput = z.infer<typeof UpdateProductBasicInfoInputSchema>;

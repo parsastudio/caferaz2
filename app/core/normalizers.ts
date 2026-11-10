@@ -39,15 +39,8 @@ export function isValidIranianPhone(phone: string | null | undefined): boolean {
   return /^09[0-9]{9}$/.test(normalized);
 }
 
-export function normalizeNumericInput(val: unknown, fallback = 0): number {
-  if (typeof val === 'number' && !Number.isNaN(val)) return val;
-  if (typeof val === 'string') {
-    const cleaned = toEnglishDigits(val.normalize('NFKC')).replace(/[^0-9.-]/g, '');
-    if (!cleaned) return fallback;
-    const parsed = Number(cleaned);
-    return Number.isNaN(parsed) ? fallback : parsed;
-  }
-  return fallback;
+export function sanitizeNumericString(val: string): string {
+  return toEnglishDigits(val).replace(/[^0-9]/g, '');
 }
 
 export function formatPersianNumber(value: string | number | null | undefined): string {
@@ -57,11 +50,6 @@ export function formatPersianNumber(value: string | number | null | undefined): 
     return toPersianDigits(num.toLocaleString('en-US'));
   }
   return toPersianDigits(value);
-}
-
-export function formatPersianPhone(phone: string | null | undefined): string {
-  if (!phone) return '';
-  return toPersianDigits(normalizePhone(phone));
 }
 
 export function extractErrorMessage(err: unknown, fallback: string): string {

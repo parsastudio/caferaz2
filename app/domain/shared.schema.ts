@@ -62,15 +62,10 @@ export const RoastInfoSchema = z.object({
   isFresh: z.boolean().default(true),
   daysAgo: z.number(),
   formattedDate: z.string(),
-  freshnessLabel: z.string().optional(),
-});
-
-export const RoastDateDisplayInfoSchema = z.object({
-  isFresh: z.boolean(),
-  formattedDate: z.string(),
-  daysAgo: z.number(),
   freshnessLabel: z.string(),
 });
+
+export const RoastDateDisplayInfoSchema = RoastInfoSchema;
 
 export const ToastTypeSchema = z.enum(['success', 'error', 'info']);
 
@@ -80,15 +75,9 @@ export const ToastItemSchema = z.object({
   message: z.string(),
 });
 
-export const ApiStatusResponseSchema = z.object({
-  success: z.boolean(),
-  message: z.string().optional(),
-});
-
 export type IranianPhone = z.infer<typeof IranianPhoneSchema>;
 export type OtpCode = z.infer<typeof OtpCodeSchema>;
 export type RoastInfo = z.infer<typeof RoastInfoSchema>;
-export type RoastDateDisplayInfo = z.infer<typeof RoastDateDisplayInfoSchema>;
+export type RoastDateDisplayInfo = RoastInfo;
 export type ToastType = z.infer<typeof ToastTypeSchema>;
 export type ToastItem = z.infer<typeof ToastItemSchema>;
-export type ApiStatusResponse = z.infer<typeof ApiStatusResponseSchema>;

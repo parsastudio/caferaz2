@@ -89,11 +89,6 @@ export const CreateOrderPayloadSchema = z.object({
   appliedCouponCode: NormalizedStringSchema.nullable().optional(),
 });
 
-export const UpdateOrderStatusInputSchema = z.object({
-  orderId: z.string().min(1, 'شناسه سفارش الزامی است.'),
-  status: OrderStatusSchema,
-});
-
 export const OrderDtoSchema = z.object({
   id: z.string(),
   productId: z.string(),
@@ -124,5 +119,4 @@ export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;
 export type CheckoutSessionData = z.infer<typeof CheckoutSessionDataSchema>;
 export type CheckoutFormValues = z.infer<typeof CheckoutFormValuesSchema>;
 export type CreateOrderPayload = z.infer<typeof CreateOrderPayloadSchema>;
-export type UpdateOrderStatusInput = z.infer<typeof UpdateOrderStatusInputSchema>;
 export type OrderDto = z.infer<typeof OrderDtoSchema>;
