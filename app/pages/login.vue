@@ -9,6 +9,7 @@ import {
   Coffee,
 } from 'lucide-vue-next';
 import {
+  extractErrorMessage,
   isValidIranianPhone,
   normalizePhone,
   toPersianDigits,
@@ -32,6 +33,7 @@ const address = ref('');
 const otp = ref('');
 const honeypot = ref('');
 const formToken = ref('');
+const formTokenIssuedAt = ref(0);
 const errorMsg = ref<string | null>(null);
 const isSubmitting = ref(false);
 
@@ -44,13 +46,23 @@ const { data: tokenData } = await useFetch<{ token: string }>(
 
 if (tokenData.value?.token) {
   formToken.value = tokenData.value.token;
+  formTokenIssuedAt.value = Date.now();
 }
 
-async function ensureToken(): Promise<string> {
-  if (formToken.value) return formToken.value;
+async function ensureToken(forceRefresh = false): Promise<string> {
+  const now = Date.now();
+  const isFresh =
+    formToken.value &&
+    formTokenIssuedAt.value > 0 &&
+    now - formTokenIssuedAt.value < 8 * 60 * 1000;
+
+  if (!forceRefresh && isFresh) {
+    return formToken.value;
+  }
   try {
     const res = await $fetch<{ token: string }>('/api/auth/form-token');
     formToken.value = res.token;
+    formTokenIssuedAt.value = Date.now();
     return res.token;
   } catch {
     return '';
@@ -114,10 +126,12 @@ async function handlePhoneSubmit() {
 
     otp.value = '';
     step.value = 'otp';
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    errorMsg.value =
-      fetchErr?.data?.statusMessage || 'خطا در ارسال کد تایید پیامکی.';
+  } catch (err) {
+    errorMsg.value = extractErrorMessage(
+      err,
+      'خطا در ارسال کد تایید پیامکی.',
+    );
+    void ensureToken(true);
   } finally {
     isSubmitting.value = false;
   }
@@ -170,10 +184,8 @@ async function handleOtpVerify() {
       }
       await navigateTo('/profile');
     }
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    errorMsg.value =
-      fetchErr?.data?.statusMessage || 'کد تایید وارد شده اشتباه است.';
+  } catch (err) {
+    errorMsg.value = extractErrorMessage(err, 'کد تایید وارد شده اشتباه است.');
   } finally {
     isSubmitting.value = false;
   }

@@ -8,7 +8,11 @@ import type { PublicCouponDto } from '~/domain/coupon.schema';
 import type { CommentDto } from '~/domain/comment.schema';
 import type { BootstrapPayload } from '~/domain/bootstrap.schema';
 import { getTehranTodayString } from '~/core/jalali';
-import { insertCommentReply } from '~/core/comment-tree';
+import {
+  insertCommentReply,
+  removeCommentFromTree,
+  replaceCommentInTree,
+} from '~/core/comment-tree';
 
 export function useSiteData() {
   const siteContent = useState<SiteContent>(
@@ -50,6 +54,14 @@ export function useSiteData() {
     }
   }
 
+  function replaceOptimisticComment(tempId: string, savedComment: CommentDto) {
+    comments.value = replaceCommentInTree(comments.value, tempId, savedComment);
+  }
+
+  function removeOptimisticComment(tempId: string) {
+    comments.value = removeCommentFromTree(comments.value, tempId);
+  }
+
   return {
     siteContent,
     faqs,
@@ -59,5 +71,7 @@ export function useSiteData() {
     serverTodayStr,
     hydrateFromBootstrap,
     addOptimisticComment,
+    replaceOptimisticComment,
+    removeOptimisticComment,
   };
 }

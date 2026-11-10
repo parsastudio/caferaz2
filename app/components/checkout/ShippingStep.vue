@@ -272,7 +272,7 @@ function handlePostalCodeInput(event: Event) {
           maxlength="10"
           dir="ltr"
           :value="postalCode"
-          placeholder="مثال: 1234567890"
+          placeholder="مثال: ۱۲۳۴۵۶۷۸۹۰"
           class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest"
           @input="handlePostalCodeInput"
         />

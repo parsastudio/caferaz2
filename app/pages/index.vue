@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Flame, AlertCircle, RotateCcw } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
+import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
 import type { BootstrapPayload } from '~/domain/bootstrap.schema';
 import type { CommentDto, CommentFormValues } from '~/domain/comment.schema';
 
@@ -14,6 +14,8 @@ const {
   serverTodayStr,
   hydrateFromBootstrap,
   addOptimisticComment,
+  replaceOptimisticComment,
+  removeOptimisticComment,
 } = useSiteData();
 
 const { data, status, error, refresh } = await useFetch<BootstrapPayload>(
@@ -113,12 +115,20 @@ async function handleCommentSubmit(values: CommentFormValues) {
     });
 
     if (res.success) {
+      replaceOptimisticComment(tempId, {
+        ...res.comment,
+        isPending: res.comment.status !== 'approved',
+      });
       commentSuccessMessage.value = res.message;
+    } else {
+      removeOptimisticComment(tempId);
     }
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    commentSubmitError.value =
-      fetchErr?.data?.statusMessage || 'خطا در ثبت دیدگاه شما رخ داد.';
+  } catch (err) {
+    removeOptimisticComment(tempId);
+    commentSubmitError.value = extractErrorMessage(
+      err,
+      'خطا در ثبت دیدگاه شما رخ داد.',
+    );
   } finally {
     isSubmittingComment.value = false;
   }

@@ -24,9 +24,17 @@ const digits = computed(() =>
   Array.from({ length: props.length }, (_, i) => props.modelValue[i] || ''),
 );
 
-function setInputRef(el: unknown, index: number) {
-  inputRefs.value[index] = el as HTMLInputElement | null;
+function setInputRef(el: Element | ComponentPublicInstance | null, index: number) {
+  inputRefs.value[index] = el instanceof HTMLInputElement ? el : null;
 }
+
+function focusFirst() {
+  inputRefs.value[0]?.focus();
+}
+
+defineExpose({
+  focusFirst,
+});
 
 function handleDigitInput(event: Event, index: number) {
   const target = event.target as HTMLInputElement;

@@ -29,6 +29,7 @@ const {
   couponError,
   isApplyingCoupon,
   basePrice,
+  checkoutFinalPrice,
   directDiscountAmount,
   conditionalDiscountAmount,
   tehranDeliveryFee,
@@ -127,7 +128,7 @@ async function handleViewProfile() {
           v-model:last-name="lastName"
           v-model:phone="phone"
           v-model:honeypot="honeypot"
-          :final-price="payableFinalPrice"
+          :final-price="checkoutFinalPrice"
           :is-login-mode="isLoginMode"
           :is-checking-phone="isCheckingPhone"
           :field-errors="fieldErrors"

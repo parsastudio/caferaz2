@@ -30,6 +30,15 @@ const emit = defineEmits<{
   (e: 'submit'): void;
 }>();
 
+const otpInputRef = ref<{ focusFirst: () => void } | null>(null);
+
+function handleResendClick() {
+  emit('resend');
+  nextTick(() => {
+    otpInputRef.value?.focusFirst();
+  });
+}
+
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
@@ -73,6 +82,7 @@ function formatTime(seconds: number): string {
     </div>
 
     <BaseOtpInput
+      ref="otpInputRef"
       :model-value="otp"
       :disabled="isSubmitting"
       :has-error="Boolean(fieldErrors.otp)"
@@ -98,7 +108,7 @@ function formatTime(seconds: number): string {
         type="button"
         :disabled="isSubmitting"
         class="text-xs text-gold-500 hover:text-gold-400 font-bold hover:underline cursor-pointer"
-        @click="emit('resend')"
+        @click="handleResendClick"
       >
         {{ checkoutCopy.resendButtonText }}
       </button>

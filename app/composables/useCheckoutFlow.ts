@@ -10,7 +10,13 @@ import {
   type PaymentMethod,
   type TehranZone,
 } from '~/domain/order.schema';
-import { isValidIranianPhone, normalizePhone } from '~/core/normalizers';
+import {
+  extractErrorMessage,
+  isValidIranianPhone,
+  normalizePhone,
+} from '~/core/normalizers';
+
+let timerInterval: ReturnType<typeof setInterval> | null = null;
 
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
@@ -25,45 +31,44 @@ export function useCheckoutFlow() {
     () => null,
   );
 
-  const step = ref<CheckoutStep>('user_info');
-  const isLoginMode = ref(false);
-  const otpPurpose = ref<OtpPurpose>('checkout');
-  const isLoggedInUser = ref(false);
+  const step = useState<CheckoutStep>('caferaz_checkout_step', () => 'user_info');
+  const isLoginMode = useState<boolean>('caferaz_checkout_login_mode', () => false);
+  const otpPurpose = useState<OtpPurpose>('caferaz_checkout_otp_purpose', () => 'checkout');
+  const isLoggedInUser = useState<boolean>('caferaz_checkout_is_logged_in', () => false);
 
-  const firstName = ref('');
-  const lastName = ref('');
-  const phone = ref('');
-  const destination = ref<DeliveryDestination>('tehran');
-  const tehranZone = ref<TehranZone>('piroozi');
-  const postalCode = ref('');
-  const paymentMethod = ref<PaymentMethod>('cod');
-  const shippingAddress = ref('');
-  const otp = ref('');
-  const honeypot = ref('');
-  const formToken = ref('');
+  const firstName = useState<string>('caferaz_checkout_first_name', () => '');
+  const lastName = useState<string>('caferaz_checkout_last_name', () => '');
+  const phone = useState<string>('caferaz_checkout_phone', () => '');
+  const destination = useState<DeliveryDestination>('caferaz_checkout_dest', () => 'tehran');
+  const tehranZone = useState<TehranZone>('caferaz_checkout_zone', () => 'piroozi');
+  const postalCode = useState<string>('caferaz_checkout_postal', () => '');
+  const paymentMethod = useState<PaymentMethod>('caferaz_checkout_pay_method', () => 'cod');
+  const shippingAddress = useState<string>('caferaz_checkout_address', () => '');
+  const otp = useState<string>('caferaz_checkout_otp', () => '');
+  const honeypot = useState<string>('caferaz_checkout_honeypot', () => '');
+  const formToken = useState<string>('caferaz_checkout_form_token', () => '');
+  const formTokenIssuedAt = useState<number>('caferaz_checkout_token_ts', () => 0);
 
-  const fieldErrors = ref<Record<string, string>>({});
-  const errorMessage = ref<string | null>(null);
+  const fieldErrors = useState<Record<string, string>>('caferaz_checkout_errors', () => ({}));
+  const errorMessage = useState<string | null>('caferaz_checkout_err_msg', () => null);
 
-  const isCheckingPhone = ref(false);
-  const isSubmitting = ref(false);
-  const trackingCode = ref('');
+  const isCheckingPhone = useState<boolean>('caferaz_checkout_checking_phone', () => false);
+  const isSubmitting = useState<boolean>('caferaz_checkout_submitting', () => false);
+  const trackingCode = useState<string>('caferaz_checkout_tracking', () => '');
 
-  // وضعیت کوپن تخفیف
-  const couponCode = ref('');
-  const appliedCoupon = ref<{ code: string; discountAmount: number } | null>(
-    null,
+  const couponCode = useState<string>('caferaz_checkout_coupon_code', () => '');
+  const appliedCoupon = useState<{ code: string; discountAmount: number } | null>(
+    'caferaz_checkout_applied_coupon',
+    () => null,
   );
-  const couponError = ref<string | null>(null);
-  const isApplyingCoupon = ref(false);
-  const lastValidatedCouponPhone = ref('');
-  const checkoutFinalPrice = ref(0);
-  const directDiscountAmount = ref(0);
-  const conditionalDiscountAmount = ref(0);
+  const couponError = useState<string | null>('caferaz_checkout_coupon_err', () => null);
+  const isApplyingCoupon = useState<boolean>('caferaz_checkout_applying_coupon', () => false);
+  const lastValidatedCouponPhone = useState<string>('caferaz_checkout_coupon_phone', () => '');
+  const checkoutFinalPrice = useState<number>('caferaz_checkout_final_price', () => 0);
+  const directDiscountAmount = useState<number>('caferaz_checkout_direct_disc', () => 0);
+  const conditionalDiscountAmount = useState<number>('caferaz_checkout_cond_disc', () => 0);
 
-  // تایمر ارسال مجدد کد پیامکی
-  const otpTimer = ref(120);
-  let timerInterval: ReturnType<typeof setInterval> | null = null;
+  const otpTimer = useState<number>('caferaz_checkout_otp_timer', () => 120);
 
   function stopOtpTimer() {
     if (timerInterval) {
@@ -90,11 +95,20 @@ export function useCheckoutFlow() {
     stopOtpTimer();
   });
 
-  async function ensureFormToken(): Promise<string> {
-    if (formToken.value) return formToken.value;
+  async function ensureFormToken(forceRefresh = false): Promise<string> {
+    const now = Date.now();
+    const isFresh =
+      formToken.value &&
+      formTokenIssuedAt.value > 0 &&
+      now - formTokenIssuedAt.value < 8 * 60 * 1000;
+
+    if (!forceRefresh && isFresh) {
+      return formToken.value;
+    }
     try {
       const res = await $fetch<{ token: string }>('/api/auth/form-token');
       formToken.value = res.token;
+      formTokenIssuedAt.value = Date.now();
       return res.token;
     } catch {
       return '';
@@ -202,10 +216,11 @@ export function useCheckoutFlow() {
       checkoutFinalPrice.value = res.finalPrice;
       directDiscountAmount.value = res.directDiscountAmount;
       conditionalDiscountAmount.value = res.conditionalDiscountAmount;
-    } catch (err: unknown) {
-      const fetchErr = err as { data?: { statusMessage?: string } };
-      couponError.value =
-        fetchErr?.data?.statusMessage || 'کد تخفیف وارد شده معتبر نیست.';
+    } catch (err) {
+      couponError.value = extractErrorMessage(
+        err,
+        'کد تخفیف وارد شده معتبر نیست.',
+      );
     } finally {
       isApplyingCoupon.value = false;
     }
@@ -225,10 +240,12 @@ export function useCheckoutFlow() {
       otp.value = '';
       startOtpTimer(120);
       return true;
-    } catch (err: unknown) {
-      const fetchErr = err as { data?: { statusMessage?: string } };
-      errorMessage.value =
-        fetchErr?.data?.statusMessage || 'خطا در ارسال کد تایید پیامکی.';
+    } catch (err) {
+      errorMessage.value = extractErrorMessage(
+        err,
+        'خطا در ارسال کد تایید پیامکی.',
+      );
+      void ensureFormToken(true);
       return false;
     }
   }
@@ -272,13 +289,13 @@ export function useCheckoutFlow() {
           }
         } else {
           errorMessage.value =
-            'این شماره همراه قبلاً ثبت‌نام نکرده است. لطفاً مشخصات خود را وارد کنید.';
-          isLoginMode.value = false;
+            'این شماره همراه قبلاً ثبت‌نام نکرده است. لطفاً ثبت‌نام کنید.';
         }
-      } catch (err: unknown) {
-        const fetchErr = err as { data?: { statusMessage?: string } };
-        errorMessage.value =
-          fetchErr?.data?.statusMessage || 'خطا در بررسی شماره همراه.';
+      } catch (err) {
+        errorMessage.value = extractErrorMessage(
+          err,
+          'خطا در بررسی شماره همراه.',
+        );
       } finally {
         isCheckingPhone.value = false;
       }
@@ -353,10 +370,11 @@ export function useCheckoutFlow() {
       trackingCode.value = res.order.id;
       stopOtpTimer();
       step.value = 'success';
-    } catch (err: unknown) {
-      const fetchErr = err as { data?: { statusMessage?: string } };
-      errorMessage.value =
-        fetchErr?.data?.statusMessage || 'خطا در ثبت نهایی سفارش رخ داد.';
+    } catch (err) {
+      errorMessage.value = extractErrorMessage(
+        err,
+        'خطا در ثبت نهایی سفارش رخ داد.',
+      );
     } finally {
       isSubmitting.value = false;
     }
@@ -431,10 +449,11 @@ export function useCheckoutFlow() {
         otp.value = '';
         stopOtpTimer();
         step.value = 'shipping';
-      } catch (err: unknown) {
-        const fetchErr = err as { data?: { statusMessage?: string } };
-        errorMessage.value =
-          fetchErr?.data?.statusMessage || 'کد تایید وارد شده نادرست است.';
+      } catch (err) {
+        errorMessage.value = extractErrorMessage(
+          err,
+          'کد تایید وارد شده نادرست است.',
+        );
       } finally {
         isSubmitting.value = false;
       }
@@ -477,9 +496,19 @@ export function useCheckoutFlow() {
       step.value = 'user_info';
       isLoginMode.value = false;
       otpPurpose.value = 'checkout';
+      isLoggedInUser.value = false;
+      firstName.value = '';
+      lastName.value = '';
+      phone.value = '';
+      destination.value = 'tehran';
+      tehranZone.value = 'piroozi';
+      postalCode.value = '';
+      paymentMethod.value = 'cod';
+      shippingAddress.value = '';
+      otp.value = '';
+      honeypot.value = '';
       errorMessage.value = null;
       fieldErrors.value = {};
-      otp.value = '';
       syncPricesFromSession(null);
     }, 250);
   }
@@ -511,6 +540,7 @@ export function useCheckoutFlow() {
     couponError,
     isApplyingCoupon,
     basePrice,
+    checkoutFinalPrice,
     directDiscountAmount,
     conditionalDiscountAmount,
     tehranDeliveryFee,

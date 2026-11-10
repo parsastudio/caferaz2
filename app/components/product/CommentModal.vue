@@ -37,6 +37,15 @@ function resetFields() {
   fieldErrors.value = {};
 }
 
+watch(
+  () => props.submitSuccessMessage,
+  (msg) => {
+    if (msg) {
+      resetFields();
+    }
+  },
+);
+
 function handleFormSubmit() {
   if (props.isSubmitting) return;
   fieldErrors.value = {};
