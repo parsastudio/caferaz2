@@ -2,17 +2,11 @@ import crypto from 'node:crypto';
 import type { H3Event } from 'h3';
 
 function getSessionSecret(): string {
-  try {
-    const config = useRuntimeConfig();
-    if (config.sessionSecret) return config.sessionSecret;
-  } catch {
-    // Fallback outside Nitro context
-  }
-  const secret = process.env.SESSION_SECRET;
-  if (!secret && process.env.NODE_ENV === 'production') {
+  const { sessionSecret } = resolveServerConfig();
+  if (!sessionSecret && process.env.NODE_ENV === 'production') {
     throw new Error('متغیر محیطی SESSION_SECRET در محیط پروداکشن تنظیم نشده است!');
   }
-  return secret || 'razcoffee_default_dev_fallback_secret_key_32_chars';
+  return sessionSecret || 'razcoffee_default_dev_fallback_secret_key_32_chars';
 }
 
 export function createScopedToken(

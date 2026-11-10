@@ -27,31 +27,6 @@ export function toProductDto(
   };
 }
 
-/**
- * فیلتر کردن کوپن برای کلاینت عمومی:
- * ۱. کوپن‌های دستی (user_code) یا حذف‌شده یا غیرفعال مطلقاً رد می‌شوند.
- * ۲. فیلد حساس code حذف می‌شود تا در مرورگر لو نرود (اصل قرمز ۲).
- */
-export function toPublicCouponDto(row: DbCouponRow): PublicCouponDto | null {
-  if (!row.isActive || row.deletedAt) return null;
-  if (row.type !== 'product_direct' && row.type !== 'conditional') {
-    return null;
-  }
-
-  return {
-    id: row.id,
-    type: row.type,
-    discountType: row.discountType,
-    discountValue: row.discountValue,
-    productId: row.productId ?? undefined,
-    minWeightGrams: row.minWeightGrams ?? undefined,
-    validFrom: row.validFrom ? row.validFrom.toISOString() : undefined,
-    validTo: row.validTo ? row.validTo.toISOString() : undefined,
-    maxDiscountAmount: row.maxDiscountAmount ?? undefined,
-    isActive: row.isActive,
-  };
-}
-
 export function toAdminCouponDto(row: DbCouponRow): AdminCouponDto {
   return {
     id: row.id,
@@ -137,14 +112,17 @@ export function toOrderDto(
     shippingFee: orderRow.shippingFee,
   });
 
+  const blend = firstItem?.blend ?? '';
+  const grind = firstItem?.grind ?? '';
+
   return {
     id: orderRow.id,
     productId: firstItem?.productId ?? '',
     weightGrams: firstItem?.weightGrams ?? 0,
     quantity: firstItem?.quantity ?? 1,
-    blend: firstItem?.blend,
-    grind: firstItem?.grind,
-    grindType: firstItem?.grindType ?? '',
+    blend,
+    grind,
+    grindType: blend && grind ? `ترکیب: ${blend} | آسیاب: ${grind}` : '',
     finalPrice: orderRow.finalPrice,
     shippingFee: orderRow.shippingFee,
     destination,

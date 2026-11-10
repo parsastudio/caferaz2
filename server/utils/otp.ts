@@ -16,15 +16,16 @@ export async function issueOtpCode(
   const twoMinutesAgo = new Date(now.getTime() - 2 * 60 * 1000);
   const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  // پاک‌سازی خودکار رکوردهای منقضی‌شده یا قدیمی‌تر از ۲۴ ساعت
-  await db
-    .delete(otpRecords)
-    .where(
-      or(
-        lt(otpRecords.createdAt, oneDayAgo),
-        and(eq(otpRecords.used, true), lt(otpRecords.expiresAt, oneHourAgo)),
-      ),
-    );
+  if (Math.random() < 0.1) {
+    await db
+      .delete(otpRecords)
+      .where(
+        or(
+          lt(otpRecords.createdAt, oneDayAgo),
+          and(eq(otpRecords.used, true), lt(otpRecords.expiresAt, oneHourAgo)),
+        ),
+      );
+  }
 
   // ۱. بررسی سقف کلی درخواست‌های یک IP در ساعت (حداکثر ۴۰ درخواست)
   const [ipUsage] = await db

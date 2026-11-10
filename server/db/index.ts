@@ -1,24 +1,18 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema';
+import { resolveServerConfig } from '../utils/db-helpers';
 
 const globalForDb = globalThis as unknown as {
   pgPool: pg.Pool | undefined;
 };
 
 function getConnectionString(): string {
-  try {
-    const config = useRuntimeConfig();
-    if (config.databaseUrl) return config.databaseUrl;
-  } catch {
-    // Fallback to process.env when running outside Nitro runtime (e.g., CLI seed script)
-  }
-
-  const envUrl = process.env.DATABASE_URL;
-  if (!envUrl) {
+  const { databaseUrl } = resolveServerConfig();
+  if (!databaseUrl) {
     throw new Error('متغیر محیطی DATABASE_URL در فایل .env تعریف نشده است!');
   }
-  return envUrl;
+  return databaseUrl;
 }
 
 const pool =

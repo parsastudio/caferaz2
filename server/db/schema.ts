@@ -8,6 +8,7 @@ import {
   jsonb,
   index,
   uniqueIndex,
+  foreignKey,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
@@ -149,7 +150,6 @@ export const orderItems = pgTable(
     quantity: integer('quantity').notNull(),
     blend: text('blend').notNull(),
     grind: text('grind').notNull(),
-    grindType: text('grind_type').notNull(),
     price: integer('price').notNull(),
   },
   (table) => [
@@ -180,6 +180,11 @@ export const comments = pgTable(
     index('comments_product_id_idx').on(table.productId),
     index('comments_parent_comment_id_idx').on(table.parentCommentId),
     index('comments_user_id_idx').on(table.userId),
+    foreignKey({
+      columns: [table.parentCommentId],
+      foreignColumns: [table.id],
+      name: 'comments_parent_comment_id_fkey',
+    }).onDelete('cascade'),
   ],
 );
 

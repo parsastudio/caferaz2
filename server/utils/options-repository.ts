@@ -1,99 +1,85 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import type { DbClient, DbTransaction } from '../db';
 
-export async function getSiteContentFromDb(): Promise<SiteContent> {
+const StoredAdminCredsSchema = z.object({
+  username: z.string(),
+  passwordHash: z.string(),
+});
+
+export type StoredAdminCreds = z.infer<typeof StoredAdminCredsSchema>;
+
+export async function getOption<T>(
+  key: string,
+  executor: DbClient | DbTransaction = db,
+): Promise<T | null> {
   try {
-    const [row] = await db
+    const [row] = await executor
       .select()
       .from(options)
-      .where(eq(options.key, 'site_content'))
+      .where(eq(options.key, key))
       .limit(1);
 
-    if (!row || !row.value) {
-      return DEFAULT_SITE_CONTENT;
-    }
-
-    return deepMergeSiteContent(DEFAULT_SITE_CONTENT, row.value);
-  } catch {
-    return DEFAULT_SITE_CONTENT;
-  }
-}
-
-export async function saveSiteContentToDb(content: SiteContent): Promise<void> {
-  await db
-    .insert(options)
-    .values({
-      key: 'site_content',
-      value: content,
-    })
-    .onConflictDoUpdate({
-      target: options.key,
-      set: { value: content },
-    });
-}
-
-export async function getFaqsFromDb(): Promise<FaqItem[]> {
-  try {
-    const [row] = await db
-      .select()
-      .from(options)
-      .where(eq(options.key, 'site_faq'))
-      .limit(1);
-
-    if (!row || !row.value) {
-      return DEFAULT_FAQS;
-    }
-
-    const parsed = z.array(FaqItemSchema).safeParse(row.value);
-    return parsed.success ? parsed.data : DEFAULT_FAQS;
-  } catch {
-    return DEFAULT_FAQS;
-  }
-}
-
-export async function saveFaqsToDb(faqs: FaqItem[]): Promise<void> {
-  await db
-    .insert(options)
-    .values({
-      key: 'site_faq',
-      value: faqs,
-    })
-    .onConflictDoUpdate({
-      target: options.key,
-      set: { value: faqs },
-    });
-}
-
-export async function getTehranDeliveryFeeFromDb(): Promise<number> {
-  try {
-    const [row] = await db
-      .select()
-      .from(options)
-      .where(eq(options.key, 'tehran_delivery_fee'))
-      .limit(1);
-
-    if (!row || typeof row.value !== 'number') {
-      return DEFAULT_TEHRAN_DELIVERY_FEE;
-    }
-    return row.value;
-  } catch {
-    return DEFAULT_TEHRAN_DELIVERY_FEE;
-  }
-}
-
-export async function getLastRoastDateFromDb(): Promise<string | null> {
-  try {
-    const [row] = await db
-      .select()
-      .from(options)
-      .where(eq(options.key, 'last_roast_date'))
-      .limit(1);
-
-    if (!row || typeof row.value !== 'string') {
-      return null;
-    }
-    return row.value;
+    return (row?.value as T) ?? null;
   } catch {
     return null;
   }
+}
+
+export async function setOption(
+  key: string,
+  value: unknown,
+  executor: DbClient | DbTransaction = db,
+): Promise<void> {
+  await executor
+    .insert(options)
+    .values({ key, value })
+    .onConflictDoUpdate({
+      target: options.key,
+      set: { value },
+    });
+}
+
+export async function getSiteContentFromDb(): Promise<SiteContent> {
+  const raw = await getOption('site_content');
+  return raw ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, raw) : DEFAULT_SITE_CONTENT;
+}
+
+export async function saveSiteContentToDb(content: SiteContent): Promise<void> {
+  await setOption('site_content', content);
+}
+
+export async function getFaqsFromDb(): Promise<FaqItem[]> {
+  const raw = await getOption('site_faq');
+  if (!raw) return DEFAULT_FAQS;
+  const parsed = z.array(FaqItemSchema).safeParse(raw);
+  return parsed.success ? parsed.data : DEFAULT_FAQS;
+}
+
+export async function saveFaqsToDb(faqs: FaqItem[]): Promise<void> {
+  await setOption('site_faq', faqs);
+}
+
+export async function getTehranDeliveryFeeFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<number> {
+  const val = await getOption<unknown>('tehran_delivery_fee', executor);
+  return typeof val === 'number' ? val : DEFAULT_TEHRAN_DELIVERY_FEE;
+}
+
+export async function getLastRoastDateFromDb(): Promise<string | null> {
+  const val = await getOption<unknown>('last_roast_date');
+  return typeof val === 'string' ? val : null;
+}
+
+export async function getAdminCredentialsFromDb(): Promise<StoredAdminCreds | null> {
+  const raw = await getOption('admin_credentials');
+  const parsed = StoredAdminCredsSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function saveAdminCredentialsToDb(
+  creds: StoredAdminCreds,
+): Promise<void> {
+  await setOption('admin_credentials', creds);
 }
