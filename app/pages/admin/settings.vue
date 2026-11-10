@@ -9,7 +9,11 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { toEnglishDigits, toPersianDigits } from '~/core/normalizers';
+import {
+  extractErrorMessage,
+  toEnglishDigits,
+  toPersianDigits,
+} from '~/core/normalizers';
 import {
   deepMergeSiteContent,
   flattenContent,
@@ -38,31 +42,33 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-settings-content',
 });
 
+function buildSettingsMap(
+  payload:
+    | {
+        siteContent: SiteContent;
+        product: { id: string; name: string; description: string } | null;
+      }
+    | null
+    | undefined,
+): Record<string, string> {
+  if (!payload) return {};
+  const flattened = flattenContent(payload.siteContent);
+  const map: Record<string, string> = {};
+  flattened.forEach((item) => {
+    map[item.path] = item.value;
+  });
+  if (payload.product) {
+    map['product.name'] = payload.product.name;
+    map['product.description'] = payload.product.description;
+  }
+  return map;
+}
+
 const searchQuery = ref('');
 const selectedTag = ref<string | null>(null);
-const savedValues = ref<Record<string, string>>({});
-const values = ref<Record<string, string>>({});
+const savedValues = ref<Record<string, string>>(buildSettingsMap(data.value));
+const values = ref<Record<string, string>>(buildSettingsMap(data.value));
 const savingPath = ref<string | null>(null);
-
-watch(
-  data,
-  (val) => {
-    if (val) {
-      const flattened = flattenContent(val.siteContent);
-      const map: Record<string, string> = {};
-      flattened.forEach((item) => {
-        map[item.path] = item.value;
-      });
-      if (val.product) {
-        map['product.name'] = val.product.name;
-        map['product.description'] = val.product.description;
-      }
-      savedValues.value = { ...map };
-      values.value = { ...map };
-    }
-  },
-  { immediate: true },
-);
 
 const allItems = computed<FlattenedContentItem[]>(() => {
   if (!data.value) return [];
@@ -166,7 +172,7 @@ async function handleSaveItem(path: string) {
       };
     } else {
       const updatedNested = setNestedValue(
-        globalSiteContent.value as unknown as Record<string, unknown>,
+        globalSiteContent.value,
         path,
         valToSave,
       );
@@ -177,9 +183,8 @@ async function handleSaveItem(path: string) {
     }
 
     toast.success(res.message || 'تغییرات با موفقیت ذخیره شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در ثبت تغییرات.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ثبت تغییرات.'));
   } finally {
     savingPath.value = null;
   }
@@ -424,6 +429,20 @@ async function handleSaveItem(path: string) {
           </div>
         </div>
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش ویرایشگر متون سایت رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

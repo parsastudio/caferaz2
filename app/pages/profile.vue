@@ -313,6 +313,20 @@ function formatJalaliDate(isoStr: string | undefined): string {
             </div>
           </div>
         </div>
+
+        <template #error="{ clearError }">
+          <div
+            class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3 my-6"
+          >
+            <p class="text-xs font-bold text-stone-300">
+              {{ siteContent.error.widgetErrorDefault }}
+            </p>
+            <BaseButton size="sm" variant="outline" @click="clearError()">
+              <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+              {{ siteContent.error.widgetErrorRetry }}
+            </BaseButton>
+          </div>
+        </template>
       </NuxtErrorBoundary>
     </div>
   </div>

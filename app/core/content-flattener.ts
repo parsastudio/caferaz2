@@ -86,7 +86,7 @@ export function flattenContent(
 }
 
 export function setNestedValue(
-  obj: Record<string, unknown>,
+  obj: object,
   path: string,
   value: unknown,
 ): Record<string, unknown> {

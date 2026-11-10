@@ -13,7 +13,11 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
+import {
+  extractErrorMessage,
+  formatPersianNumber,
+  toPersianDigits,
+} from '~/core/normalizers';
 import { formatGregorianToJalaliString } from '~/core/jalali';
 import type { OrderDto, OrderStatus } from '~/domain/order.schema';
 import type { GlobalStatusBarData } from '~/domain/auth.schema';
@@ -32,20 +36,11 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-orders-list',
 });
 
-const orders = ref<OrderDto[]>([]);
-
-watch(
-  data,
-  (val) => {
-    if (val?.orders) {
-      orders.value = val.orders;
-    }
-  },
-  { immediate: true },
-);
+const orders = ref<OrderDto[]>(data.value?.orders ?? []);
 
 const statusFilter = ref<'all' | OrderStatus>('all');
 const updatingId = ref<string | null>(null);
+const confirmDeleteOrderId = ref<string | null>(null);
 
 const totalCount = computed(() => orders.value.length);
 const unreviewedCount = computed(
@@ -92,24 +87,21 @@ async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
       setAuthStatus(res.authStatus);
     }
     toast.success(res.message || 'وضعیت سفارش به‌روزرسانی شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(
-      fetchErr?.data?.statusMessage || 'خطا در به‌روزرسانی وضعیت سفارش.',
-    );
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در به‌روزرسانی وضعیت سفارش.'));
   } finally {
     updatingId.value = null;
   }
 }
 
-async function handleDeleteOrder(orderId: string) {
+function promptDeleteOrder(orderId: string) {
   if (updatingId.value) return;
-  if (
-    import.meta.client &&
-    !window.confirm('آیا از حذف دائمی این سفارش از سیستم اطمینان دارید؟')
-  ) {
-    return;
-  }
+  confirmDeleteOrderId.value = orderId;
+}
+
+async function executeDeleteOrder() {
+  const orderId = confirmDeleteOrderId.value;
+  if (!orderId || updatingId.value) return;
 
   updatingId.value = orderId;
   try {
@@ -126,9 +118,9 @@ async function handleDeleteOrder(orderId: string) {
       setAuthStatus(res.authStatus);
     }
     toast.success(res.message || 'سفارش با موفقیت حذف شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در حذف سفارش.');
+    confirmDeleteOrderId.value = null;
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در حذف سفارش.'));
   } finally {
     updatingId.value = null;
   }
@@ -436,7 +428,7 @@ async function handleDeleteOrder(orderId: string) {
                 type="button"
                 :disabled="updatingId === order.id"
                 class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border border-red-500/20 text-red-400 bg-red-500/5 hover:bg-red-500/10 flex items-center gap-1"
-                @click="handleDeleteOrder(order.id)"
+                @click="promptDeleteOrder(order.id)"
               >
                 <Trash class="w-3 h-3" />
                 <span>حذف سفارش</span>
@@ -444,7 +436,30 @@ async function handleDeleteOrder(orderId: string) {
             </div>
           </div>
         </div>
+
+        <BaseConfirmModal
+          :open="Boolean(confirmDeleteOrderId)"
+          title="حذف دائمی سفارش"
+          description="آیا از حذف دائمی این سفارش از کل سیستم اطمینان دارید؟"
+          :is-loading="Boolean(updatingId)"
+          @update:open="(val) => !val && (confirmDeleteOrderId = null)"
+          @confirm="executeDeleteOrder"
+        />
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش لیست سفارش‌ها رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

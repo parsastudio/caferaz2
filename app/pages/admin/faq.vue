@@ -8,7 +8,7 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
+import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
 import type { FaqItem } from '~/domain/faq.schema';
 
 definePageMeta({
@@ -25,22 +25,12 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-faqs-list',
 });
 
-const faqs = ref<FaqItem[]>([]);
-const draftQuestions = ref<Record<string, string>>({});
-const draftAnswers = ref<Record<string, string>>({});
-
-watch(
-  data,
-  (val) => {
-    if (val?.faqs) {
-      faqs.value = val.faqs;
-      val.faqs.forEach((f) => {
-        draftQuestions.value[f.id] = f.question;
-        draftAnswers.value[f.id] = f.answer;
-      });
-    }
-  },
-  { immediate: true },
+const faqs = ref<FaqItem[]>(data.value?.faqs ?? []);
+const draftQuestions = ref<Record<string, string>>(
+  Object.fromEntries((data.value?.faqs ?? []).map((f) => [f.id, f.question])),
+);
+const draftAnswers = ref<Record<string, string>>(
+  Object.fromEntries((data.value?.faqs ?? []).map((f) => [f.id, f.answer])),
 );
 
 const newQuestion = ref('');
@@ -48,6 +38,7 @@ const newAnswer = ref('');
 const isCreating = ref(false);
 const savingId = ref<string | null>(null);
 const deletingId = ref<string | null>(null);
+const confirmDeleteId = ref<string | null>(null);
 
 function isFaqDirty(faq: FaqItem): boolean {
   const q = (draftQuestions.value[faq.id] ?? faq.question).trim();
@@ -83,9 +74,8 @@ async function handleCreateFaq() {
     newQuestion.value = '';
     newAnswer.value = '';
     toast.success(res.message || 'سوال جدید افزوده شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در افزودن سوال.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در افزودن سوال.'));
   } finally {
     isCreating.value = false;
   }
@@ -116,22 +106,21 @@ async function handleUpdateFaq(faq: FaqItem) {
     draftQuestions.value[faq.id] = res.faq.question;
     draftAnswers.value[faq.id] = res.faq.answer;
     toast.success(res.message || 'تغییرات ذخیره شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در ویرایش سوال.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ویرایش سوال.'));
   } finally {
     savingId.value = null;
   }
 }
 
-async function handleDeleteFaq(id: string) {
+function promptDeleteFaq(id: string) {
   if (deletingId.value) return;
-  if (
-    import.meta.client &&
-    !window.confirm('آیا از حذف این سوال متداول اطمینان دارید؟')
-  ) {
-    return;
-  }
+  confirmDeleteId.value = id;
+}
+
+async function executeDeleteFaq() {
+  const id = confirmDeleteId.value;
+  if (!id || deletingId.value) return;
 
   deletingId.value = id;
   try {
@@ -145,9 +134,9 @@ async function handleDeleteFaq(id: string) {
     faqs.value = faqs.value.filter((item) => item.id !== id);
     globalFaqs.value = faqs.value;
     toast.success(res.message || 'سوال متداول حذف شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در حذف سوال.');
+    confirmDeleteId.value = null;
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در حذف سوال.'));
   } finally {
     deletingId.value = null;
   }
@@ -324,7 +313,7 @@ async function handleDeleteFaq(id: string) {
                     :disabled="deletingId === faq.id"
                     class="h-8 px-2.5 text-xs text-stone-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
                     title="حذف این سوال"
-                    @click="handleDeleteFaq(faq.id)"
+                    @click="promptDeleteFaq(faq.id)"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
                   </BaseButton>
@@ -349,7 +338,30 @@ async function handleDeleteFaq(id: string) {
             </div>
           </div>
         </div>
+
+        <BaseConfirmModal
+          :open="Boolean(confirmDeleteId)"
+          title="حذف سوال متداول"
+          description="آیا از حذف این سوال متداول اطمینان دارید؟"
+          :is-loading="Boolean(deletingId)"
+          @update:open="(val) => !val && (confirmDeleteId = null)"
+          @confirm="executeDeleteFaq"
+        />
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش مدیریت سوالات متداول رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

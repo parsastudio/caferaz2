@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Loader2, Check } from 'lucide-vue-next';
+import { Loader2, Check, RotateCcw } from 'lucide-vue-next';
+import { extractErrorMessage } from '~/core/normalizers';
 
 definePageMeta({
   layout: 'admin',
@@ -48,9 +49,8 @@ async function handleSubmit() {
     oldPass.value = '';
     newPass.value = '';
     confirmPass.value = '';
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در تغییر رمز عبور.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در تغییر رمز عبور.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -68,7 +68,8 @@ async function handleSubmit() {
       </p>
     </div>
 
-    <div class="bg-stone-900/30 border border-stone-800 p-6 rounded-2xl">
+    <NuxtErrorBoundary>
+      <div class="bg-stone-900/30 border border-stone-800 p-6 rounded-2xl">
       <form class="space-y-5" @submit.prevent="handleSubmit">
         <div class="space-y-2">
           <label class="text-xs font-bold text-stone-300 block">
@@ -128,12 +129,27 @@ async function handleSubmit() {
       </form>
     </div>
 
-    <div class="bg-stone-950/40 p-4 border border-stone-850 rounded-xl">
-      <p class="text-[11px] text-stone-400 leading-relaxed">
-        🔐 لطفاً رمز عبور جدید خود را در جای امنی یادداشت فرمایید. پس از تغییر
-        رمز عبور، برای بررسی‌های بعدی اعتبار ورود شما با کلید امنیتی جدید تطبیق
-        داده خواهد شد.
-      </p>
-    </div>
+      <div class="bg-stone-950/40 p-4 border border-stone-850 rounded-xl">
+        <p class="text-[11px] text-stone-400 leading-relaxed">
+          🔐 لطفاً رمز عبور جدید خود را در جای امنی یادداشت فرمایید. پس از تغییر
+          رمز عبور، برای بررسی‌های بعدی اعتبار ورود شما با کلید امنیتی جدید تطبیق
+          داده خواهد شد.
+        </p>
+      </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش فرم تغییر رمز رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
+    </NuxtErrorBoundary>
   </div>
 </template>

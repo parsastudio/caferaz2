@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Phone, MapPin, ShieldCheck, Award, Coffee } from 'lucide-vue-next';
 import { toPersianDigits } from '~/core/normalizers';
+import { getCurrentTehranYear } from '~/core/jalali';
 import {
   DEFAULT_SITE_CONTENT,
   type SiteLayoutContent,
@@ -21,7 +22,7 @@ const phones = computed(() =>
 );
 
 const address = computed(() => props.content.address || 'تهران، کافه راز');
-const currentYear = toPersianDigits(new Date().getFullYear());
+const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
 </script>
 
 <template>

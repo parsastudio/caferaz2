@@ -12,10 +12,9 @@ import {
   AlertCircle,
   RotateCcw,
 } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalizers';
+import { extractErrorMessage, toPersianDigits } from '~/core/normalizers';
 import { formatGregorianToJalaliString } from '~/core/jalali';
 import {
-  flattenCommentTree,
   insertCommentReply,
   removeCommentFromTree,
   updateCommentInTree,
@@ -38,21 +37,8 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-comments-list',
 });
 
-const comments = ref<CommentDto[]>([]);
-const productId = ref('prod_coffee_bulk_01');
-
-watch(
-  data,
-  (val) => {
-    if (val) {
-      comments.value = val.comments;
-      if (val.productId) {
-        productId.value = val.productId;
-      }
-    }
-  },
-  { immediate: true },
-);
+const comments = ref<CommentDto[]>(data.value?.comments ?? []);
+const productId = ref(data.value?.productId || 'prod_coffee_bulk_01');
 
 const statusFilter = ref<'all' | CommentStatus>('all');
 const replyTargetId = ref<string | null>(null);
@@ -61,36 +47,28 @@ const editText = ref('');
 const replyAdminName = ref('پشتیبان کافه راز');
 const replyText = ref('');
 const isSubmitting = ref(false);
+const confirmDeleteCommentId = ref<string | null>(null);
 
-const allFlattenedComments = computed(() => flattenCommentTree(comments.value));
-
-const totalCount = computed(() => allFlattenedComments.value.length);
+const totalCount = computed(() => comments.value.length);
 const pendingCount = computed(
   () =>
-    allFlattenedComments.value.filter(
-      (c) => !c.status || c.status === 'pending',
-    ).length,
+    comments.value.filter((c) => !c.status || c.status === 'pending').length,
 );
 const approvedCount = computed(
-  () =>
-    allFlattenedComments.value.filter((c) => c.status === 'approved').length,
+  () => comments.value.filter((c) => c.status === 'approved').length,
 );
 const rejectedCount = computed(
-  () =>
-    allFlattenedComments.value.filter((c) => c.status === 'rejected').length,
+  () => comments.value.filter((c) => c.status === 'rejected').length,
 );
 const spamCount = computed(
-  () => allFlattenedComments.value.filter((c) => c.status === 'spam').length,
+  () => comments.value.filter((c) => c.status === 'spam').length,
 );
 
 const filteredComments = computed(() =>
   comments.value.filter((c) => {
-    if (statusFilter.value === 'all') return true;
     const rootStatus = c.status || 'pending';
-    if (rootStatus === statusFilter.value) return true;
-    return c.replies?.some(
-      (r) => (r.status || 'pending') === statusFilter.value,
-    );
+    if (statusFilter.value === 'all') return true;
+    return rootStatus === statusFilter.value;
   }),
 );
 
@@ -128,9 +106,8 @@ async function handleStatusChange(
       setAuthStatus(res.authStatus);
     }
     toast.success(res.message || 'وضعیت دیدگاه تغییر یافت.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در تغییر وضعیت دیدگاه.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در تغییر وضعیت دیدگاه.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -155,22 +132,21 @@ async function handleSaveEdit(commentId: string) {
     }));
     editTargetId.value = null;
     toast.success(res.message || 'تغییرات ذخیره شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در ویرایش دیدگاه.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ویرایش دیدگاه.'));
   } finally {
     isSubmitting.value = false;
   }
 }
 
-async function handleDelete(commentId: string) {
+function promptDeleteComment(commentId: string) {
   if (isSubmitting.value) return;
-  if (
-    import.meta.client &&
-    !window.confirm('آیا از حذف دائمی این دیدگاه اطمینان دارید؟')
-  ) {
-    return;
-  }
+  confirmDeleteCommentId.value = commentId;
+}
+
+async function executeDeleteComment() {
+  const commentId = confirmDeleteCommentId.value;
+  if (!commentId || isSubmitting.value) return;
 
   isSubmitting.value = true;
   try {
@@ -187,9 +163,9 @@ async function handleDelete(commentId: string) {
       setAuthStatus(res.authStatus);
     }
     toast.success(res.message || 'دیدگاه حذف شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در حذف دیدگاه.');
+    confirmDeleteCommentId.value = null;
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در حذف دیدگاه.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -229,9 +205,8 @@ async function handleReplySubmit(parentId: string) {
     replyText.value = '';
     replyTargetId.value = null;
     toast.success(res.message || 'پاسخ پشتیبان ثبت شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در ثبت پاسخ.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -464,7 +439,7 @@ async function handleReplySubmit(parentId: string) {
                   :disabled="isSubmitting"
                   class="p-2 text-stone-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl border border-stone-800 hover:border-red-500/30 transition-all cursor-pointer"
                   title="حذف دائمی"
-                  @click="handleDelete(comment.id)"
+                  @click="promptDeleteComment(comment.id)"
                 >
                   <Trash class="w-4 h-4" />
                 </button>
@@ -665,7 +640,7 @@ async function handleReplySubmit(parentId: string) {
                       :disabled="isSubmitting"
                       class="p-1.5 text-stone-400 hover:text-red-400 rounded-lg border border-stone-800 cursor-pointer"
                       title="حذف پاسخ"
-                      @click="handleDelete(reply.id)"
+                      @click="promptDeleteComment(reply.id)"
                     >
                       <Trash class="w-3.5 h-3.5" />
                     </button>
@@ -708,7 +683,30 @@ async function handleReplySubmit(parentId: string) {
             </div>
           </div>
         </div>
+
+        <BaseConfirmModal
+          :open="Boolean(confirmDeleteCommentId)"
+          title="حذف دائمی دیدگاه"
+          description="آیا از حذف دائمی این دیدگاه اطمینان دارید؟"
+          :is-loading="isSubmitting"
+          @update:open="(val) => !val && (confirmDeleteCommentId = null)"
+          @confirm="executeDeleteComment"
+        />
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش مدیریت دیدگاه‌ها رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

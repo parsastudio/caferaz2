@@ -30,15 +30,9 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-dashboard-summary',
 });
 
-watch(
-  data,
-  (val) => {
-    if (val?.authStatus) {
-      setAuthStatus(val.authStatus);
-    }
-  },
-  { immediate: true },
-);
+if (data.value?.authStatus) {
+  setAuthStatus(data.value.authStatus);
+}
 </script>
 
 <template>
@@ -220,6 +214,20 @@ watch(
           </div>
         </div>
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش پیشخوان مدیریت رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

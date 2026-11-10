@@ -8,6 +8,7 @@ import {
   RotateCcw,
 } from 'lucide-vue-next';
 import {
+  extractErrorMessage,
   formatPersianNumber,
   toEnglishDigits,
   toPersianDigits,
@@ -37,32 +38,26 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-pricing-data',
 });
 
-const arabicaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgArabica);
-const robustaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgRobusta);
-const stockKg = ref<number>(DEFAULT_STOCK_GRAMS / 1000);
-const deliveryFee = ref<number>(70000);
-const roastDaysAgo = ref<number | ''>('');
-const isSubmitting = ref(false);
-
-watch(
-  data,
-  (val) => {
-    if (val?.product) {
-      arabicaRaw.value =
-        val.product.pricing?.pricePerKgArabica ||
-        DEFAULT_PRODUCT_PRICING.pricePerKgArabica;
-      robustaRaw.value =
-        val.product.pricing?.pricePerKgRobusta ||
-        DEFAULT_PRODUCT_PRICING.pricePerKgRobusta;
-      stockKg.value = (val.product.stockGrams || DEFAULT_STOCK_GRAMS) / 1000;
-      deliveryFee.value = val.product.tehranDeliveryFee ?? 70000;
-
-      const daysAgo = calculateDaysAgoFromGregorian(val.product.lastRoastDate);
-      roastDaysAgo.value = daysAgo !== null && daysAgo >= 0 ? daysAgo : '';
-    }
-  },
-  { immediate: true },
+const initialDaysAgo = calculateDaysAgoFromGregorian(
+  data.value?.product?.lastRoastDate,
 );
+
+const arabicaRaw = ref<number>(
+  data.value?.product?.pricing?.pricePerKgArabica ||
+    DEFAULT_PRODUCT_PRICING.pricePerKgArabica,
+);
+const robustaRaw = ref<number>(
+  data.value?.product?.pricing?.pricePerKgRobusta ||
+    DEFAULT_PRODUCT_PRICING.pricePerKgRobusta,
+);
+const stockKg = ref<number>(
+  (data.value?.product?.stockGrams || DEFAULT_STOCK_GRAMS) / 1000,
+);
+const deliveryFee = ref<number>(data.value?.product?.tehranDeliveryFee ?? 70000);
+const roastDaysAgo = ref<number | ''>(
+  initialDaysAgo !== null && initialDaysAgo >= 0 ? initialDaysAgo : '',
+);
+const isSubmitting = ref(false);
 
 const roastPresets = [
   { label: 'امروز', days: 0 },
@@ -155,9 +150,8 @@ async function handleSubmit() {
       res.message ||
         'نرخ‌های پایه، موجودی انبار، کرایه پیک و تاریخ رست ذخیره شدند.',
     );
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در ثبت تغییرات.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ثبت تغییرات.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -390,6 +384,27 @@ async function handleSubmit() {
           </div>
         </form>
       </div>
+
+      <div class="bg-stone-950/40 p-4 border border-stone-850 rounded-2xl">
+        <p class="text-[11px] text-stone-400 leading-relaxed">
+          🔒 تغییر این فیلدها بلافاصله مشخصات کالا را در پایگاه داده به‌روزرسانی
+          کرده و مشتریان در صفحه اصلی جدیدترین نرخ‌ها را مشاهده خواهند کرد.
+        </p>
+      </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش فرم قیمت‌گذاری رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

@@ -12,7 +12,10 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const errCopy = DEFAULT_SITE_CONTENT.error;
+const { siteContent } = useSiteData();
+const errCopy = computed(
+  () => siteContent.value?.error ?? DEFAULT_SITE_CONTENT.error,
+);
 const isNotFound = computed(() => props.error?.statusCode === 404);
 
 function handleGoHome() {
@@ -25,6 +28,7 @@ function handleGoHome() {
     class="min-h-screen bg-stone-950 flex flex-col justify-center items-center p-6 text-center font-sans"
     dir="rtl"
   >
+    <NuxtLoadingIndicator color="#df9a42" :height="3" />
     <template v-if="isNotFound">
       <div
         class="w-20 h-20 rounded-3xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center text-4xl mb-6 animate-pulse"
@@ -74,7 +78,7 @@ function handleGoHome() {
         @click="handleGoHome"
       >
         <RotateCcw class="w-4 h-4" />
-        <span>{{ errCopy.notFoundHomeBtn }}</span>
+        <span>{{ errCopy.errorRetryBtn }}</span>
       </BaseButton>
     </template>
   </div>

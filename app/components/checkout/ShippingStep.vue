@@ -257,27 +257,36 @@ function handlePostalCodeInput(event: Event) {
       </p>
     </div>
 
-    <!-- ۴. کد پستی برای شهرستان -->
-    <Transition name="fade">
-      <div v-if="destination === 'other'" class="space-y-1">
-        <label
-          class="text-xs font-bold text-stone-300 flex items-center gap-1 pt-0.5"
-        >
-          <Mail class="w-3.5 h-3.5 text-gold-500" />
-          کد پستی ۱۰ رقمی:
-        </label>
-        <input
-          type="text"
-          inputmode="numeric"
-          maxlength="10"
-          dir="ltr"
-          :value="postalCode"
-          placeholder="مثال: ۱۲۳۴۵۶۷۸۹۰"
-          class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest"
-          @input="handlePostalCodeInput"
-        />
+    <!-- ۴. کد پستی برای شهرستان با انیمیشن ارتفاع بدون پرش -->
+    <div
+      :class="[
+        'grid transition-all duration-200 ease-in-out',
+        destination === 'other'
+          ? 'grid-rows-[1fr] opacity-100'
+          : 'grid-rows-[0fr] opacity-0 pointer-events-none',
+      ]"
+    >
+      <div class="overflow-hidden">
+        <div class="space-y-1 pt-0.5">
+          <label
+            class="text-xs font-bold text-stone-300 flex items-center gap-1"
+          >
+            <Mail class="w-3.5 h-3.5 text-gold-500" />
+            کد پستی ۱۰ رقمی:
+          </label>
+          <input
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
+            dir="ltr"
+            :value="postalCode"
+            placeholder="مثال: ۱۲۳۴۵۶۷۸۹۰"
+            class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest"
+            @input="handlePostalCodeInput"
+          />
+        </div>
       </div>
-    </Transition>
+    </div>
 
     <!-- ۵. شیوه پرداخت -->
     <div class="space-y-1.5">

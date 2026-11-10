@@ -62,14 +62,17 @@ const discountPercent = computed(() =>
             {{ productCopy.discountBadge }}
           </span>
         </div>
-        <div
-          class="text-xl sm:text-2xl lg:text-3xl font-black text-gold-400 font-sans tracking-tight transition-all duration-150"
-        >
-          {{ formatPersianNumber(finalPrice) }}
-          <span class="text-xs sm:text-sm font-bold text-stone-400">
-            {{ productCopy.currency }}
-          </span>
-        </div>
+        <Transition name="pop-scale" mode="out-in">
+          <div
+            :key="finalPrice"
+            class="text-xl sm:text-2xl lg:text-3xl font-black text-gold-400 font-sans tracking-tight"
+          >
+            {{ formatPersianNumber(finalPrice) }}
+            <span class="text-xs sm:text-sm font-bold text-stone-400">
+              {{ productCopy.currency }}
+            </span>
+          </div>
+        </Transition>
       </div>
     </div>
 

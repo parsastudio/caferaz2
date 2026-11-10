@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Lock, User, Loader2, AlertCircle, Coffee } from 'lucide-vue-next';
+import {
+  Lock,
+  User,
+  Loader2,
+  AlertCircle,
+  Coffee,
+  RotateCcw,
+} from 'lucide-vue-next';
+import { extractErrorMessage } from '~/core/normalizers';
 import type { GlobalStatusBarData } from '~/domain/auth.schema';
 
 const route = useRoute();
@@ -41,10 +49,11 @@ async function handleSubmit() {
         ? route.query.callbackUrl
         : '/admin';
     await navigateTo(callbackUrl);
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    errorMsg.value =
-      fetchErr?.data?.statusMessage || 'نام کاربری یا رمز عبور اشتباه است.';
+  } catch (err) {
+    errorMsg.value = extractErrorMessage(
+      err,
+      'نام کاربری یا رمز عبور اشتباه است.',
+    );
   } finally {
     isSubmitting.value = false;
   }
@@ -63,9 +72,10 @@ async function handleSubmit() {
       class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
     />
 
-    <div
-      class="w-full max-w-md bg-stone-900/40 border border-stone-800/80 rounded-3xl p-8 backdrop-blur-md relative z-10 space-y-6"
-    >
+    <NuxtErrorBoundary>
+      <div
+        class="w-full max-w-md bg-stone-900/40 border border-stone-800/80 rounded-3xl p-8 backdrop-blur-md relative z-10 space-y-6"
+      >
       <div class="text-center space-y-3">
         <div
           class="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center mx-auto"
@@ -140,6 +150,21 @@ async function handleSubmit() {
           </BaseButton>
         </div>
       </form>
-    </div>
+      </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="w-full max-w-md bg-stone-900/40 border border-stone-800 rounded-3xl p-8 text-center space-y-4 relative z-10"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در بارگذاری فرم ورود رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
+    </NuxtErrorBoundary>
   </div>
 </template>

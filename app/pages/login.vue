@@ -7,6 +7,7 @@ import {
   User,
   MapPin,
   Coffee,
+  RotateCcw,
 } from 'lucide-vue-next';
 import {
   extractErrorMessage,
@@ -204,9 +205,10 @@ async function handleOtpVerify() {
       class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
     />
 
-    <div
-      class="w-full max-w-md md:max-w-lg bg-stone-900/40 border border-stone-800/80 rounded-3xl p-7 sm:p-8 backdrop-blur-md relative z-10 space-y-6"
-    >
+    <NuxtErrorBoundary>
+      <div
+        class="w-full max-w-md md:max-w-lg bg-stone-900/40 border border-stone-800/80 rounded-3xl p-7 sm:p-8 backdrop-blur-md relative z-10 space-y-6"
+      >
       <div class="text-center space-y-3">
         <div
           class="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center mx-auto"
@@ -422,6 +424,21 @@ async function handleOtpVerify() {
           </div>
         </form>
       </Transition>
-    </div>
+      </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="w-full max-w-md bg-stone-900/40 border border-stone-800 rounded-3xl p-8 text-center space-y-4 relative z-10"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            {{ siteContent.error.widgetErrorDefault }}
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            {{ siteContent.error.widgetErrorRetry }}
+          </BaseButton>
+        </div>
+      </template>
+    </NuxtErrorBoundary>
   </div>
 </template>

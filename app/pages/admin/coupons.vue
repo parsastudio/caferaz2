@@ -14,8 +14,14 @@ import {
   Sparkles,
   AlertCircle,
   RotateCcw,
+  ChevronDown,
+  Loader2,
 } from 'lucide-vue-next';
-import { formatPersianNumber, toPersianDigits } from '~/core/normalizers';
+import {
+  extractErrorMessage,
+  formatPersianNumber,
+  toPersianDigits,
+} from '~/core/normalizers';
 import {
   formatGregorianToJalaliString,
   getTehranTodayString,
@@ -25,6 +31,7 @@ import {
   type AdminCouponDto,
   type CouponType,
   type DiscountType,
+  type PublicCouponDto,
 } from '~/domain/coupon.schema';
 import type { ProductSummaryOption } from '~/domain/product.schema';
 
@@ -34,6 +41,7 @@ definePageMeta({
 });
 
 const toast = useToast();
+const { activeCoupons: globalPublicCoupons } = useSiteData();
 
 const { data, status, error, refresh } = await useFetch<{
   coupons: AdminCouponDto[];
@@ -42,28 +50,19 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-coupons-list',
 });
 
-const coupons = ref<AdminCouponDto[]>([]);
-const products = ref<ProductSummaryOption[]>([]);
-
-watch(
-  data,
-  (val) => {
-    if (val) {
-      coupons.value = val.coupons;
-      products.value = val.products;
-    }
-  },
-  { immediate: true },
-);
+const coupons = ref<AdminCouponDto[]>(data.value?.coupons ?? []);
+const products = ref<ProductSummaryOption[]>(data.value?.products ?? []);
 
 const isCreateOpen = ref(false);
 const isSubmitting = ref(false);
+const activeActionCouponId = ref<string | null>(null);
+const confirmDeleteCouponId = ref<string | null>(null);
 
 const formCode = ref('');
 const formType = ref<CouponType>('user_code');
 const formDiscountType = ref<DiscountType>('percentage');
 const formDiscountValue = ref(10);
-const formProductId = ref('');
+const formProductId = ref(products.value[0]?.id ?? '');
 const formMinWeightGrams = ref(0);
 const formValidFrom = ref('');
 const formValidTo = ref('');
@@ -71,15 +70,30 @@ const formMaxDiscountAmount = ref(0);
 const formAllowStacking = ref(false);
 const formError = ref<string | null>(null);
 
-watch(
-  products,
-  (list) => {
-    if (list.length > 0 && !formProductId.value) {
-      formProductId.value = list[0]!.id;
+function syncGlobalPublicCoupons() {
+  const mapped: PublicCouponDto[] = [];
+  for (const c of coupons.value) {
+    if (
+      c.isActive &&
+      !c.deletedAt &&
+      (c.type === 'product_direct' || c.type === 'conditional')
+    ) {
+      mapped.push({
+        id: c.id,
+        type: c.type,
+        discountType: c.discountType,
+        discountValue: c.discountValue,
+        productId: c.productId,
+        minWeightGrams: c.minWeightGrams,
+        validFrom: c.validFrom,
+        validTo: c.validTo,
+        maxDiscountAmount: c.maxDiscountAmount,
+        isActive: c.isActive,
+      });
     }
-  },
-  { immediate: true },
-);
+  }
+  globalPublicCoupons.value = mapped;
+}
 
 const totalCoupons = computed(() => coupons.value.length);
 const activeCouponsCount = computed(
@@ -126,6 +140,7 @@ function resetCreateForm() {
 async function handleToggleStatus(id: string) {
   if (isSubmitting.value) return;
   isSubmitting.value = true;
+  activeActionCouponId.value = id;
 
   try {
     const res = await $fetch<{
@@ -139,25 +154,27 @@ async function handleToggleStatus(id: string) {
     coupons.value = coupons.value.map((c) =>
       c.id === id ? { ...c, isActive: res.isActive } : c,
     );
+    syncGlobalPublicCoupons();
     toast.success(res.message || 'وضعیت فعال‌بودن کوپن تغییر یافت.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در تغییر وضعیت کوپن.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در تغییر وضعیت کوپن.'));
   } finally {
     isSubmitting.value = false;
+    activeActionCouponId.value = null;
   }
 }
 
-async function handleDelete(id: string) {
+function promptDeleteCoupon(id: string) {
   if (isSubmitting.value) return;
-  if (
-    import.meta.client &&
-    !window.confirm('آیا از حذف دائمی این کوپن اطمینان دارید؟')
-  ) {
-    return;
-  }
+  confirmDeleteCouponId.value = id;
+}
+
+async function executeDeleteCoupon() {
+  const id = confirmDeleteCouponId.value;
+  if (!id || isSubmitting.value) return;
 
   isSubmitting.value = true;
+  activeActionCouponId.value = id;
   try {
     const res = await $fetch<{ success: boolean; message: string }>(
       `/api/admin/coupons/${id}`,
@@ -167,12 +184,14 @@ async function handleDelete(id: string) {
     );
 
     coupons.value = coupons.value.filter((c) => c.id !== id);
+    syncGlobalPublicCoupons();
     toast.success(res.message || 'کوپن با موفقیت حذف شد.');
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    toast.error(fetchErr?.data?.statusMessage || 'خطا در حذف کوپن.');
+    confirmDeleteCouponId.value = null;
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در حذف کوپن.'));
   } finally {
     isSubmitting.value = false;
+    activeActionCouponId.value = null;
   }
 }
 
@@ -220,13 +239,12 @@ async function handleCreateCoupon() {
     });
 
     coupons.value = [res.coupon, ...coupons.value];
+    syncGlobalPublicCoupons();
     toast.success(res.message || 'کوپن جدید با موفقیت ثبت شد.');
     isCreateOpen.value = false;
     resetCreateForm();
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } };
-    formError.value =
-      fetchErr?.data?.statusMessage || 'خطا در ذخیره‌سازی کوپن جدید.';
+  } catch (err) {
+    formError.value = extractErrorMessage(err, 'خطا در ذخیره‌سازی کوپن جدید.');
   } finally {
     isSubmitting.value = false;
   }
@@ -506,10 +524,14 @@ async function handleCreateCoupon() {
                 <button
                   type="button"
                   :disabled="isSubmitting"
-                  class="text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1.5 cursor-pointer text-xs font-bold"
+                  class="text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1.5 cursor-pointer text-xs font-bold disabled:opacity-50"
                   @click="handleToggleStatus(coupon.id)"
                 >
-                  <template v-if="coupon.isActive">
+                  <Loader2
+                    v-if="activeActionCouponId === coupon.id"
+                    class="w-4 h-4 animate-spin text-gold-500"
+                  />
+                  <template v-else-if="coupon.isActive">
                     <ToggleRight class="w-5 h-5 text-emerald-500" />
                     <span>فعال</span>
                   </template>
@@ -522,8 +544,8 @@ async function handleCreateCoupon() {
                 <button
                   type="button"
                   :disabled="isSubmitting"
-                  class="p-1.5 text-stone-500 hover:text-red-400 hover:bg-red-500/5 rounded-lg border border-stone-850 hover:border-red-500/20 transition-all cursor-pointer"
-                  @click="handleDelete(coupon.id)"
+                  class="p-1.5 text-stone-500 hover:text-red-400 hover:bg-red-500/5 rounded-lg border border-stone-850 hover:border-red-500/20 transition-all cursor-pointer disabled:opacity-50"
+                  @click="promptDeleteCoupon(coupon.id)"
                 >
                   <Trash class="w-4 h-4" />
                 </button>
@@ -578,33 +600,47 @@ async function handleCreateCoupon() {
             <div class="grid grid-cols-2 gap-4">
               <div class="space-y-1 text-right">
                 <label class="text-xs font-bold text-stone-300">نوع کوپن</label>
-                <select
-                  v-model="formType"
-                  class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-3 text-xs text-stone-300 outline-none cursor-pointer focus:border-gold-500 font-bold"
-                >
-                  <option value="user_code">
-                    کوپن تخفیف دستی کاربر در تسویه
-                  </option>
-                  <option value="product_direct">
-                    تخفیف خط‌خورده مستقیم محصول
-                  </option>
-                  <option value="conditional">
-                    تخفیف شرطی حجم و زمان سیستمی
-                  </option>
-                </select>
+                <div class="relative">
+                  <select
+                    v-model="formType"
+                    class="w-full bg-stone-950 border border-stone-800 rounded-xl pl-9 pr-3.5 py-3 text-xs text-stone-300 outline-none appearance-none cursor-pointer focus:border-gold-500 font-bold"
+                  >
+                    <option value="user_code">
+                      کوپن تخفیف دستی کاربر در تسویه
+                    </option>
+                    <option value="product_direct">
+                      تخفیف خط‌خورده مستقیم محصول
+                    </option>
+                    <option value="conditional">
+                      تخفیف شرطی حجم و زمان سیستمی
+                    </option>
+                  </select>
+                  <div
+                    class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-stone-500"
+                  >
+                    <ChevronDown class="w-4 h-4" />
+                  </div>
+                </div>
               </div>
 
               <div class="space-y-1 text-right">
                 <label class="text-xs font-bold text-stone-300">
                   نوع کسر قیمت
                 </label>
-                <select
-                  v-model="formDiscountType"
-                  class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-3 text-xs text-stone-300 outline-none cursor-pointer focus:border-gold-500 font-bold"
-                >
-                  <option value="percentage">درصدی (٪)</option>
-                  <option value="fixed">مبلغ ثابت (تومان)</option>
-                </select>
+                <div class="relative">
+                  <select
+                    v-model="formDiscountType"
+                    class="w-full bg-stone-950 border border-stone-800 rounded-xl pl-9 pr-3.5 py-3 text-xs text-stone-300 outline-none appearance-none cursor-pointer focus:border-gold-500 font-bold"
+                  >
+                    <option value="percentage">درصدی (٪)</option>
+                    <option value="fixed">مبلغ ثابت (تومان)</option>
+                  </select>
+                  <div
+                    class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-stone-500"
+                  >
+                    <ChevronDown class="w-4 h-4" />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -655,7 +691,7 @@ async function handleCreateCoupon() {
                 v-model.number="formMinWeightGrams"
                 type="number"
                 dir="ltr"
-                placeholder="مثال: 5000 برای ۵ کیلوگرم"
+                placeholder="مثال: ۵۰۰۰ برای ۵ کیلوگرم"
                 class="w-full bg-stone-900 border border-stone-800 rounded-xl px-4 py-3 text-xs text-stone-100 outline-none text-left font-sans focus:border-gold-500"
               />
             </div>
@@ -696,14 +732,21 @@ async function handleCreateCoupon() {
 
             <div class="space-y-1 text-right">
               <label class="text-xs font-bold text-stone-300">کالای هدف</label>
-              <select
-                v-model="formProductId"
-                class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-3 text-xs text-stone-300 outline-none cursor-pointer focus:border-gold-500 font-bold"
-              >
-                <option v-for="p in products" :key="p.id" :value="p.id">
-                  {{ p.name }}
-                </option>
-              </select>
+              <div class="relative">
+                <select
+                  v-model="formProductId"
+                  class="w-full bg-stone-950 border border-stone-800 rounded-xl pl-9 pr-3.5 py-3 text-xs text-stone-300 outline-none appearance-none cursor-pointer focus:border-gold-500 font-bold"
+                >
+                  <option v-for="p in products" :key="p.id" :value="p.id">
+                    {{ p.name }}
+                  </option>
+                </select>
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-stone-500"
+                >
+                  <ChevronDown class="w-4 h-4" />
+                </div>
+              </div>
             </div>
 
             <div
@@ -752,7 +795,30 @@ async function handleCreateCoupon() {
             </div>
           </form>
         </BaseModal>
+
+        <BaseConfirmModal
+          :open="Boolean(confirmDeleteCouponId)"
+          title="حذف کوپن تخفیف"
+          description="آیا از حذف دائمی این کوپن اطمینان دارید؟"
+          :is-loading="isSubmitting"
+          @update:open="(val) => !val && (confirmDeleteCouponId = null)"
+          @confirm="executeDeleteCoupon"
+        />
       </div>
+
+      <template #error="{ clearError }">
+        <div
+          class="bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3"
+        >
+          <p class="text-xs font-bold text-stone-300">
+            خطایی در نمایش مدیریت کوپن‌ها رخ داد.
+          </p>
+          <BaseButton size="sm" variant="outline" @click="clearError()">
+            <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+            تلاش مجدد
+          </BaseButton>
+        </div>
+      </template>
     </NuxtErrorBoundary>
   </div>
 </template>

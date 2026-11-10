@@ -47,6 +47,10 @@ const emit = defineEmits<{
         <span class="text-[11px] text-stone-500 leading-normal z-10">
           {{ blend.desc }}
         </span>
+        <span
+          v-if="selectedBlend === blend.value"
+          class="absolute inset-0 bg-gold-500/5 pointer-events-none transition-opacity duration-200"
+        />
       </button>
     </div>
 
@@ -62,11 +66,14 @@ const emit = defineEmits<{
           <Percent class="w-4 h-4 text-gold-500 shrink-0" />
           {{ productCopy.blendProfileTitle }}
         </span>
-        <span
-          class="text-[10px] sm:text-[11px] font-bold text-gold-400 bg-gold-500/10 px-2.5 py-1 rounded-full w-fit max-w-full leading-normal transition-all duration-200"
-        >
-          {{ blendProfile.label }}
-        </span>
+        <Transition name="fade" mode="out-in">
+          <span
+            :key="blendProfile.label"
+            class="text-[10px] sm:text-[11px] font-bold text-gold-400 bg-gold-500/10 px-2.5 py-1 rounded-full w-fit max-w-full leading-normal"
+          >
+            {{ blendProfile.label }}
+          </span>
+        </Transition>
       </div>
 
       <div class="space-y-3 sm:space-y-4">

@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
 
   const currentContent = await getSiteContentFromDb();
   const updatedRaw = setNestedValue(
-    currentContent as unknown as Record<string, unknown>,
+    currentContent,
     trimmedPath,
     newValue,
   );

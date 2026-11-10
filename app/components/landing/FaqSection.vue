@@ -72,14 +72,22 @@ function toggleAccordion(index: number) {
           />
         </button>
 
-        <Transition name="fade">
-          <div
-            v-if="activeIndex === index"
-            class="px-4 pb-4 pt-1 sm:px-5 sm:pb-5 text-xs sm:text-sm text-stone-400 leading-relaxed border-t border-stone-950/20 pr-7 sm:mr-7"
-          >
-            {{ faq.answer }}
+        <div
+          :class="[
+            'grid transition-all duration-300 ease-in-out',
+            activeIndex === index
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0',
+          ]"
+        >
+          <div class="overflow-hidden">
+            <div
+              class="px-4 pb-4 pt-1 sm:px-5 sm:pb-5 text-xs sm:text-sm text-stone-400 leading-relaxed border-t border-stone-950/20 pr-7 sm:mr-7"
+            >
+              {{ faq.answer }}
+            </div>
           </div>
-        </Transition>
+        </div>
       </div>
     </div>
   </section>

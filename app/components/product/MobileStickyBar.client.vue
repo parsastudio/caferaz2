@@ -35,7 +35,7 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
 </script>
 
 <template>
-  <Transition name="fade">
+  <Transition name="slide-up-spring">
     <div
       v-if="isVisible"
       class="fixed bottom-0 left-0 right-0 z-40 lg:hidden p-3.5 bg-stone-950/95 backdrop-blur-xl border-t border-gold-500/20 shadow-2xl shadow-black/80"
