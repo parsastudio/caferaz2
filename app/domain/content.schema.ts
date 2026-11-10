@@ -363,7 +363,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     quantityStepTitle: 'تعداد بسته‌های مورد نیاز:',
     stockWarningText: 'تنها چند بسته دیگر در انبار باقی مانده است!',
     pricePayableLabel: 'مبلغ قابل پرداخت نهایی:',
-    freeShippingSubLabel: 'همراه با ارسال رایگان در پیروزی و حکیمیه و پرداخت در محل',
+    freeShippingSubLabel: 'همراه با ارسال رایگان و پرداخت در محل',
     discountBadge: 'تخفیف',
     currency: 'تومان',
     orderCheckoutButton: 'ثبت سفارش و تسویه حساب',

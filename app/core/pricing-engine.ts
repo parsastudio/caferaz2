@@ -10,13 +10,11 @@ import {
 } from '~/domain/product.schema';
 import type {
   AdminCouponDto,
-  PublicCouponDto,
+  EvaluableCoupon,
   CouponUsageDto,
   AdvancedPriceMetrics,
 } from '~/domain/coupon.schema';
 import { getTehranTodayString } from '~/core/jalali';
-
-export type EvaluableCoupon = PublicCouponDto | AdminCouponDto;
 
 export function getBlendProfile(
   selectedBlend: string,

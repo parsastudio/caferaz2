@@ -1,4 +1,5 @@
 import { toEnglishDigits } from '~/core/normalizers';
+import type { RoastDateDisplayInfo } from '~/domain/shared.schema';
 
 function div(a: number, b: number): number {
   return Math.trunc(a / b);
@@ -207,6 +208,29 @@ export function getTehranTodayString(): string {
   return formatter.format(new Date());
 }
 
+export function getCurrentTehranYear(): number {
+  const todayStr = getTehranTodayString();
+  const year = parseInt(todayStr.split('-')[0] || '2026', 10);
+  return Number.isNaN(year) ? 2026 : year;
+}
+
+export function getCurrentJalaliMonthStartDate(todayGregorianStr?: string): Date {
+  const tehranToday = todayGregorianStr || getTehranTodayString();
+  const parts = tehranToday.split('-').map((p) => parseInt(p, 10));
+  const gy = parts[0] || 2026;
+  const gm = parts[1] || 1;
+  const gd = parts[2] || 1;
+
+  const { jy, jm } = toJalaali(gy, gm, gd);
+  const firstDayGregorian = toGregorian(jy, jm, 1);
+
+  const yyyy = String(firstDayGregorian.gy).padStart(4, '0');
+  const mm = String(firstDayGregorian.gm).padStart(2, '0');
+  const dd = String(firstDayGregorian.gd).padStart(2, '0');
+
+  return new Date(`${yyyy}-${mm}-${dd}T00:00:00+03:30`);
+}
+
 export function calculateGregorianDateFromDaysAgo(
   daysAgo: number,
   todayGregorianStr?: string,
@@ -280,12 +304,7 @@ export function calculateDaysAgoFromGregorian(
 export function getRoastDateDisplayInfo(
   roastDateStr?: string | null,
   todayGregorianStr?: string,
-): {
-  isFresh: boolean;
-  formattedDate: string;
-  daysAgo: number;
-  freshnessLabel: string;
-} | null {
+): RoastDateDisplayInfo | null {
   if (!roastDateStr || !roastDateStr.trim()) return null;
 
   const daysAgo = calculateDaysAgoFromGregorian(roastDateStr, todayGregorianStr);

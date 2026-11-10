@@ -1,8 +1,4 @@
-export interface ToastItem {
-  id: string;
-  type: 'success' | 'error' | 'info';
-  message: string;
-}
+import type { ToastItem, ToastType } from '~/domain/shared.schema';
 
 export function useToast() {
   const toasts = useState<ToastItem[]>('caferaz_toasts', () => []);
@@ -11,7 +7,7 @@ export function useToast() {
     toasts.value = toasts.value.filter((t) => t.id !== id);
   }
 
-  function push(type: ToastItem['type'], message: string, duration = 4000) {
+  function push(type: ToastType, message: string, duration = 4000) {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     toasts.value = [...toasts.value, { id, type, message }];
 

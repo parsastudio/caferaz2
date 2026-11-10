@@ -58,12 +58,14 @@ export const BaseCommentNodeSchema = z.object({
   parentIdTemp: z.string().nullable().optional(),
 });
 
-const Level1ReplySchema = BaseCommentNodeSchema.extend({
-  replies: z.array(BaseCommentNodeSchema).default([]),
-});
+type BaseCommentNode = z.infer<typeof BaseCommentNodeSchema>;
 
-export const CommentDtoSchema = BaseCommentNodeSchema.extend({
-  replies: z.array(Level1ReplySchema).default([]),
+export type CommentDto = BaseCommentNode & {
+  replies: CommentDto[];
+};
+
+export const CommentDtoSchema: z.ZodType<CommentDto> = BaseCommentNodeSchema.extend({
+  replies: z.lazy(() => z.array(CommentDtoSchema)).default([]),
 });
 
 export const RawCommentRecordSchema = z.object({
@@ -84,5 +86,4 @@ export type CommentFormValues = z.infer<typeof CommentFormValuesSchema>;
 export type SubmitCommentInput = z.infer<typeof SubmitCommentInputSchema>;
 export type EditCommentInput = z.infer<typeof EditCommentInputSchema>;
 export type UpdateCommentStatusInput = z.infer<typeof UpdateCommentStatusInputSchema>;
-export type CommentDto = z.infer<typeof CommentDtoSchema>;
 export type RawCommentRecord = z.infer<typeof RawCommentRecordSchema>;

@@ -17,6 +17,8 @@ export const OrderStatusSchema = z.enum([
 export const DeliveryDestinationSchema = z.enum(['tehran', 'other']);
 export const TehranZoneSchema = z.enum(['piroozi', 'hakimieh', 'other_tehran']);
 export const PaymentMethodSchema = z.enum(['cod', 'online']);
+export const CheckoutStepSchema = z.enum(['user_info', 'shipping', 'otp', 'success']);
+export const OtpPurposeSchema = z.enum(['login', 'checkout']);
 
 export const CheckoutSessionDataSchema = z.object({
   productId: z.string(),
@@ -124,6 +126,8 @@ export type OrderStatus = z.infer<typeof OrderStatusSchema>;
 export type DeliveryDestination = z.infer<typeof DeliveryDestinationSchema>;
 export type TehranZone = z.infer<typeof TehranZoneSchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+export type CheckoutStep = z.infer<typeof CheckoutStepSchema>;
+export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;
 export type CheckoutSessionData = z.infer<typeof CheckoutSessionDataSchema>;
 export type CheckoutFormValues = z.infer<typeof CheckoutFormValuesSchema>;
 export type CreateOrderPayload = z.infer<typeof CreateOrderPayloadSchema>;

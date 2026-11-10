@@ -63,3 +63,42 @@ export function formatPersianPhone(phone: string | null | undefined): string {
   if (!phone) return '';
   return toPersianDigits(normalizePhone(phone));
 }
+
+export function extractErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null) {
+    if ('data' in err && typeof err.data === 'object' && err.data !== null) {
+      if (
+        'statusMessage' in err.data &&
+        typeof err.data.statusMessage === 'string' &&
+        err.data.statusMessage.trim() !== ''
+      ) {
+        return err.data.statusMessage;
+      }
+      if (
+        'message' in err.data &&
+        typeof err.data.message === 'string' &&
+        err.data.message.trim() !== ''
+      ) {
+        return err.data.message;
+      }
+    }
+    if (
+      'statusMessage' in err &&
+      typeof err.statusMessage === 'string' &&
+      err.statusMessage.trim() !== ''
+    ) {
+      return err.statusMessage;
+    }
+    if (
+      'message' in err &&
+      typeof err.message === 'string' &&
+      err.message.trim() !== ''
+    ) {
+      return err.message;
+    }
+  }
+  if (err instanceof Error && err.message.trim() !== '') {
+    return err.message;
+  }
+  return fallback;
+}

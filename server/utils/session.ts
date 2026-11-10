@@ -7,8 +7,7 @@ import {
   createError,
   type H3Event,
 } from 'h3';
-
-export type SessionScope = 'admin' | 'user' | 'form';
+import type { SessionScope } from '~/domain/auth.schema';
 
 function getSessionSecret(): string {
   try {

@@ -1,7 +1,4 @@
-interface SmsSendResult {
-  success: boolean;
-  error?: string;
-}
+import type { SmsSendResult } from '~/domain/auth.schema';
 
 function getSmsConfig() {
   try {

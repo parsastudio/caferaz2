@@ -43,6 +43,11 @@ export const AdminCouponDtoSchema = z.object({
   allowStacking: z.boolean().default(false),
 });
 
+export const EvaluableCouponSchema = z.union([
+  PublicCouponDtoSchema,
+  AdminCouponDtoSchema,
+]);
+
 export const CouponUsageDtoSchema = z.object({
   id: z.string(),
   couponId: z.string(),
@@ -109,6 +114,7 @@ export type CouponType = z.infer<typeof CouponTypeSchema>;
 export type DiscountType = z.infer<typeof DiscountTypeSchema>;
 export type PublicCouponDto = z.infer<typeof PublicCouponDtoSchema>;
 export type AdminCouponDto = z.infer<typeof AdminCouponDtoSchema>;
+export type EvaluableCoupon = z.infer<typeof EvaluableCouponSchema>;
 export type CouponUsageDto = z.infer<typeof CouponUsageDtoSchema>;
 export type CreateCouponInput = z.infer<typeof CreateCouponInputSchema>;
 export type ValidateCouponInput = z.infer<typeof ValidateCouponInputSchema>;

@@ -3,15 +3,14 @@ import type { ValidatedCouponResult } from '~/domain/coupon.schema';
 import {
   CheckoutFormValuesSchema,
   type CheckoutSessionData,
+  type CheckoutStep,
   type DeliveryDestination,
   type OrderDto,
+  type OtpPurpose,
   type PaymentMethod,
   type TehranZone,
 } from '~/domain/order.schema';
 import { isValidIranianPhone, normalizePhone } from '~/core/normalizers';
-
-export type CheckoutStep = 'user_info' | 'shipping' | 'otp' | 'success';
-export type OtpPurpose = 'login' | 'checkout';
 
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();

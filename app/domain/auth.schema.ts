@@ -6,6 +6,13 @@ import {
   NormalizedMultilineStringSchema,
 } from '~/domain/shared.schema';
 
+export const SessionScopeSchema = z.enum(['admin', 'user', 'form']);
+
+export const SmsSendResultSchema = z.object({
+  success: z.boolean(),
+  error: z.string().optional(),
+});
+
 export const UserDtoSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -76,6 +83,8 @@ export const GlobalStatusBarDataSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+export type SessionScope = z.infer<typeof SessionScopeSchema>;
+export type SmsSendResult = z.infer<typeof SmsSendResultSchema>;
 export type UserDto = z.infer<typeof UserDtoSchema>;
 export type AdminLoginInput = z.infer<typeof AdminLoginInputSchema>;
 export type UpdateAdminPasswordInput = z.infer<typeof UpdateAdminPasswordInputSchema>;
