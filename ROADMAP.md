@@ -11,9 +11,9 @@
 - [x] ۲.۳. پیاده‌سازی ابزارهای امنیتی سرور (`crypto.ts`, `session.ts`, `dto-mappers.ts`, `otp.ts`, `sms.ts`, `options-repository.ts`)
 
 ## فاز ۳: پیاده‌سازی APIهای عمومی و احراز هویت در Nitro (`server/api/`)
-- [ ] ۳.۱. پیاده‌سازی اندپوینت `GET /api/bootstrap` و روت‌های احراز هویت (`/api/auth/*`)
-- [ ] ۳.۲. پیاده‌سازی اندپوینت اعتبارسنجی کوپن (`POST /api/coupons/validate`) و ثبت اتمیک سفارش (`POST /api/orders`)
-- [ ] ۳.۳. پیاده‌سازی اندپوینت‌های دیدگاه‌های عمومی (`/api/comments`) و سفارش‌های پروفایل کاربر (`GET /api/profile/orders`)
+- [x] ۳.۱. پیاده‌سازی اندپوینت `GET /api/bootstrap` و روت‌های احراز هویت (`/api/auth/*`)
+- [x] ۳.۲. پیاده‌سازی اندپوینت اعتبارسنجی کوپن (`POST /api/coupons/validate`) و ثبت اتمیک سفارش (`POST /api/orders`)
+- [x] ۳.۳. پیاده‌سازی اندپوینت‌های دیدگاه‌های عمومی (`/api/comments`) و سفارش‌های پروفایل کاربر (`GET /api/profile/orders`)
 
 ## فاز ۴: کامپوزبل‌های مرکزی، سیستم دیزاین پایه و صفحه اصلی محصول (Landing & Customizer)
 - [ ] ۴.۱. پیاده‌سازی کامپوزبل‌های واکنشی (`useAuthState`, `useSiteData`, `useCoffeeCustomizer`)
