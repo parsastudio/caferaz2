@@ -46,10 +46,10 @@ function increment() {
             class="text-[11px] font-black text-gold-400 flex items-center gap-1.5"
           >
             <PackageCheck class="w-3.5 h-3.5 text-gold-500" />
-            بسته‌های اضافه‌شده به این سفارش:
+            {{ productCopy.multiPackAddedHeader }}
           </span>
           <span class="text-[10px] text-stone-400">
-            اکنون ترکیب بسته بعدی را انتخاب کنید
+            {{ productCopy.multiPackNextHint }}
           </span>
         </div>
 
@@ -66,7 +66,8 @@ function increment() {
             </span>
             <div class="flex flex-wrap items-center gap-1 font-bold text-[11px]">
               <span class="text-gold-400 font-sans">
-                {{ formatPersianNumber(pack.weightGrams) }} گرم
+                {{ formatPersianNumber(pack.weightGrams) }}
+                {{ productCopy.customWeightUnit }}
               </span>
               <span v-if="pack.quantity > 1" class="text-stone-400 font-sans">
                 (×{{ toPersianDigits(pack.quantity) }})
@@ -79,7 +80,7 @@ function increment() {
             <button
               type="button"
               class="p-0.5 text-stone-500 hover:text-red-400 transition-colors cursor-pointer mr-1"
-              title="حذف این بسته"
+              :title="productCopy.removePackTitle"
               @click="emit('removeDraftPack', pack.id)"
             >
               <X class="w-3.5 h-3.5" />
@@ -97,7 +98,7 @@ function increment() {
           ۴.
           {{
             draftPacks.length > 0
-              ? `تعداد بسته ${toPersianDigits(draftPacks.length + 1)} (با ترکیب فعلی):`
+              ? `${productCopy.nextPackStepPrefix} ${toPersianDigits(draftPacks.length + 1)} ${productCopy.nextPackStepSuffix}`
               : productCopy.quantityStepTitle
           }}
         </span>
@@ -109,7 +110,7 @@ function increment() {
           {{ productCopy.stockWarningText }}
         </span>
         <span v-else class="text-[11px] text-stone-500 block">
-          می‌توانید چند بسته با ترکیب یا آسیاب متفاوت در یک سفارش داشته باشید.
+          {{ productCopy.multiPackSubHint }}
         </span>
       </div>
 
@@ -145,7 +146,7 @@ function increment() {
           @click="emit('addDifferentPack')"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>افزودن بسته با ترکیب دیگر</span>
+          <span>{{ productCopy.addDifferentPackButton }}</span>
         </button>
       </div>
     </div>

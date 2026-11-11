@@ -78,7 +78,7 @@ const emit = defineEmits<{
           {{ toPersianDigits(quantity) }} {{ checkoutCopy.packageCountUnit }}
         </div>
         <template v-if="roastInfo">
-          <div>کیفیت و تازگی رست:</div>
+          <div>{{ checkoutCopy.roastFreshnessLabel }}</div>
           <div
             class="text-left text-emerald-400 font-bold font-sans text-[11px] flex items-center justify-end gap-1"
           >
@@ -90,24 +90,24 @@ const emit = defineEmits<{
             </span>
           </div>
         </template>
-        <div>شیوه تحویل:</div>
+        <div>{{ checkoutCopy.deliveryMethodLabel }}</div>
         <div class="text-left text-stone-200 font-sans text-[11px]">
           {{
             destination === 'other'
               ? shippingFee === 0
-                ? 'پست پیشتاز (ارسال رایگان حجمی)'
-                : `پست پیشتاز (${formatPersianNumber(shippingFee)} تومان)`
+                ? `${checkoutCopy.destinationOtherSubPrefix} (${checkoutCopy.freeShippingByWeightBadge})`
+                : `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
               : shippingFee === 0
-                ? 'پیک تهران (ارسال رایگان حجمی)'
-                : `پیک تهران (${formatPersianNumber(shippingFee)} تومان)`
+                ? `${checkoutCopy.destinationTehranSubPrefix} (${checkoutCopy.freeShippingByWeightBadge})`
+                : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
           }}
         </div>
         <div>
           {{
             paymentMethod === 'online'
-              ? 'مبلغ تسویه آنلاین:'
+              ? checkoutCopy.onlinePaidAmountLabel
               : destination === 'other'
-                ? 'مبلغ فاکتور کالا:'
+                ? checkoutCopy.invoiceAmountLabel
                 : checkoutCopy.codAmountLabel
           }}
         </div>

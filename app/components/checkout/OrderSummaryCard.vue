@@ -63,7 +63,8 @@ const totalWeightGrams = computed(() => {
           <span class="text-stone-400 text-[10px]">{{ item.grind }}</span>
         </div>
         <span class="text-gold-400 text-[10px]">
-          {{ formatPersianNumber(item.weightGrams) }} گرم ×
+          {{ formatPersianNumber(item.weightGrams) }}
+          {{ checkoutCopy.packageWeightUnit }} ×
           {{ toPersianDigits(item.quantity) }}
         </span>
       </div>
@@ -86,7 +87,7 @@ const totalWeightGrams = computed(() => {
       >
         <Scale class="w-3.5 h-3.5 text-stone-500 shrink-0" />
         <span>
-          وزن کل سفارش:
+          {{ checkoutCopy.totalWeightLabel }}
           <b class="text-stone-200">
             {{ formatPersianNumber(totalWeightGrams) }}
             {{ checkoutCopy.packageWeightUnit }}
@@ -100,7 +101,8 @@ const totalWeightGrams = computed(() => {
       >
         <Flame class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
         <span>
-          تضمین تازگی رست: {{ roastInfo.freshnessLabel }} •
+          {{ checkoutCopy.roastGuaranteePrefix }}
+          {{ roastInfo.freshnessLabel }} •
           {{ toPersianDigits(roastInfo.formattedDate) }}
         </span>
       </div>

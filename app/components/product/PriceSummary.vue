@@ -28,10 +28,12 @@ const shippingHintText = computed(() => {
     props.freeShippingMinWeightGrams > 0
   ) {
     if (props.totalWeightGrams >= props.freeShippingMinWeightGrams) {
-      return '🎉 سفارش شما شامل ارسال کاملاً رایگان است!';
+      return props.productCopy.freeShippingUnlockedText;
     }
-    const minKg = (props.freeShippingMinWeightGrams / 1000).toFixed(1).replace(/\.0$/, '');
-    return `ارسال رایگان برای سفارش‌های بالای ${toPersianDigits(minKg)} کیلوگرم`;
+    const minKg = (props.freeShippingMinWeightGrams / 1000)
+      .toFixed(1)
+      .replace(/\.0$/, '');
+    return `${props.productCopy.freeShippingThresholdPrefix} ${toPersianDigits(minKg)} ${props.productCopy.freeShippingThresholdSuffix}`;
   }
   return props.productCopy.freeShippingSubLabel;
 });

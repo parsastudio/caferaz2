@@ -58,7 +58,7 @@ function handlePostalCodeInput(event: Event) {
     <div class="space-y-1.5">
       <label class="text-xs font-bold text-stone-300 flex items-center gap-1.5">
         <Building2 class="w-3.5 h-3.5 text-gold-500" />
-        محدوده تحویل سفارش: <span class="text-red-500">*</span>
+        {{ checkoutCopy.deliveryAreaLabel }} <span class="text-red-500">*</span>
       </label>
       <div class="grid grid-cols-2 gap-2">
         <button
@@ -84,19 +84,22 @@ function handlePostalCodeInput(event: Event) {
             </div>
             <div>
               <span class="text-xs font-black text-stone-100 block">
-                داخل تهران
+                {{ checkoutCopy.destinationTehranTitle }}
               </span>
               <span
                 v-if="isFreeShippingByWeight"
                 class="text-[10px] text-emerald-400 font-bold block mt-0.5"
               >
-                ارسال رایگان حجمی 🎉
+                {{ checkoutCopy.freeShippingByWeightBadge }}
               </span>
               <span
                 v-else
                 class="text-[10px] text-stone-400 block mt-0.5 font-sans"
               >
-                پیک تهران ({{ formatPersianNumber(tehranDeliveryFee) }} ت)
+                {{ checkoutCopy.destinationTehranSubPrefix }} ({{
+                  formatPersianNumber(tehranDeliveryFee)
+                }}
+                ت)
               </span>
             </div>
           </div>
@@ -138,19 +141,22 @@ function handlePostalCodeInput(event: Event) {
             </div>
             <div>
               <span class="text-xs font-black text-stone-100 block">
-                سایر شهرها
+                {{ checkoutCopy.destinationOtherTitle }}
               </span>
               <span
                 v-if="isFreeShippingByWeight"
                 class="text-[10px] text-emerald-400 font-bold block mt-0.5"
               >
-                ارسال رایگان حجمی 🎉
+                {{ checkoutCopy.freeShippingByWeightBadge }}
               </span>
               <span
                 v-else
                 class="text-[10px] text-stone-400 block mt-0.5 font-sans"
               >
-                پست پیشتاز ({{ formatPersianNumber(otherCitiesDeliveryFee) }} ت)
+                {{ checkoutCopy.destinationOtherSubPrefix }} ({{
+                  formatPersianNumber(otherCitiesDeliveryFee)
+                }}
+                ت)
               </span>
             </div>
           </div>
@@ -183,8 +189,8 @@ function handlePostalCodeInput(event: Event) {
         rows="2"
         :placeholder="
           destination === 'tehran'
-            ? 'تهران، منطقه/محله، خیابان، کوچه، پلاک، واحد...'
-            : 'استان، شهر، خیابان، کوچه، پلاک، واحد...'
+            ? checkoutCopy.tehranAddressPlaceholder
+            : checkoutCopy.shippingAddressPlaceholder
         "
         :class="[
           'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2 text-xs sm:text-sm text-stone-100 outline-none transition-all resize-none leading-relaxed text-right',
@@ -216,7 +222,7 @@ function handlePostalCodeInput(event: Event) {
             class="text-xs font-bold text-stone-300 flex items-center gap-1"
           >
             <Mail class="w-3.5 h-3.5 text-gold-500" />
-            کد پستی ۱۰ رقمی:
+            {{ checkoutCopy.postalCodeLabel }}
           </label>
           <input
             type="text"
@@ -224,7 +230,7 @@ function handlePostalCodeInput(event: Event) {
             maxlength="10"
             dir="ltr"
             :value="postalCode"
-            placeholder="مثال: ۱۲۳۴۵۶۷۸۹۰"
+            :placeholder="checkoutCopy.postalCodePlaceholder"
             class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest"
             @input="handlePostalCodeInput"
           />
@@ -250,10 +256,10 @@ function handlePostalCodeInput(event: Event) {
           </div>
           <div class="text-right">
             <span class="text-xs font-bold text-gold-400 block">
-              پرداخت آنلاین اینترنتی
+              {{ checkoutCopy.onlineOnlyOtherCitiesTitle }}
             </span>
             <span class="text-[10px] text-stone-400 block mt-0.5">
-              ارسال با پست پیشتاز اداره پست با تسویه فوری شتاب
+              {{ checkoutCopy.onlineOnlyOtherCitiesSub }}
             </span>
           </div>
         </div>
@@ -284,7 +290,7 @@ function handlePostalCodeInput(event: Event) {
               <span
                 class="text-[10px] text-stone-400 block mt-0.5 truncate"
               >
-                هنگام تحویل پیک
+                {{ checkoutCopy.codPaymentSub }}
               </span>
             </div>
           </div>
@@ -317,12 +323,12 @@ function handlePostalCodeInput(event: Event) {
             <CreditCard class="w-4 h-4 text-gold-500 shrink-0" />
             <div>
               <span class="text-xs font-bold text-stone-200 block truncate">
-                پرداخت آنلاین
+                {{ checkoutCopy.onlinePaymentTitle }}
               </span>
               <span
                 class="text-[10px] text-stone-400 block mt-0.5 truncate"
               >
-                کارت‌های شتاب
+                {{ checkoutCopy.onlinePaymentSub }}
               </span>
             </div>
           </div>
@@ -447,7 +453,7 @@ function handlePostalCodeInput(event: Event) {
             v-if="isFreeShippingByWeight || currentShippingFee === 0"
             class="font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md text-[11px]"
           >
-            رایگان (سفارش حجمی) 🎉
+            {{ checkoutCopy.freeShippingValue }}
           </span>
           <span v-else class="font-sans font-bold text-stone-200">
             {{ formatPersianNumber(currentShippingFee) }} تومان
