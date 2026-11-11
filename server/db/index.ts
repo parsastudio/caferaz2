@@ -12,6 +12,16 @@ function getConnectionString(): string {
   if (!databaseUrl) {
     throw new Error('متغیر محیطی DATABASE_URL در فایل .env تعریف نشده است!');
   }
+
+  if (
+    databaseUrl.includes('sslmode=') &&
+    !databaseUrl.includes('uselibpqcompat=') &&
+    !databaseUrl.includes('sslmode=verify-full')
+  ) {
+    const separator = databaseUrl.includes('?') ? '&' : '?';
+    return `${databaseUrl}${separator}uselibpqcompat=true`;
+  }
+
   return databaseUrl;
 }
 
@@ -21,7 +31,8 @@ const pool =
     connectionString: getConnectionString(),
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 30000,
+    keepAlive: true,
   });
 
 if (process.env.NODE_ENV !== 'production') {
