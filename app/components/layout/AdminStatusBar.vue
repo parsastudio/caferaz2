@@ -28,7 +28,7 @@ const emit = defineEmits<{
     dir="rtl"
   >
     <div
-      class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 font-sans text-xs"
+      class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 font-sans text-xs"
     >
       <div class="flex items-center justify-between md:justify-start gap-4 w-full md:w-auto">
         <NuxtLink

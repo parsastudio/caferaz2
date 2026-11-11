@@ -219,7 +219,7 @@ useHead({
     <!-- ۴. حالت موفق با ErrorBoundary اختصاصی برای هر بخش اصلی -->
     <template v-else>
       <div
-        class="w-full max-w-7xl mx-auto px-4 py-8 sm:py-12 relative"
+        class="w-full max-w-6xl mx-auto px-4 py-8 sm:py-12 relative"
         dir="rtl"
       >
         <div
@@ -342,7 +342,7 @@ useHead({
         <CheckoutModal />
       </div>
 
-      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-6">
+      <SectionErrorBoundary wrapper-class="max-w-6xl mx-auto px-4 my-6">
         <WhyCafeRaz :content="siteContent.whyUs" />
       </SectionErrorBoundary>
 
