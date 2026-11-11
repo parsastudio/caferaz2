@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  NormalizedStringSchema,
+  NormalizedMultilineStringSchema,
+  OptionalIranianPhoneSchema,
+} from './shared.schema';
 
 export const CommentStatusSchema = z.enum(['pending', 'approved', 'rejected', 'spam']);
 

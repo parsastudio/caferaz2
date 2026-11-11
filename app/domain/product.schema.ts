@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseJalaliString } from '../core/jalali';
 
 export const DEFAULT_PRODUCT_PRICING = {
   pricePerKgArabica: 2200000,

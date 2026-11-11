@@ -1,3 +1,5 @@
+import type { CommentDto, RawCommentRecord } from '../domain/comment.schema';
+
 export function buildCommentTree(comments: RawCommentRecord[]): CommentDto[] {
   const commentMap = new Map<string, CommentDto>();
 

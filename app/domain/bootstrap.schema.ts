@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { ProductDtoSchema } from './product.schema';
+import { CommentDtoSchema } from './comment.schema';
+import { PublicCouponDtoSchema } from './coupon.schema';
+import { SiteContentSchema } from './content.schema';
+import { FaqItemSchema } from './faq.schema';
+import { GlobalStatusBarDataSchema } from './auth.schema';
 
 export const BootstrapPayloadSchema = z.object({
   product: ProductDtoSchema,
