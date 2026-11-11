@@ -29,7 +29,7 @@ function resolveIcon(name: string): Component {
 
 <template>
   <section
-    class="w-full max-w-6xl mx-auto px-4 py-10 sm:py-16 text-right"
+    class="w-full max-w-7xl mx-auto px-4 py-10 sm:py-16 text-right"
     dir="rtl"
   >
     <div class="text-center md:text-right max-w-2xl mb-8 sm:mb-12">

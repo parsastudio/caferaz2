@@ -7,7 +7,9 @@ export const DEFAULT_PRODUCT_PRICING = {
 } as const;
 
 export const DEFAULT_STOCK_GRAMS = 150000;
-export const DEFAULT_TEHRAN_DELIVERY_FEE = 70000;
+export const DEFAULT_TEHRAN_DELIVERY_FEE = 100000;
+export const DEFAULT_OTHER_CITIES_DELIVERY_FEE = 200000;
+export const DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS: number | null = 3000;
 
 export const ProductPricingSchema = z.object({
   pricePerKgArabica: z.number().int().min(1),
@@ -21,6 +23,18 @@ export const ProductDtoSchema = z.object({
   stockGrams: z.number().int().min(0),
   pricing: ProductPricingSchema.nullable(),
   tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
+  otherCitiesDeliveryFee: z
+    .number()
+    .int()
+    .min(0)
+    .default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
+  freeShippingMinWeightGrams: z
+    .number()
+    .int()
+    .min(500)
+    .nullable()
+    .optional()
+    .default(DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS),
   lastRoastDate: z.string().nullable().optional(),
 });
 
@@ -44,7 +58,22 @@ export const UpdateProductDetailsInputSchema = z.object({
   pricePerKgArabica: z.number().int().min(1, 'قیمت هر کیلوگرم عربیکا باید بزرگتر از صفر باشد.'),
   pricePerKgRobusta: z.number().int().min(1, 'قیمت هر کیلوگرم روبوستا باید بزرگتر از صفر باشد.'),
   stockGrams: z.number().int().min(0, 'موجودی فیزیکی کل نمی‌تواند منفی باشد.'),
-  tehranDeliveryFee: z.number().int().min(0, 'کرایه پیک نمی‌تواند منفی باشد.').optional(),
+  tehranDeliveryFee: z
+    .number()
+    .int()
+    .min(0, 'کرایه ارسال تهران نمی‌تواند منفی باشد.')
+    .optional(),
+  otherCitiesDeliveryFee: z
+    .number()
+    .int()
+    .min(0, 'کرایه ارسال شهرستان نمی‌تواند منفی باشد.')
+    .optional(),
+  freeShippingMinWeightGrams: z
+    .number()
+    .int()
+    .min(500, 'حداقل وزن ارسال رایگان باید حداقل ۵۰۰ گرم باشد.')
+    .nullable()
+    .optional(),
   lastRoastDate: z
     .string()
     .nullable()

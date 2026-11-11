@@ -35,6 +35,22 @@ export default defineEventHandler(async (event) => {
       await setOption('tehran_delivery_fee', input.tehranDeliveryFee, tx);
     }
 
+    if (input.otherCitiesDeliveryFee !== undefined) {
+      await setOption(
+        'other_cities_delivery_fee',
+        input.otherCitiesDeliveryFee,
+        tx,
+      );
+    }
+
+    if (input.freeShippingMinWeightGrams !== undefined) {
+      await setOption(
+        'free_shipping_min_weight_grams',
+        input.freeShippingMinWeightGrams,
+        tx,
+      );
+    }
+
     if (input.lastRoastDate !== undefined) {
       await setOption('last_roast_date', input.lastRoastDate?.trim() || null, tx);
     }

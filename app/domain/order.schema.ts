@@ -15,14 +15,33 @@ export const OrderStatusSchema = z.enum([
 ]);
 
 export const DeliveryDestinationSchema = z.enum(['tehran', 'other']);
-export const TehranZoneSchema = z.enum(['piroozi', 'hakimieh', 'other_tehran']);
 export const PaymentMethodSchema = z.enum(['cod', 'online']);
 export const CheckoutStepSchema = z.enum(['user_info', 'shipping', 'otp', 'success']);
 export const OtpPurposeSchema = z.enum(['login', 'checkout']);
 
+export const OrderPackageItemInputSchema = z.object({
+  weightGrams: z
+    .number()
+    .int()
+    .min(500, 'حداقل وزن هر بسته قهوه نیم کیلوگرم (۵۰۰ گرم) است.')
+    .max(50000),
+  quantity: z.number().int().min(1, 'تعداد بسته باید حداقل ۱ عدد باشد.').max(500),
+  blend: NormalizedStringSchema.pipe(
+    z.string().min(1, 'انتخاب ترکیب دانه‌ها الزامی است.'),
+  ),
+  grind: NormalizedStringSchema.pipe(
+    z.string().min(1, 'انتخاب نوع آسیاب الزامی است.'),
+  ),
+});
+
+export const CustomizerDraftPackSchema = OrderPackageItemInputSchema.extend({
+  id: z.string(),
+});
+
 export const CheckoutSessionDataSchema = z.object({
   productId: z.string(),
-  selectedWeight: z.number().int().min(250),
+  items: z.array(OrderPackageItemInputSchema).min(1),
+  selectedWeight: z.number().int().min(500),
   selectedBlend: z.string(),
   selectedGrind: z.string(),
   quantity: z.number().int().min(1),
@@ -30,7 +49,9 @@ export const CheckoutSessionDataSchema = z.object({
   basePrice: z.number().int().min(0),
   directDiscountAmount: z.number().int().min(0),
   conditionalDiscountAmount: z.number().int().min(0),
-  tehranDeliveryFee: z.number().int().min(0).default(70000),
+  tehranDeliveryFee: z.number().int().min(0).default(100000),
+  otherCitiesDeliveryFee: z.number().int().min(0).default(200000),
+  freeShippingMinWeightGrams: z.number().int().min(500).nullable().optional(),
   roastInfo: RoastInfoSchema.nullable().optional(),
 });
 
@@ -49,7 +70,6 @@ export const CheckoutFormValuesSchema = z.object({
   ),
   phone: IranianPhoneSchema,
   destination: DeliveryDestinationSchema.default('tehran'),
-  tehranZone: TehranZoneSchema.default('piroozi'),
   postalCode: NormalizedStringSchema.optional(),
   paymentMethod: PaymentMethodSchema.default('cod'),
   shippingAddress: NormalizedMultilineStringSchema.pipe(
@@ -68,7 +88,12 @@ export const CheckoutFormValuesSchema = z.object({
 
 export const CreateOrderPayloadSchema = z.object({
   productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
-  weightGrams: z.number().int().min(250, 'حداقل وزن سفارش ۲۵۰ گرم است.').max(50000),
+  items: z.array(OrderPackageItemInputSchema).min(1).optional(),
+  weightGrams: z
+    .number()
+    .int()
+    .min(500, 'حداقل وزن سفارش نیم کیلوگرم (۵۰۰ گرم) است.')
+    .max(50000),
   quantity: z.number().int().min(1, 'تعداد بسته‌ها باید حداقل ۱ عدد باشد.').max(500),
   blend: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب ترکیب دانه‌ها الزامی است.')),
   grind: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب نوع آسیاب الزامی است.')),
@@ -86,7 +111,6 @@ export const CreateOrderPayloadSchema = z.object({
       .max(500, 'آدرس وارد شده بیش از حد طولانی است.'),
   ),
   destination: DeliveryDestinationSchema.default('tehran'),
-  tehranZone: TehranZoneSchema.default('piroozi'),
   postalCode: NormalizedStringSchema.optional(),
   paymentMethod: PaymentMethodSchema.default('cod'),
   otp: z.preprocess(
@@ -99,6 +123,7 @@ export const CreateOrderPayloadSchema = z.object({
 export const OrderDtoSchema = z.object({
   id: z.string(),
   productId: z.string(),
+  items: z.array(OrderPackageItemInputSchema).default([]),
   weightGrams: z.number().int(),
   quantity: z.number().int(),
   blend: z.string().optional(),
@@ -107,7 +132,6 @@ export const OrderDtoSchema = z.object({
   finalPrice: z.number().int(),
   shippingFee: z.number().int().default(0),
   destination: DeliveryDestinationSchema.default('tehran'),
-  tehranZone: TehranZoneSchema.nullable().optional(),
   paymentMethod: PaymentMethodSchema.default('cod'),
   postalCode: z.string().nullable().optional(),
   customerName: z.string(),
@@ -119,7 +143,8 @@ export const OrderDtoSchema = z.object({
 
 export type OrderStatus = z.infer<typeof OrderStatusSchema>;
 export type DeliveryDestination = z.infer<typeof DeliveryDestinationSchema>;
-export type TehranZone = z.infer<typeof TehranZoneSchema>;
+export type OrderPackageItemInput = z.infer<typeof OrderPackageItemInputSchema>;
+export type CustomizerDraftPack = z.infer<typeof CustomizerDraftPackSchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 export type CheckoutStep = z.infer<typeof CheckoutStepSchema>;
 export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;

@@ -7,15 +7,34 @@ interface Props {
   isOutOfStock: boolean;
   productCopy: SiteProductContent;
   roastInfo?: RoastInfo | null;
+  totalWeightGrams?: number;
+  freeShippingMinWeightGrams?: number | null;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  totalWeightGrams: 500,
+  freeShippingMinWeightGrams: null,
+});
 
 const emit = defineEmits<{
   (e: 'checkout'): void;
 }>();
 
 const hasDiscount = computed(() => props.finalPrice < props.basePrice);
+
+const shippingHintText = computed(() => {
+  if (
+    props.freeShippingMinWeightGrams &&
+    props.freeShippingMinWeightGrams > 0
+  ) {
+    if (props.totalWeightGrams >= props.freeShippingMinWeightGrams) {
+      return '🎉 سفارش شما شامل ارسال کاملاً رایگان است!';
+    }
+    const minKg = (props.freeShippingMinWeightGrams / 1000).toFixed(1).replace(/\.0$/, '');
+    return `ارسال رایگان برای سفارش‌های بالای ${toPersianDigits(minKg)} کیلوگرم`;
+  }
+  return props.productCopy.freeShippingSubLabel;
+});
 const discountPercent = computed(() =>
   hasDiscount.value && props.basePrice > 0
     ? Math.round(((props.basePrice - props.finalPrice) / props.basePrice) * 100)
@@ -39,8 +58,16 @@ const discountPercent = computed(() =>
           <Sparkles class="w-3.5 h-3.5 text-gold-500 shrink-0" />
           {{ productCopy.pricePayableLabel }}
         </span>
-        <span class="text-[10px] text-stone-500 font-medium block">
-          {{ productCopy.freeShippingSubLabel }}
+        <span
+          :class="[
+            'text-[10px] font-bold block',
+            freeShippingMinWeightGrams &&
+            totalWeightGrams >= freeShippingMinWeightGrams
+              ? 'text-emerald-400'
+              : 'text-stone-400',
+          ]"
+        >
+          {{ shippingHintText }}
         </span>
       </div>
 

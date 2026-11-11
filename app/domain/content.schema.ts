@@ -71,7 +71,7 @@ const DEFAULT_HERO_STRINGS = {
 const DEFAULT_PRODUCT_STRINGS = {
   weightStepTitle: 'انتخاب وزن بسته‌بندی:',
   customWeightLabel: 'اندازه دلخواه',
-  customWeightInputLabel: 'وزن مورد نظر خود را به گرم (حداقل ۲۵۰ گرم) وارد کنید:',
+  customWeightInputLabel: 'وزن مورد نظر خود را به گرم (حداقل ۵۰۰ گرم) وارد کنید:',
   customWeightUnit: 'گرم',
   customWeightEquiv: 'معادل',
   blendStepTitle: 'درصد ترکیب دانه‌ها (بلند):',
@@ -85,7 +85,7 @@ const DEFAULT_PRODUCT_STRINGS = {
   quantityStepTitle: 'تعداد بسته‌های مورد نیاز:',
   stockWarningText: 'تنها چند بسته دیگر در انبار باقی مانده است!',
   pricePayableLabel: 'مبلغ قابل پرداخت نهایی:',
-  freeShippingSubLabel: 'همراه با ارسال رایگان و پرداخت در محل',
+  freeShippingSubLabel: 'امکان ارسال رایگان در خریدهای حجمی و پرداخت در محل (تهران)',
   discountBadge: 'تخفیف',
   currency: 'تومان',
   orderCheckoutButton: 'ثبت سفارش و تسویه حساب',
@@ -455,9 +455,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       {
         id: 'usp_2',
         icon: 'MapPin',
-        title: 'ارسال رایگان در پیروزی و حکیمیه',
+        title: 'ارسال رایگان برای سفارش‌های حجمی',
         description:
-          'تحویل سریع و کاملاً رایگان سفارشات قهوه بدون محدودیت در وزن و تعداد در محدوده محله‌های پیروزی و حکیمیه تهران.',
+          'با ثبت سفارش به میزان حداقل وزن تعیین‌شده، هزینه ارسال شما در سراسر تهران و شهرستان‌ها کاملاً رایگان خواهد بود.',
       },
       {
         id: 'usp_3',

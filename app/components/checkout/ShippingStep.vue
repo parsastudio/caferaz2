@@ -18,6 +18,10 @@ interface Props {
   conditionalDiscountAmount: number;
   payableFinalPrice: number;
   tehranDeliveryFee: number;
+  otherCitiesDeliveryFee: number;
+  currentShippingFee: number;
+  isFreeShippingByWeight: boolean;
+  freeShippingMinWeightGrams?: number | null;
   isLoggedIn: boolean;
   isSubmitting: boolean;
   appliedCoupon: { code: string; discountAmount: number } | null;
@@ -29,7 +33,6 @@ interface Props {
 
 defineProps<Props>();
 
-const tehranZone = defineModel<TehranZone>('tehranZone', { required: true });
 const postalCode = defineModel<string>('postalCode', { required: true });
 const paymentMethod = defineModel<PaymentMethod>('paymentMethod', { required: true });
 const shippingAddress = defineModel<string>('shippingAddress', { required: true });
@@ -83,8 +86,17 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-black text-stone-100 block">
                 داخل تهران
               </span>
-              <span class="text-[10px] text-stone-400 block mt-0.5">
-                تحویل سریع پیک
+              <span
+                v-if="isFreeShippingByWeight"
+                class="text-[10px] text-emerald-400 font-bold block mt-0.5"
+              >
+                ارسال رایگان حجمی 🎉
+              </span>
+              <span
+                v-else
+                class="text-[10px] text-stone-400 block mt-0.5 font-sans"
+              >
+                پیک تهران ({{ formatPersianNumber(tehranDeliveryFee) }} ت)
               </span>
             </div>
           </div>
@@ -128,8 +140,17 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-black text-stone-100 block">
                 سایر شهرها
               </span>
-              <span class="text-[10px] text-stone-400 block mt-0.5">
-                ارسال اداره پست
+              <span
+                v-if="isFreeShippingByWeight"
+                class="text-[10px] text-emerald-400 font-bold block mt-0.5"
+              >
+                ارسال رایگان حجمی 🎉
+              </span>
+              <span
+                v-else
+                class="text-[10px] text-stone-400 block mt-0.5 font-sans"
+              >
+                پست پیشتاز ({{ formatPersianNumber(otherCitiesDeliveryFee) }} ت)
               </span>
             </div>
           </div>
@@ -146,65 +167,6 @@ function handlePostalCodeInput(event: Event) {
               class="w-1.5 h-1.5 rounded-full bg-stone-950"
             />
           </div>
-        </button>
-      </div>
-    </div>
-
-    <!-- ۲. انتخاب منطقه در تهران -->
-    <div v-if="destination === 'tehran'" class="space-y-1.5">
-      <label class="text-xs font-bold text-stone-300 flex items-center gap-1.5">
-        <MapPin class="w-3.5 h-3.5 text-gold-500" />
-        منطقه تحویل در تهران: <span class="text-red-500">*</span>
-      </label>
-      <div class="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          :class="[
-            'p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 select-none',
-            tehranZone === 'piroozi'
-              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-md ring-1 ring-emerald-500/30'
-              : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
-          ]"
-          @click="tehranZone = 'piroozi'"
-        >
-          <span class="text-xs font-black text-stone-100 block">پیروزی</span>
-          <span class="text-[10px] text-emerald-400 font-bold block">
-            ارسال رایگان 🎉
-          </span>
-        </button>
-
-        <button
-          type="button"
-          :class="[
-            'p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 select-none',
-            tehranZone === 'hakimieh'
-              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-md ring-1 ring-emerald-500/30'
-              : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
-          ]"
-          @click="tehranZone = 'hakimieh'"
-        >
-          <span class="text-xs font-black text-stone-100 block">حکیمیه</span>
-          <span class="text-[10px] text-emerald-400 font-bold block">
-            ارسال رایگان 🎉
-          </span>
-        </button>
-
-        <button
-          type="button"
-          :class="[
-            'p-2 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 select-none',
-            tehranZone === 'other_tehran'
-              ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-md ring-1 ring-gold-500/30'
-              : 'border-stone-800 bg-stone-950/60 hover:border-stone-700 text-stone-400 hover:text-stone-200',
-          ]"
-          @click="tehranZone = 'other_tehran'"
-        >
-          <span class="text-xs font-black text-stone-100 block">
-            سایر مناطق
-          </span>
-          <span class="text-[10px] text-stone-300 font-sans block font-bold">
-            {{ formatPersianNumber(tehranDeliveryFee) }} ت
-          </span>
         </button>
       </div>
     </div>
@@ -482,22 +444,13 @@ function handlePostalCodeInput(event: Event) {
             {{ checkoutCopy.shippingCostLabel }}
           </span>
           <span
-            v-if="destination === 'other'"
-            class="text-amber-400 font-bold text-[10px] sm:text-[11px] bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md"
+            v-if="isFreeShippingByWeight || currentShippingFee === 0"
+            class="font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md text-[11px]"
           >
-            پس‌پرداخت (بر اساس نرخ شرکت پست)
+            رایگان (سفارش حجمی) 🎉
           </span>
-          <span
-            v-else-if="tehranZone === 'other_tehran'"
-            class="font-sans font-bold text-stone-200"
-          >
-            {{ formatPersianNumber(tehranDeliveryFee) }} تومان
-          </span>
-          <span
-            v-else
-            class="font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md"
-          >
-            رایگان
+          <span v-else class="font-sans font-bold text-stone-200">
+            {{ formatPersianNumber(currentShippingFee) }} تومان
           </span>
         </div>
         <div

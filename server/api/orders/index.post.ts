@@ -32,7 +32,22 @@ export default defineEventHandler(async (event) => {
   }
 
   const siteContent = await getSiteContentFromDb();
-  const totalWeightNeeded = payload.weightGrams * payload.quantity;
+  const normalizedItems =
+    payload.items && payload.items.length > 0
+      ? payload.items
+      : [
+          {
+            weightGrams: payload.weightGrams,
+            quantity: payload.quantity,
+            blend: payload.blend,
+            grind: payload.grind,
+          },
+        ];
+
+  const totalWeightNeeded = normalizedItems.reduce(
+    (sum, item) => sum + item.weightGrams * item.quantity,
+    0,
+  );
 
   // اجرای کل فرآیند کسر موجودی، بررسی کوپن و ثبت سفارش در یک تراکنش اتمیک (اصول قرمز ۳ و ۴)
   const createdOrderDto = await db.transaction(async (tx) => {
@@ -122,23 +137,20 @@ export default defineEventHandler(async (event) => {
       .from(coupons)
       .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true)));
 
-    const blendProfile = getBlendProfile(
-      payload.blend,
-      siteContent.product.blends,
-    );
+    const activeAdminCoupons = activeCouponsRows.map(toAdminCouponDto);
+    const pricingObj = pricingRow
+      ? {
+          pricePerKgArabica: pricingRow.pricePerKgArabica,
+          pricePerKgRobusta: pricingRow.pricePerKgRobusta,
+        }
+      : null;
 
-    const pricingBreakdown = calculateAdvancedPriceMetrics({
+    const pricingBreakdown = calculateMultiItemPriceMetrics({
       productId: payload.productId,
-      pricing: pricingRow
-        ? {
-            pricePerKgArabica: pricingRow.pricePerKgArabica,
-            pricePerKgRobusta: pricingRow.pricePerKgRobusta,
-          }
-        : null,
-      blendProfile,
-      weightGrams: payload.weightGrams,
-      quantity: payload.quantity,
-      activeCoupons: activeCouponsRows.map(toAdminCouponDto),
+      pricing: pricingObj,
+      items: normalizedItems,
+      blendsList: siteContent.product.blends,
+      activeCoupons: activeAdminCoupons,
       appliedUserCouponCode: payload.appliedCouponCode,
       userPhone: cleanPhone,
     });
@@ -171,16 +183,31 @@ export default defineEventHandler(async (event) => {
       })
       .returning();
 
-    // ۶. محاسبه کرایه ارسال تهران از دیتابیس
-    const shippingFee =
-      payload.destination === 'tehran' && payload.tehranZone === 'other_tehran'
-        ? await getTehranDeliveryFeeFromDb(tx)
-        : 0;
+    // ۶. محاسبه کرایه ارسال و بررسی ارسال رایگان حجمی از دیتابیس
+    const [
+      tehranDeliveryFee,
+      otherCitiesDeliveryFee,
+      freeShippingMinWeightGrams,
+    ] = await Promise.all([
+      getTehranDeliveryFeeFromDb(tx),
+      getOtherCitiesDeliveryFeeFromDb(tx),
+      getFreeShippingMinWeightGramsFromDb(tx),
+    ]);
+
+    const { shippingFee } = calculateOrderShippingFee({
+      destination: payload.destination,
+      totalWeightGrams: totalWeightNeeded,
+      tehranDeliveryFee,
+      otherCitiesDeliveryFee,
+      freeShippingMinWeightGrams,
+    });
 
     const totalOrderFinalPrice = pricingBreakdown.finalPrice + shippingFee;
-    const unitPrice = Math.round(
-      pricingBreakdown.finalPrice / Math.max(1, payload.quantity),
-    );
+    const discountRatio =
+      pricingBreakdown.basePrice > 0
+        ? pricingBreakdown.finalPrice / pricingBreakdown.basePrice
+        : 1;
+
     const secureOrderId = `ORD-${crypto.randomInt(100000000000, 1000000000000)}`;
 
     const effectivePaymentMethod =
@@ -198,8 +225,7 @@ export default defineEventHandler(async (event) => {
         finalPrice: totalOrderFinalPrice,
         shippingFee,
         destination: payload.destination,
-        tehranZone:
-          payload.destination === 'tehran' ? payload.tehranZone : null,
+        tehranZone: null,
         paymentMethod: effectivePaymentMethod,
         postalCode: payload.postalCode?.trim() || null,
         customerName: payload.customerName,
@@ -209,21 +235,41 @@ export default defineEventHandler(async (event) => {
       })
       .returning();
 
-    const [insertedItem] = await tx
-      .insert(orderItems)
-      .values({
+    const itemValues = normalizedItems.map((item) => {
+      const itemProfile = getBlendProfile(
+        item.blend,
+        siteContent.product.blends,
+      );
+      const itemPricePerKg =
+        (pricingObj?.pricePerKgArabica ??
+          DEFAULT_PRODUCT_PRICING.pricePerKgArabica) *
+          (itemProfile.arabica / 100) +
+        (pricingObj?.pricePerKgRobusta ??
+          DEFAULT_PRODUCT_PRICING.pricePerKgRobusta) *
+          (itemProfile.robusta / 100);
+      const singlePackBase = Math.round(
+        (itemPricePerKg * item.weightGrams) / 1000,
+      );
+      const unitPrice = Math.round(singlePackBase * discountRatio);
+
+      return {
         id: generateId('item'),
         orderId: secureOrderId,
         productId: payload.productId,
-        weightGrams: payload.weightGrams,
-        quantity: payload.quantity,
-        blend: payload.blend,
-        grind: payload.grind,
+        weightGrams: item.weightGrams,
+        quantity: item.quantity,
+        blend: item.blend,
+        grind: item.grind,
         price: unitPrice,
-      })
+      };
+    });
+
+    const insertedItems = await tx
+      .insert(orderItems)
+      .values(itemValues)
       .returning();
 
-    return toOrderDto(insertedOrder!, insertedItem ? [insertedItem] : []);
+    return toOrderDto(insertedOrder!, insertedItems);
   });
 
   setUserSessionCookie(event, cleanPhone);

@@ -40,6 +40,8 @@ const {
   selectedBlend,
   selectedGrind,
   quantity,
+  draftPacks,
+  totalCombinedWeightGrams,
   blendProfile,
   priceMetrics,
   remainingStockCount,
@@ -49,6 +51,8 @@ const {
   enableCustomWeight,
   updateCustomWeight,
   normalizeCustomWeightOnBlur,
+  addCurrentAsDraftPack,
+  removeDraftPack,
   openCheckoutModal,
 } = useCoffeeCustomizer(mainProduct, activeCoupons, serverTodayStr);
 
@@ -219,7 +223,7 @@ useHead({
     <!-- ۴. حالت موفق با ErrorBoundary اختصاصی برای هر بخش اصلی -->
     <template v-else>
       <div
-        class="w-full max-w-6xl mx-auto px-4 py-8 sm:py-12 relative"
+        class="w-full max-w-7xl mx-auto px-4 py-8 sm:py-12 relative"
         dir="rtl"
       >
         <div
@@ -294,6 +298,9 @@ useHead({
                 v-model:quantity="quantity"
                 :remaining-stock-count="remainingStockCount"
                 :product-copy="siteContent.product"
+                :draft-packs="draftPacks"
+                @add-different-pack="addCurrentAsDraftPack"
+                @remove-draft-pack="removeDraftPack"
               />
 
               <PriceSummary
@@ -302,6 +309,10 @@ useHead({
                 :is-out-of-stock="isOutOfStock"
                 :product-copy="siteContent.product"
                 :roast-info="roastInfo"
+                :total-weight-grams="totalCombinedWeightGrams"
+                :free-shipping-min-weight-grams="
+                  mainProduct.freeShippingMinWeightGrams
+                "
                 @checkout="openCheckoutModal"
               />
             </div>
@@ -342,7 +353,7 @@ useHead({
         <CheckoutModal />
       </div>
 
-      <SectionErrorBoundary wrapper-class="max-w-6xl mx-auto px-4 my-6">
+      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-6">
         <WhyCafeRaz :content="siteContent.whyUs" />
       </SectionErrorBoundary>
 

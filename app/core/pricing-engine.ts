@@ -14,6 +14,7 @@ import type {
   EvaluableCoupon,
   PublicCouponDto,
 } from '../domain/coupon.schema';
+import type { DeliveryDestination } from '../domain/order.schema';
 import { getTehranTodayString } from './jalali';
 
 export function getBlendProfile(
@@ -244,5 +245,164 @@ export function calculateAdvancedPriceMetrics(params: {
     conditionalDiscountAmount: finalConditional,
     userCouponDiscountAmount: finalUser,
     finalPrice,
+  };
+}
+
+export function calculateMultiItemPriceMetrics(params: {
+  productId: string;
+  pricing: ProductPricing | null;
+  items: ReadonlyArray<{
+    weightGrams: number;
+    quantity: number;
+    blend: string;
+  }>;
+  blendsList?: SiteBlendItem[];
+  activeCoupons: EvaluableCoupon[];
+  appliedUserCouponCode?: string | null;
+  userPhone?: string | null;
+  serverTodayStr?: string;
+}): AdvancedPriceMetrics {
+  const pricing = params.pricing ?? DEFAULT_PRODUCT_PRICING;
+
+  let totalWeightGrams = 0;
+  let basePrice = 0;
+
+  for (const item of params.items) {
+    const profile = getBlendProfile(item.blend, params.blendsList);
+    const arabicaRatio = profile.arabica / 100;
+    const robustaRatio = profile.robusta / 100;
+    const pricePerKg =
+      pricing.pricePerKgArabica * arabicaRatio +
+      pricing.pricePerKgRobusta * robustaRatio;
+
+    const itemWeight = item.weightGrams * item.quantity;
+    totalWeightGrams += itemWeight;
+    basePrice += Math.round((pricePerKg * itemWeight) / 1000);
+  }
+
+  const targetDateStr = params.serverTodayStr ?? getTehranTodayString();
+
+  const directDiscount = params.activeCoupons
+    .filter(
+      (c) =>
+        c.isActive &&
+        !isCouponDeleted(c) &&
+        c.type === 'product_direct' &&
+        (!c.productId || c.productId === params.productId) &&
+        isCouponDateWithinRange(c, targetDateStr),
+    )
+    .reduce(
+      (max, c) => Math.max(max, calculateCouponDiscountValue(c, basePrice)),
+      0,
+    );
+
+  const conditionalDiscount = params.activeCoupons
+    .filter(
+      (c) =>
+        c.isActive &&
+        !isCouponDeleted(c) &&
+        c.type === 'conditional' &&
+        (!c.productId || c.productId === params.productId) &&
+        (!c.minWeightGrams || totalWeightGrams >= c.minWeightGrams) &&
+        isCouponDateWithinRange(c, targetDateStr),
+    )
+    .reduce(
+      (max, c) => Math.max(max, calculateCouponDiscountValue(c, basePrice)),
+      0,
+    );
+
+  let userCouponDiscount = 0;
+  let allowsStacking = false;
+
+  if (params.appliedUserCouponCode) {
+    const searchCode = params.appliedUserCouponCode.trim().toUpperCase();
+    const matchedCoupon = params.activeCoupons.find(
+      (c): c is AdminCouponDto =>
+        c.isActive &&
+        !isCouponDeleted(c) &&
+        c.type === 'user_code' &&
+        'code' in c &&
+        c.code.toUpperCase() === searchCode &&
+        (!c.productId || c.productId === params.productId) &&
+        isCouponDateWithinRange(c, targetDateStr),
+    );
+
+    if (matchedCoupon) {
+      userCouponDiscount = calculateCouponDiscountValue(
+        matchedCoupon,
+        basePrice,
+      );
+      allowsStacking = Boolean(matchedCoupon.allowStacking);
+    }
+  }
+
+  let finalDirect = 0;
+  let finalConditional = 0;
+  let finalUser = 0;
+
+  if (allowsStacking) {
+    finalUser = userCouponDiscount;
+    if (directDiscount >= conditionalDiscount) {
+      finalDirect = directDiscount;
+    } else {
+      finalConditional = conditionalDiscount;
+    }
+  } else {
+    const highestDiscount = Math.max(
+      directDiscount,
+      conditionalDiscount,
+      userCouponDiscount,
+    );
+
+    if (highestDiscount === userCouponDiscount && userCouponDiscount > 0) {
+      finalUser = userCouponDiscount;
+    } else if (highestDiscount === directDiscount && directDiscount > 0) {
+      finalDirect = directDiscount;
+    } else if (
+      highestDiscount === conditionalDiscount &&
+      conditionalDiscount > 0
+    ) {
+      finalConditional = conditionalDiscount;
+    }
+  }
+
+  const totalDiscount = Math.min(
+    finalDirect + finalConditional + finalUser,
+    basePrice,
+  );
+  const finalPrice = Math.max(0, basePrice - totalDiscount);
+
+  return {
+    basePrice,
+    directDiscountAmount: finalDirect,
+    conditionalDiscountAmount: finalConditional,
+    userCouponDiscountAmount: finalUser,
+    finalPrice,
+  };
+}
+
+export function calculateOrderShippingFee(params: {
+  destination: DeliveryDestination;
+  totalWeightGrams: number;
+  tehranDeliveryFee: number;
+  otherCitiesDeliveryFee: number;
+  freeShippingMinWeightGrams?: number | null;
+}): { shippingFee: number; isFreeByWeight: boolean } {
+  if (
+    params.freeShippingMinWeightGrams &&
+    params.freeShippingMinWeightGrams > 0 &&
+    params.totalWeightGrams >= params.freeShippingMinWeightGrams
+  ) {
+    return { shippingFee: 0, isFreeByWeight: true };
+  }
+
+  const fee =
+    params.destination === 'other'
+      ? params.otherCitiesDeliveryFee
+      : params.tehranDeliveryFee;
+
+  return {
+    shippingFee: Math.max(0, fee),
+    isFreeByWeight: false,
   };
 }

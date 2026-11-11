@@ -18,8 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const presetWeights = [
-  { value: 250, label: '۲۵۰ گرم' },
-  { value: 500, label: '۵۰۰ گرم' },
+  { value: 500, label: 'نیم کیلو (۵۰۰ گرم)' },
   { value: 1000, label: '۱ کیلوگرم' },
   { value: 2000, label: '۲ کیلوگرم' },
   { value: 5000, label: '۵ کیلوگرم' },

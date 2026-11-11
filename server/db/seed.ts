@@ -18,6 +18,8 @@ import {
   DEFAULT_PRODUCT_PRICING,
   DEFAULT_STOCK_GRAMS,
   DEFAULT_TEHRAN_DELIVERY_FEE,
+  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+  DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
 } from '../../app/domain/product.schema';
 import { DEFAULT_FAQS } from '../../app/domain/faq.schema';
 
@@ -118,11 +120,11 @@ async function main() {
       id: 'item_7612_1',
       orderId: 'ORD-7612',
       productId: mainProductId,
-      weightGrams: 250,
-      quantity: 4,
+      weightGrams: 500,
+      quantity: 2,
       blend: '۱۰۰٪ عربیکا',
       grind: 'دانه کامل (آسیاب نشده)',
-      price: 550000,
+      price: 1100000,
     },
   ]);
 
@@ -220,6 +222,14 @@ async function main() {
     {
       key: 'tehran_delivery_fee',
       value: DEFAULT_TEHRAN_DELIVERY_FEE,
+    },
+    {
+      key: 'other_cities_delivery_fee',
+      value: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+    },
+    {
+      key: 'free_shipping_min_weight_grams',
+      value: DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
     },
   ]);
 

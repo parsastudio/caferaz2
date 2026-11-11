@@ -27,7 +27,7 @@ const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
     dir="rtl"
   >
     <div
-      class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start"
+      class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start"
     >
       <div class="md:col-span-6 space-y-4">
         <div class="flex items-center gap-3">
@@ -183,7 +183,7 @@ const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
     </div>
 
     <div
-      class="max-w-6xl mx-auto border-t border-stone-900/80 mt-10 pt-6 text-center"
+      class="max-w-7xl mx-auto border-t border-stone-900/80 mt-10 pt-6 text-center"
     >
       <p class="text-[10px] text-stone-600 leading-normal font-sans">
         {{ content.copyrightText }} {{ currentYear }}

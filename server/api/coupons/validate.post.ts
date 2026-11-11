@@ -100,12 +100,18 @@ export default defineEventHandler(
         .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true))),
     ]);
 
-    const blendProfile = getBlendProfile(
-      input.blend,
-      siteContent.product.blends,
-    );
+    const normalizedItems =
+      input.items && input.items.length > 0
+        ? input.items
+        : [
+            {
+              weightGrams: input.weightGrams,
+              quantity: input.quantity,
+              blend: input.blend,
+            },
+          ];
 
-    const pricingBreakdown = calculateAdvancedPriceMetrics({
+    const pricingBreakdown = calculateMultiItemPriceMetrics({
       productId: input.productId,
       pricing: pricingRows[0]
         ? {
@@ -113,9 +119,8 @@ export default defineEventHandler(
             pricePerKgRobusta: pricingRows[0].pricePerKgRobusta,
           }
         : null,
-      blendProfile,
-      weightGrams: input.weightGrams,
-      quantity: input.quantity,
+      items: normalizedItems,
+      blendsList: siteContent.product.blends,
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
       userPhone: cleanPhone,

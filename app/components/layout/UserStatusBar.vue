@@ -21,7 +21,7 @@ const emit = defineEmits<{
     dir="rtl"
   >
     <div
-      class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 font-sans text-xs"
+      class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 font-sans text-xs"
     >
       <div class="flex items-center justify-between md:justify-start gap-4 md:gap-6 w-full md:w-auto">
         <div class="flex items-center gap-1.5 text-stone-300 font-bold">

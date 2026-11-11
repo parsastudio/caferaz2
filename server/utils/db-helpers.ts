@@ -67,13 +67,21 @@ export async function getFullProductDto(
   const target = productRow ?? (await getActiveMainProduct());
   if (!target) return null;
 
-  const [pricingRows, tehranDeliveryFee, lastRoastDate] = await Promise.all([
+  const [
+    pricingRows,
+    tehranDeliveryFee,
+    otherCitiesDeliveryFee,
+    freeShippingMinWeightGrams,
+    lastRoastDate,
+  ] = await Promise.all([
     db
       .select()
       .from(pricing)
       .where(eq(pricing.productId, target.id))
       .limit(1),
     getTehranDeliveryFeeFromDb(),
+    getOtherCitiesDeliveryFeeFromDb(),
+    getFreeShippingMinWeightGramsFromDb(),
     getLastRoastDateFromDb(),
   ]);
 
@@ -81,6 +89,8 @@ export async function getFullProductDto(
     target,
     pricingRows[0] ?? null,
     tehranDeliveryFee,
+    otherCitiesDeliveryFee,
+    freeShippingMinWeightGrams,
     lastRoastDate,
   );
 }

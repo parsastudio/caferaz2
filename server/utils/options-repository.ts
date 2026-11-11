@@ -67,6 +67,26 @@ export async function getTehranDeliveryFeeFromDb(
   return typeof val === 'number' ? val : DEFAULT_TEHRAN_DELIVERY_FEE;
 }
 
+export async function getOtherCitiesDeliveryFeeFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<number> {
+  const val = await getOption<unknown>('other_cities_delivery_fee', executor);
+  return typeof val === 'number' ? val : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
+}
+
+export async function getFreeShippingMinWeightGramsFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<number | null> {
+  const val = await getOption<unknown>(
+    'free_shipping_min_weight_grams',
+    executor,
+  );
+  if (val === null) return null;
+  return typeof val === 'number' && val >= 500
+    ? val
+    : DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS;
+}
+
 export async function getLastRoastDateFromDb(): Promise<string | null> {
   const val = await getOption<unknown>('last_roast_date');
   return typeof val === 'string' ? val : null;

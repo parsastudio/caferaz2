@@ -11,7 +11,7 @@ interface Props {
   trackingCode: string;
   paymentMethod?: string;
   destination?: string;
-  tehranZone?: string;
+  shippingFee?: number;
   checkoutCopy: SiteCheckoutContent;
   roastInfo?: RoastInfo | null;
 }
@@ -19,7 +19,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   paymentMethod: 'cod',
   destination: 'tehran',
-  tehranZone: 'piroozi',
+  shippingFee: 0,
 });
 
 const emit = defineEmits<{
@@ -94,12 +94,12 @@ const emit = defineEmits<{
         <div class="text-left text-stone-200 font-sans text-[11px]">
           {{
             destination === 'other'
-              ? 'اداره پست (کرایه پس‌پرداخت)'
-              : tehranZone === 'piroozi'
-                ? 'پیک تهران - پیروزی (رایگان)'
-                : tehranZone === 'hakimieh'
-                  ? 'پیک تهران - حکیمیه (رایگان)'
-                  : 'پیک تهران - سایر مناطق'
+              ? shippingFee === 0
+                ? 'پست پیشتاز (ارسال رایگان حجمی)'
+                : `پست پیشتاز (${formatPersianNumber(shippingFee)} تومان)`
+              : shippingFee === 0
+                ? 'پیک تهران (ارسال رایگان حجمی)'
+                : `پیک تهران (${formatPersianNumber(shippingFee)} تومان)`
           }}
         </div>
         <div>

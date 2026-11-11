@@ -8,7 +8,9 @@ type DbUserRow = typeof users.$inferSelect;
 export function toProductDto(
   product: DbProductRow,
   pricingRow: DbPricingRow | null | undefined,
-  tehranDeliveryFee = 70000,
+  tehranDeliveryFee = 100000,
+  otherCitiesDeliveryFee = 200000,
+  freeShippingMinWeightGrams: number | null = 3000,
   lastRoastDate: string | null = null,
 ): ProductDto {
   return {
@@ -17,6 +19,8 @@ export function toProductDto(
     description: product.description,
     stockGrams: product.stockGrams,
     tehranDeliveryFee,
+    otherCitiesDeliveryFee,
+    freeShippingMinWeightGrams,
     lastRoastDate,
     pricing: pricingRow
       ? {
@@ -58,7 +62,6 @@ export function toUserDto(row: DbUserRow): UserDto {
 export function formatOrderDisplayAddress(params: {
   rawAddress: string;
   destination: DeliveryDestination;
-  tehranZone?: TehranZone | null;
   paymentMethod: PaymentMethod;
   postalCode?: string | null;
   shippingFee: number;
@@ -68,23 +71,22 @@ export function formatOrderDisplayAddress(params: {
     return cleanAddress;
   }
 
+  const shippingText =
+    params.shippingFee === 0
+      ? 'ارسال رایگان حجمی'
+      : `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`;
+
   if (params.destination === 'other') {
     const postalText = params.postalCode?.trim()
       ? ` | کد پستی: ${params.postalCode.trim()}`
       : '';
-    return `[سایر شهرها - پست پیشتاز | آنلاین] ${cleanAddress}${postalText}`;
+    return `[سایر شهرها - پست پیشتاز (${shippingText}) | آنلاین] ${cleanAddress}${postalText}`;
   }
 
-  const zoneText =
-    params.tehranZone === 'piroozi'
-      ? 'پیروزی (ارسال رایگان)'
-      : params.tehranZone === 'hakimieh'
-        ? 'حکیمیه (ارسال رایگان)'
-        : `سایر مناطق تهران (کرایه پیک: ${formatPersianNumber(params.shippingFee)} ت)`;
   const payText =
     params.paymentMethod === 'online' ? 'پرداخت آنلاین' : 'پرداخت در محل';
 
-  return `[تحویل پیک تهران - ${zoneText} | ${payText}] ${cleanAddress}`;
+  return `[تحویل پیک تهران (${shippingText}) | ${payText}] ${cleanAddress}`;
 }
 
 export function toOrderDto(
@@ -94,39 +96,62 @@ export function toOrderDto(
   const firstItem = items[0];
   const destination: DeliveryDestination =
     orderRow.destination === 'other' ? 'other' : 'tehran';
-  const tehranZone: TehranZone | null =
-    orderRow.tehranZone === 'piroozi' ||
-    orderRow.tehranZone === 'hakimieh' ||
-    orderRow.tehranZone === 'other_tehran'
-      ? orderRow.tehranZone
-      : 'piroozi';
   const paymentMethod: PaymentMethod =
     orderRow.paymentMethod === 'online' ? 'online' : 'cod';
 
   const displayAddress = formatOrderDisplayAddress({
     rawAddress: orderRow.customerAddress,
     destination,
-    tehranZone,
     paymentMethod,
     postalCode: orderRow.postalCode,
     shippingFee: orderRow.shippingFee,
   });
 
+  const mappedItems = items.map((item) => ({
+    weightGrams: item.weightGrams,
+    quantity: item.quantity,
+    blend: item.blend,
+    grind: item.grind,
+  }));
+
+  const totalWeightGrams = items.reduce(
+    (sum, item) => sum + item.weightGrams * item.quantity,
+    0,
+  );
+  const totalPackagesCount = items.reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  );
+
   const blend = firstItem?.blend ?? '';
   const grind = firstItem?.grind ?? '';
+
+  let grindTypeSummary = '';
+  if (items.length > 1) {
+    grindTypeSummary = items
+      .map(
+        (it, idx) =>
+          `بسته ${toPersianDigits(idx + 1)} (${formatPersianNumber(it.weightGrams)} گرم × ${toPersianDigits(it.quantity)}): ${it.blend} - ${it.grind}`,
+      )
+      .join(' | ');
+  } else if (blend && grind) {
+    grindTypeSummary = `ترکیب: ${blend} | آسیاب: ${grind}`;
+  }
 
   return {
     id: orderRow.id,
     productId: firstItem?.productId ?? '',
-    weightGrams: firstItem?.weightGrams ?? 0,
-    quantity: firstItem?.quantity ?? 1,
+    items: mappedItems,
+    weightGrams:
+      items.length > 1 ? totalWeightGrams : (firstItem?.weightGrams ?? 0),
+    quantity:
+      items.length > 1 ? totalPackagesCount : (firstItem?.quantity ?? 1),
     blend,
     grind,
-    grindType: blend && grind ? `ترکیب: ${blend} | آسیاب: ${grind}` : '',
+    grindType: grindTypeSummary,
     finalPrice: orderRow.finalPrice,
     shippingFee: orderRow.shippingFee,
     destination,
-    tehranZone,
     paymentMethod,
     postalCode: orderRow.postalCode ?? null,
     customerName: orderRow.customerName,

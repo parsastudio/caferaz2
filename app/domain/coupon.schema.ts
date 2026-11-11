@@ -75,11 +75,19 @@ export const CreateCouponInputSchema = z
     },
   );
 
+export const ValidateCouponItemSchema = z.object({
+  weightGrams: z.number().int().min(500, 'حداقل وزن هر بسته ۵۰۰ گرم است.'),
+  quantity: z.number().int().min(1, 'تعداد نامعتبر است.'),
+  blend: z.string().min(1, 'ترکیب دانه‌ها الزامی است.'),
+  grind: z.string().optional(),
+});
+
 export const ValidateCouponInputSchema = z.object({
   code: NormalizedStringSchema.pipe(z.string().min(1, 'کد تخفیف نمی‌تواند خالی باشد.')),
   phone: OptionalIranianPhoneSchema.nullable().optional(),
   productId: z.string().min(1, 'شناسه کالا الزامی است.'),
-  weightGrams: z.number().int().min(250, 'وزن انتخابی نامعتبر است.'),
+  items: z.array(ValidateCouponItemSchema).min(1).optional(),
+  weightGrams: z.number().int().min(500, 'وزن انتخابی نامعتبر است.'),
   quantity: z.number().int().min(1, 'تعداد نامعتبر است.'),
   blend: z.string().min(1, 'ترکیب دانه‌ها الزامی است.'),
 });

@@ -10,7 +10,6 @@ function getInitialCheckoutState() {
     lastName: '',
     phone: '',
     destination: 'tehran' as DeliveryDestination,
-    tehranZone: 'piroozi' as TehranZone,
     postalCode: '',
     paymentMethod: 'cod' as PaymentMethod,
     shippingAddress: '',
@@ -57,7 +56,6 @@ export function useCheckoutFlow() {
     lastName,
     phone,
     destination,
-    tehranZone,
     postalCode,
     paymentMethod,
     shippingAddress,
@@ -156,13 +154,42 @@ export function useCheckoutFlow() {
 
   const basePrice = computed(() => checkoutSession.value?.basePrice ?? 0);
   const tehranDeliveryFee = computed(
-    () => checkoutSession.value?.tehranDeliveryFee ?? 70000,
+    () => checkoutSession.value?.tehranDeliveryFee ?? 100000,
+  );
+  const otherCitiesDeliveryFee = computed(
+    () => checkoutSession.value?.otherCitiesDeliveryFee ?? 200000,
+  );
+  const freeShippingMinWeightGrams = computed(
+    () => checkoutSession.value?.freeShippingMinWeightGrams ?? null,
   );
 
-  const currentShippingFee = computed(() => {
-    if (destination.value === 'other') return 0;
-    return tehranZone.value === 'other_tehran' ? tehranDeliveryFee.value : 0;
+  const totalOrderWeightGrams = computed(() => {
+    const items = checkoutSession.value?.items;
+    if (items && items.length > 0) {
+      return items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
+    }
+    return (
+      (checkoutSession.value?.selectedWeight ?? 500) *
+      (checkoutSession.value?.quantity ?? 1)
+    );
   });
+
+  const shippingCalculation = computed(() =>
+    calculateOrderShippingFee({
+      destination: destination.value,
+      totalWeightGrams: totalOrderWeightGrams.value,
+      tehranDeliveryFee: tehranDeliveryFee.value,
+      otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
+      freeShippingMinWeightGrams: freeShippingMinWeightGrams.value,
+    }),
+  );
+
+  const currentShippingFee = computed(
+    () => shippingCalculation.value.shippingFee,
+  );
+  const isFreeShippingByWeight = computed(
+    () => shippingCalculation.value.isFreeByWeight,
+  );
 
   const payableFinalPrice = computed(
     () => checkoutFinalPrice.value + currentShippingFee.value,
@@ -191,6 +218,7 @@ export function useCheckoutFlow() {
           code: cleanCode,
           phone: normalizePhone(phone.value) || null,
           productId: checkoutSession.value.productId,
+          items: checkoutSession.value.items,
           weightGrams: checkoutSession.value.selectedWeight,
           quantity: checkoutSession.value.quantity,
           blend: checkoutSession.value.selectedBlend,
@@ -327,6 +355,7 @@ export function useCheckoutFlow() {
         method: 'POST',
         body: {
           productId: checkoutSession.value.productId,
+          items: checkoutSession.value.items,
           weightGrams: checkoutSession.value.selectedWeight,
           quantity: checkoutSession.value.quantity,
           blend: checkoutSession.value.selectedBlend,
@@ -335,7 +364,6 @@ export function useCheckoutFlow() {
           customerPhone: cleanPhone,
           customerAddress: shippingAddress.value.trim(),
           destination: destination.value,
-          tehranZone: tehranZone.value,
           postalCode: postalCode.value.trim() || undefined,
           paymentMethod: paymentMethod.value,
           otp: otpCode,
@@ -347,9 +375,14 @@ export function useCheckoutFlow() {
         setAuthStatus(res.authStatus);
       }
 
+      const draftPacksState = useState<CustomizerDraftPack[]>(
+        'caferaz_draft_packs',
+        () => [],
+      );
+      draftPacksState.value = [];
+
       if (mainProduct.value) {
-        const deducted =
-          checkoutSession.value.selectedWeight * checkoutSession.value.quantity;
+        const deducted = totalOrderWeightGrams.value;
         mainProduct.value = {
           ...mainProduct.value,
           stockGrams: Math.max(0, mainProduct.value.stockGrams - deducted),
@@ -497,7 +530,6 @@ export function useCheckoutFlow() {
     lastName,
     phone,
     destination,
-    tehranZone,
     postalCode,
     paymentMethod,
     shippingAddress,
@@ -517,6 +549,11 @@ export function useCheckoutFlow() {
     directDiscountAmount,
     conditionalDiscountAmount,
     tehranDeliveryFee,
+    otherCitiesDeliveryFee,
+    freeShippingMinWeightGrams,
+    currentShippingFee,
+    isFreeShippingByWeight,
+    totalOrderWeightGrams,
     payableFinalPrice,
     otpTimer,
     setDestination,

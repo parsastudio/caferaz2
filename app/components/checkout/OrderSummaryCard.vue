@@ -2,6 +2,7 @@
 import { Coffee, Layers, Scale, Sparkles, Flame } from 'lucide-vue-next';
 
 interface Props {
+  items?: OrderPackageItemInput[];
   blend: string;
   grind: string;
   weightGrams: number;
@@ -10,7 +11,16 @@ interface Props {
   roastInfo?: RoastInfo | null;
 }
 
-defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  items: () => [],
+});
+
+const totalWeightGrams = computed(() => {
+  if (props.items.length > 0) {
+    return props.items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
+  }
+  return props.weightGrams * props.quantity;
+});
 </script>
 
 <template>
@@ -29,11 +39,40 @@ defineProps<Props>();
       <span
         class="text-[10px] bg-gold-500/10 text-gold-400 border border-gold-500/20 px-2 py-0.5 rounded-full font-bold"
       >
-        {{ toPersianDigits(quantity) }} {{ checkoutCopy.packageCountUnit }}
+        {{ toPersianDigits(quantity) }} {{ checkoutCopy.packageCountUnit }} ({{
+          toPersianDigits((totalWeightGrams / 1000).toFixed(1))
+        }}
+        کیلوگرم)
       </span>
     </div>
 
-    <div class="grid grid-cols-2 gap-2 text-[11px] text-stone-300 font-bold">
+    <div v-if="items.length > 1" class="space-y-1.5 pt-0.5">
+      <div
+        v-for="(item, idx) in items"
+        :key="idx"
+        class="flex flex-wrap items-center justify-between gap-2 bg-stone-900/50 border border-stone-800/70 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300"
+      >
+        <div class="flex items-center gap-1.5">
+          <span
+            class="w-4 h-4 rounded bg-gold-500/15 text-gold-400 text-[10px] flex items-center justify-center font-black"
+          >
+            {{ toPersianDigits(idx + 1) }}
+          </span>
+          <span class="text-stone-100">{{ item.blend }}</span>
+          <span class="text-stone-500">•</span>
+          <span class="text-stone-400 text-[10px]">{{ item.grind }}</span>
+        </div>
+        <span class="text-gold-400 text-[10px]">
+          {{ formatPersianNumber(item.weightGrams) }} گرم ×
+          {{ toPersianDigits(item.quantity) }}
+        </span>
+      </div>
+    </div>
+
+    <div
+      v-else
+      class="grid grid-cols-2 gap-2 text-[11px] text-stone-300 font-bold"
+    >
       <div class="flex items-center gap-1.5 truncate">
         <Coffee class="w-3.5 h-3.5 text-stone-500 shrink-0" />
         <span class="truncate">{{ blend }}</span>
@@ -47,15 +86,12 @@ defineProps<Props>();
       >
         <Scale class="w-3.5 h-3.5 text-stone-500 shrink-0" />
         <span>
-          {{ checkoutCopy.totalWeightLabel }}
+          وزن کل سفارش:
           <b class="text-stone-200">
-            {{ formatPersianNumber(weightGrams) }}
+            {{ formatPersianNumber(totalWeightGrams) }}
             {{ checkoutCopy.packageWeightUnit }}
           </b>
-          ({{
-            toPersianDigits(((weightGrams * quantity) / 1000).toFixed(1))
-          }}
-          کیلوگرم)
+          ({{ toPersianDigits((totalWeightGrams / 1000).toFixed(1)) }} کیلوگرم)
         </span>
       </div>
       <div

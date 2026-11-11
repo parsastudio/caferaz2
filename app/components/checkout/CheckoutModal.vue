@@ -13,7 +13,6 @@ const {
   lastName,
   phone,
   destination,
-  tehranZone,
   postalCode,
   paymentMethod,
   shippingAddress,
@@ -33,6 +32,10 @@ const {
   directDiscountAmount,
   conditionalDiscountAmount,
   tehranDeliveryFee,
+  otherCitiesDeliveryFee,
+  freeShippingMinWeightGrams,
+  currentShippingFee,
+  isFreeShippingByWeight,
   payableFinalPrice,
   otpTimer,
   setDestination,
@@ -50,9 +53,10 @@ const {
 const checkoutCopy = computed(() => siteContent.value.checkout);
 
 const summaryData = computed(() => ({
+  items: checkoutSession.value?.items ?? [],
   blend: checkoutSession.value?.selectedBlend ?? '',
   grind: checkoutSession.value?.selectedGrind ?? '',
-  weightGrams: checkoutSession.value?.selectedWeight ?? 250,
+  weightGrams: checkoutSession.value?.selectedWeight ?? 500,
   quantity: checkoutSession.value?.quantity ?? 1,
   roastInfo: checkoutSession.value?.roastInfo ?? null,
 }));
@@ -143,7 +147,6 @@ async function handleViewProfile() {
           v-else-if="step === 'shipping'"
           key="shipping"
           :destination="destination"
-          v-model:tehran-zone="tehranZone"
           v-model:postal-code="postalCode"
           v-model:payment-method="paymentMethod"
           v-model:shipping-address="shippingAddress"
@@ -153,6 +156,10 @@ async function handleViewProfile() {
           :conditional-discount-amount="conditionalDiscountAmount"
           :payable-final-price="payableFinalPrice"
           :tehran-delivery-fee="tehranDeliveryFee"
+          :other-cities-delivery-fee="otherCitiesDeliveryFee"
+          :current-shipping-fee="currentShippingFee"
+          :is-free-shipping-by-weight="isFreeShippingByWeight"
+          :free-shipping-min-weight-grams="freeShippingMinWeightGrams"
           :is-logged-in="isLoggedInUser"
           :is-submitting="isSubmitting"
           :applied-coupon="appliedCoupon"
@@ -195,7 +202,7 @@ async function handleViewProfile() {
           :tracking-code="trackingCode"
           :payment-method="paymentMethod"
           :destination="destination"
-          :tehran-zone="tehranZone"
+          :shipping-fee="currentShippingFee"
           :checkout-copy="checkoutCopy"
           :roast-info="summaryData.roastInfo"
           @close="closeAndResetModal"

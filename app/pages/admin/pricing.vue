@@ -6,6 +6,8 @@ import {
   Check,
   AlertCircle,
   RotateCcw,
+  Truck,
+  Sparkles,
 } from 'lucide-vue-next';
 
 definePageMeta({
@@ -37,7 +39,24 @@ const robustaRaw = ref<number>(
 const stockKg = ref<number>(
   (data.value?.product?.stockGrams || DEFAULT_STOCK_GRAMS) / 1000,
 );
-const deliveryFee = ref<number>(data.value?.product?.tehranDeliveryFee ?? 70000);
+const tehranDeliveryFee = ref<number>(
+  data.value?.product?.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
+);
+const otherCitiesDeliveryFee = ref<number>(
+  data.value?.product?.otherCitiesDeliveryFee ??
+    DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+);
+const isFreeShippingEnabled = ref<boolean>(
+  Boolean(
+    data.value?.product?.freeShippingMinWeightGrams &&
+      data.value.product.freeShippingMinWeightGrams >= 500,
+  ),
+);
+const freeShippingMinKg = ref<number>(
+  data.value?.product?.freeShippingMinWeightGrams
+    ? data.value.product.freeShippingMinWeightGrams / 1000
+    : 3,
+);
 const roastDaysAgo = ref<number | ''>(
   initialDaysAgo !== null && initialDaysAgo >= 0 ? initialDaysAgo : '',
 );
@@ -48,6 +67,14 @@ const roastPresets = [
   { label: '۳ روز پیش', days: 3 },
   { label: '۱ هفته پیش', days: 7 },
   { label: '۲ هفته پیش', days: 14 },
+];
+
+const freeShippingWeightPresets = [
+  { label: '۱ کیلوگرم', kg: 1 },
+  { label: '۲ کیلوگرم', kg: 2 },
+  { label: '۳ کیلوگرم', kg: 3 },
+  { label: '۵ کیلوگرم', kg: 5 },
+  { label: '۱۰ کیلوگرم', kg: 10 },
 ];
 
 const currentGregorianDate = computed(() =>
@@ -87,11 +114,16 @@ async function handleSubmit() {
     arabicaRaw.value <= 0 ||
     robustaRaw.value <= 0 ||
     stockKg.value < 0 ||
-    deliveryFee.value < 0
+    tehranDeliveryFee.value < 0 ||
+    otherCitiesDeliveryFee.value < 0
   ) {
     toast.error('لطفاً مقادیر قیمت، موجودی و کرایه معتبر وارد کنید.');
     return;
   }
+
+  const computedFreeMinGrams = isFreeShippingEnabled.value
+    ? Math.max(500, Math.round(freeShippingMinKg.value * 1000))
+    : null;
 
   isSubmitting.value = true;
   try {
@@ -104,7 +136,9 @@ async function handleSubmit() {
           pricePerKgArabica: arabicaRaw.value,
           pricePerKgRobusta: robustaRaw.value,
           stockGrams: Math.round(stockKg.value * 1000),
-          tehranDeliveryFee: deliveryFee.value,
+          tehranDeliveryFee: tehranDeliveryFee.value,
+          otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
+          freeShippingMinWeightGrams: computedFreeMinGrams,
           lastRoastDate: currentGregorianDate.value,
         },
       },
@@ -114,7 +148,9 @@ async function handleSubmit() {
       mainProduct.value = {
         ...mainProduct.value,
         stockGrams: Math.round(stockKg.value * 1000),
-        tehranDeliveryFee: deliveryFee.value,
+        tehranDeliveryFee: tehranDeliveryFee.value,
+        otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
+        freeShippingMinWeightGrams: computedFreeMinGrams,
         lastRoastDate: currentGregorianDate.value,
         pricing: {
           pricePerKgArabica: arabicaRaw.value,
@@ -217,7 +253,7 @@ async function handleSubmit() {
               />
             </div>
 
-            <div class="space-y-2 text-right">
+            <div class="space-y-2 text-right sm:col-span-2">
               <label class="text-xs font-bold text-stone-300 block">
                 موجودی فیزیکی کل انبار (کیلوگرم):
               </label>
@@ -232,19 +268,111 @@ async function handleSubmit() {
 
             <div class="space-y-2 text-right">
               <label class="text-xs font-bold text-stone-300 block">
-                کرایه پیک سایر مناطق تهران (تومان):
+                هزینه ارسال داخل تهران (تومان):
               </label>
               <input
                 type="text"
                 inputmode="numeric"
-                :value="formatPersianNumber(deliveryFee)"
+                :value="formatPersianNumber(tehranDeliveryFee)"
                 class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
-                @input="deliveryFee = parseNumberInput($event)"
+                @input="tehranDeliveryFee = parseNumberInput($event)"
               />
-              <span class="text-[10px] text-stone-500 block">
-                💡 پیروزی و حکیمیه رایگان بوده و این کرایه ثابت برای سایر مناطق
-                تهران اعمال می‌شود.
-              </span>
+            </div>
+
+            <div class="space-y-2 text-right">
+              <label class="text-xs font-bold text-stone-300 block">
+                هزینه ارسال خارج از تهران / شهرستان (تومان):
+              </label>
+              <input
+                type="text"
+                inputmode="numeric"
+                :value="formatPersianNumber(otherCitiesDeliveryFee)"
+                class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
+                @input="otherCitiesDeliveryFee = parseNumberInput($event)"
+              />
+            </div>
+
+            <!-- کارت هوشمند ارسال رایگان بر اساس وزن -->
+            <div
+              class="space-y-3.5 text-right sm:col-span-2 bg-stone-950/60 p-4 rounded-2xl border border-gold-500/20"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <div
+                    class="w-8 h-8 rounded-xl bg-gold-500/10 border border-gold-500/20 text-gold-400 flex items-center justify-center shrink-0"
+                  >
+                    <Truck class="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span
+                      class="text-xs font-black text-stone-100 flex items-center gap-1"
+                    >
+                      ارسال رایگان خودکار به ازای وزن خرید
+                      <Sparkles class="w-3 h-3 text-gold-500" />
+                    </span>
+                    <span class="text-[10px] text-stone-400 block mt-0.5">
+                      در صورت فعال‌سازی، سفارش‌هایی که مجموع وزنشان به این حد
+                      برسد رایگان ارسال می‌شوند.
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  :class="[
+                    'px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer shrink-0',
+                    isFreeShippingEnabled
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                      : 'bg-stone-900 text-stone-400 border-stone-800 hover:text-stone-200',
+                  ]"
+                  @click="isFreeShippingEnabled = !isFreeShippingEnabled"
+                >
+                  {{ isFreeShippingEnabled ? 'فعال ✓' : 'غیرفعال' }}
+                </button>
+              </div>
+
+              <div
+                v-if="isFreeShippingEnabled"
+                class="pt-2 border-t border-stone-850 space-y-3"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    v-for="preset in freeShippingWeightPresets"
+                    :key="preset.kg"
+                    type="button"
+                    :class="[
+                      'text-xs px-3 py-1.5 rounded-xl border transition-all cursor-pointer font-bold',
+                      freeShippingMinKg === preset.kg
+                        ? 'bg-gold-500 text-stone-950 border-gold-500 shadow-sm font-black'
+                        : 'bg-stone-900 text-stone-300 border-stone-800 hover:border-stone-700',
+                    ]"
+                    @click="freeShippingMinKg = preset.kg"
+                  >
+                    {{ preset.label }}
+                  </button>
+
+                  <div
+                    class="flex items-center gap-1.5 bg-stone-900 border border-stone-800 px-2.5 py-1 rounded-xl mr-auto"
+                  >
+                    <span class="text-[11px] text-stone-400">حداقل وزن:</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      :value="toPersianDigits(freeShippingMinKg)"
+                      class="w-14 text-center bg-stone-950 border border-stone-800 focus:border-gold-500 rounded-lg py-1 text-xs text-gold-400 outline-none font-black font-sans"
+                      @input="
+                        freeShippingMinKg = Math.max(
+                          1,
+                          parseNumberInput($event),
+                        )
+                      "
+                    />
+                    <span class="text-[11px] text-stone-300 font-bold">
+                      کیلوگرم
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- انتخابگر تاریخ آخرین رست -->

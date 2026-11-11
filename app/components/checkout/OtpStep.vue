@@ -9,6 +9,7 @@ interface Props {
   fieldErrors: Record<string, string>;
   checkoutCopy: SiteCheckoutContent;
   summaryData: {
+    items?: OrderPackageItemInput[];
     blend: string;
     grind: string;
     weightGrams: number;
@@ -50,6 +51,7 @@ function formatTime(seconds: number): string {
     @submit.prevent="emit('submit')"
   >
     <OrderSummaryCard
+      :items="summaryData.items"
       :blend="summaryData.blend"
       :grind="summaryData.grind"
       :weight-grams="summaryData.weightGrams"
