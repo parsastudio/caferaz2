@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, eq, gt, gte, lt, or, desc, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, desc, sql } from 'drizzle-orm';
 
 /**
  * ارسال کد OTP با رعایت اصل قرمز ۸ (Anti-DoS Rate Limit):

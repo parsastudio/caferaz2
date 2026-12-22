@@ -24,11 +24,12 @@ const props = withDefaults(defineProps<Props>(), {
   paymentStatus: 'unpaid',
   destination: 'tehran',
   shippingFee: 0,
+  roastInfo: null,
 });
 
 const emit = defineEmits<{
-  (e: 'close'): void;
-  (e: 'viewProfile'): void;
+  close: [];
+  viewProfile: [];
 }>();
 
 const copied = ref(false);

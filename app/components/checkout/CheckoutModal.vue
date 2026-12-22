@@ -150,11 +150,11 @@ async function handleViewProfile() {
         <ShippingStep
           v-else-if="step === 'shipping'"
           key="shipping"
-          :destination="destination"
           v-model:postal-code="postalCode"
           v-model:payment-method="paymentMethod"
           v-model:shipping-address="shippingAddress"
           v-model:coupon-code="couponCode"
+          :destination="destination"
           :base-price="basePrice"
           :direct-discount-amount="directDiscountAmount"
           :conditional-discount-amount="conditionalDiscountAmount"
@@ -181,8 +181,8 @@ async function handleViewProfile() {
         <OtpStep
           v-else-if="step === 'otp'"
           key="otp"
-          :phone="phone"
           v-model:otp="otp"
+          :phone="phone"
           :timer="otpTimer"
           :is-submitting="isSubmitting"
           :final-price="payableFinalPrice"

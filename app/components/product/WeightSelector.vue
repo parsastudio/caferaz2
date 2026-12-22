@@ -11,10 +11,10 @@ interface Props {
 defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: 'selectPreset', weight: number): void;
-  (e: 'enableCustom'): void;
-  (e: 'updateCustom', weight: number): void;
-  (e: 'blurCustom'): void;
+  selectPreset: [weight: number];
+  enableCustom: [];
+  updateCustom: [weight: number];
+  blurCustom: [];
 }>();
 
 const presetWeights = [

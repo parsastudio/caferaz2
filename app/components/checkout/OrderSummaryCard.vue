@@ -13,6 +13,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   items: () => [],
+  roastInfo: null,
 });
 
 const totalWeightGrams = computed(() => {

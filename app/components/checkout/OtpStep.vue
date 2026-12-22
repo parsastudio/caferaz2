@@ -23,9 +23,9 @@ const props = defineProps<Props>();
 const otp = defineModel<string>('otp', { required: true });
 
 const emit = defineEmits<{
-  (e: 'resend'): void;
-  (e: 'back'): void;
-  (e: 'submit'): void;
+  resend: [];
+  back: [];
+  submit: [];
 }>();
 
 const otpInputRef = ref<{ focusFirst: () => void } | null>(null);

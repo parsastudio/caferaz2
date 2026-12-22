@@ -20,8 +20,8 @@ withDefaults(defineProps<Props>(), {
 const open = defineModel<boolean>('open', { required: true });
 
 const emit = defineEmits<{
-  (e: 'confirm'): void;
-  (e: 'cancel'): void;
+  confirm: [];
+  cancel: [];
 }>();
 
 function handleCancel() {

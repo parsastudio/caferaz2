@@ -39,11 +39,11 @@ const shippingAddress = defineModel<string>('shippingAddress', { required: true 
 const couponCode = defineModel<string>('couponCode', { required: true });
 
 const emit = defineEmits<{
-  (e: 'update:destination', val: DeliveryDestination): void;
-  (e: 'applyCoupon'): void;
-  (e: 'removeCoupon'): void;
-  (e: 'back'): void;
-  (e: 'submit'): void;
+  'update:destination': [val: DeliveryDestination];
+  applyCoupon: [];
+  removeCoupon: [];
+  back: [];
+  submit: [];
 }>();
 
 function handlePostalCodeInput(event: Event) {

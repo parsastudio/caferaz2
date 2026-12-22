@@ -25,9 +25,9 @@ const phone = defineModel<string>('phone', { required: true });
 const honeypot = defineModel<string>('honeypot', { required: true });
 
 const emit = defineEmits<{
-  (e: 'toggleLoginMode'): void;
-  (e: 'close'): void;
-  (e: 'submit'): void;
+  toggleLoginMode: [];
+  close: [];
+  submit: [];
 }>();
 
 function handlePhoneInput(event: Event) {

@@ -281,7 +281,8 @@ async function handleReplySubmit(parentId: string) {
       parentId,
       res.comment,
     );
-    delete replyTexts.value[parentId];
+    const { [parentId]: _removed, ...remainingReplies } = replyTexts.value;
+    replyTexts.value = remainingReplies;
     replyTargetId.value = null;
     toast.success(res.message || 'پاسخ پشتیبان ثبت شد.');
   } catch (err) {

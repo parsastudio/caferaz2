@@ -153,8 +153,10 @@ async function executeDeleteFaq() {
 
     faqs.value = faqs.value.filter((item) => item.id !== id);
     globalFaqs.value = faqs.value;
-    delete draftQuestions.value[id];
-    delete draftAnswers.value[id];
+    const { [id]: _removedQ, ...remainingQuestions } = draftQuestions.value;
+    const { [id]: _removedA, ...remainingAnswers } = draftAnswers.value;
+    draftQuestions.value = remainingQuestions;
+    draftAnswers.value = remainingAnswers;
     toast.success(res.message || 'سوال متداول حذف شد.');
     confirmDeleteId.value = null;
   } catch (err) {

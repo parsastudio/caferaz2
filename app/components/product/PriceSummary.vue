@@ -12,6 +12,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  roastInfo: null,
   totalWeightGrams: 500,
   freeShippingMinWeightGrams: null,
 });
