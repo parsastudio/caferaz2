@@ -14,6 +14,9 @@ import {
   KeyRound,
   Coffee,
   Home,
+  Layers,
+  Package,
+  Truck,
 } from 'lucide-vue-next';
 
 interface Props {
@@ -32,9 +35,12 @@ const isCollapsed = ref(false);
 const menuItems = [
   { path: '/admin', label: 'داشبورد', icon: LayoutDashboard },
   { path: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag },
-  { path: '/admin/comments', label: 'نظرات', icon: MessageSquare },
-  { path: '/admin/pricing', label: 'قیمت و موجودی', icon: Tag },
+  { path: '/admin/sections', label: 'بخش‌های فروشگاه', icon: Layers },
+  { path: '/admin/espresso', label: 'اسپرسو فله', icon: Tag },
+  { path: '/admin/catalog', label: 'فوری و پودریجات', icon: Package },
+  { path: '/admin/shipping', label: 'هزینه ارسال', icon: Truck },
   { path: '/admin/coupons', label: 'کوپن‌ها', icon: Ticket },
+  { path: '/admin/comments', label: 'نظرات', icon: MessageSquare },
   { path: '/admin/faq', label: 'سوالات متداول', icon: HelpCircle },
   { path: '/admin/settings', label: 'متون سایت', icon: FileText },
   { path: '/admin/change-password', label: 'تغییر رمز', icon: KeyRound },

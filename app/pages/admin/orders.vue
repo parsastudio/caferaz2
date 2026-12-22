@@ -352,23 +352,51 @@ async function executeDeleteOrder() {
 
               <div class="space-y-2">
                 <span class="text-[10px] text-stone-500 font-black block">
-                  مشخصات سفارش:
+                  مشخصات اقلام سفارش:
                 </span>
-                <div class="space-y-1.5 text-xs text-stone-300 font-bold">
+                <div v-if="order.items.length > 0" class="space-y-1.5 text-xs text-stone-300 font-bold">
+                  <div
+                    v-for="(item, idx) in order.items"
+                    :key="`${order.id}-item-${idx}`"
+                    class="flex flex-wrap items-center gap-1.5"
+                  >
+                    <BaseBadge
+                      :class="
+                        item.itemType === 'standard_sku'
+                          ? 'bg-sky-500/10 text-sky-400 border-sky-500/20 text-[9px]'
+                          : 'bg-gold-500/10 text-gold-400 border-gold-500/20 text-[9px]'
+                      "
+                    >
+                      {{ item.itemType === 'standard_sku' ? 'بسته‌ای' : 'اسپرسو' }}
+                    </BaseBadge>
+                    <span v-if="item.itemType === 'standard_sku'">
+                      {{ item.itemTitle }}
+                      <span v-if="item.unitLabel" class="text-stone-400">({{ item.unitLabel }})</span>
+                      × {{ toPersianDigits(item.quantity) }}
+                    </span>
+                    <span v-else>
+                      {{ formatPersianNumber(item.weightGrams) }} گرم {{ item.blend }} ({{ item.grind }}) × {{ toPersianDigits(item.quantity) }}
+                    </span>
+                  </div>
+                </div>
+                <div v-else class="space-y-1.5 text-xs text-stone-300 font-bold">
                   <div class="flex items-center gap-1.5">
                     <ShoppingBag class="w-3.5 h-3.5 text-stone-500" />
                     <span>{{ order.grindType }}</span>
                   </div>
-                  <div class="text-stone-400">
-                    وزن کل:
+                </div>
+                <div class="text-stone-400 text-[11px]">
+                  <span v-if="getOrderTotalWeight(order) > 0">
+                    وزن فله:
                     <span class="text-stone-200 font-sans">
                       {{ formatPersianNumber(getOrderTotalWeight(order)) }} گرم
                     </span>
-                    | تعداد:
-                    <span class="text-stone-200 font-sans">
-                      {{ toPersianDigits(getOrderTotalPacks(order)) }} بسته
-                    </span>
-                  </div>
+                    |
+                  </span>
+                  تعداد کل:
+                  <span class="text-stone-200 font-sans">
+                    {{ toPersianDigits(getOrderTotalPacks(order)) }} قلم
+                  </span>
                 </div>
               </div>
 

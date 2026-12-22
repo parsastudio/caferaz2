@@ -21,6 +21,9 @@ const { data, status, error, refresh } = await useFetch<{
   totalOrders: number;
   pendingOrders: number;
   totalComments: number;
+  activeSectionsCount: number;
+  catalogItemCount: number;
+  lowStockCatalogCount: number;
   product: ProductDto | null;
   authStatus: GlobalStatusBarData;
 }>('/api/admin/dashboard', {
@@ -227,20 +230,65 @@ watch(
           </div>
 
           <div
-            class="bg-stone-900/20 border border-stone-800/80 rounded-2xl p-6 flex flex-col justify-center items-center text-center space-y-3"
+            class="bg-stone-900/20 border border-stone-800/80 rounded-2xl p-6 space-y-4"
           >
-            <div
-              class="w-12 h-12 rounded-2xl bg-stone-900 border border-stone-800 flex items-center justify-center text-gold-500"
-            >
-              <Coffee class="w-6 h-6" :stroke-width="1.5" />
+            <h2 class="text-sm font-black text-stone-200 flex items-center gap-2">
+              <Coffee class="w-4 h-4 text-gold-500" />
+              وضعیت بخش‌ها و محصولات بسته‌ای
+            </h2>
+            <div class="space-y-3 text-xs pt-1">
+              <div class="flex justify-between items-center">
+                <span class="text-stone-400">بخش‌های فعال فروشگاه:</span>
+                <span class="font-bold text-emerald-400 font-sans">
+                  {{ toPersianDigits(data.activeSectionsCount) }} بخش
+                </span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-stone-400">محصولات فعال فوری و پودریجات:</span>
+                <span class="font-bold text-stone-200 font-sans">
+                  {{ toPersianDigits(data.catalogItemCount) }} مورد
+                </span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-stone-400">اقلام با موجودی کم (≤ ۵ عدد):</span>
+                <span
+                  :class="[
+                    'font-bold font-sans',
+                    data.lowStockCatalogCount > 0
+                      ? 'text-amber-400'
+                      : 'text-emerald-400',
+                  ]"
+                >
+                  {{ toPersianDigits(data.lowStockCatalogCount) }} مورد
+                </span>
+              </div>
             </div>
-            <span class="text-xs font-black text-stone-300">
-              سیستم مدیریت یکپارچه
-            </span>
-            <p class="text-[11px] text-stone-500 max-w-xs leading-relaxed">
-              تمامی فرم‌ها، ثبت فاکتورها، تغییر قیمت‌ها و مدیریت دیدگاه‌ها به طور
-              مستقیم و اتمیک در پایگاه داده اعمال می‌شوند.
-            </p>
+            <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-850">
+              <NuxtLink
+                to="/admin/sections"
+                class="text-center text-[11px] font-bold bg-stone-900 hover:bg-stone-850 border border-stone-800 rounded-xl py-2 text-stone-200 transition-colors"
+              >
+                مدیریت بخش‌ها
+              </NuxtLink>
+              <NuxtLink
+                to="/admin/catalog"
+                class="text-center text-[11px] font-bold bg-stone-900 hover:bg-stone-850 border border-stone-800 rounded-xl py-2 text-stone-200 transition-colors"
+              >
+                فوری و پودریجات
+              </NuxtLink>
+              <NuxtLink
+                to="/admin/espresso"
+                class="text-center text-[11px] font-bold bg-stone-900 hover:bg-stone-850 border border-stone-800 rounded-xl py-2 text-stone-200 transition-colors"
+              >
+                تنظیمات اسپرسو
+              </NuxtLink>
+              <NuxtLink
+                to="/admin/shipping"
+                class="text-center text-[11px] font-bold bg-stone-900 hover:bg-stone-850 border border-stone-800 rounded-xl py-2 text-stone-200 transition-colors"
+              >
+                هزینه ارسال
+              </NuxtLink>
+            </div>
           </div>
         </div>
       </div>

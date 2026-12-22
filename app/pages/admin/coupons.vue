@@ -29,9 +29,10 @@ const { activeCoupons: globalPublicCoupons } = useSiteData();
 const { data, status, error, refresh } = await useFetch<{
   coupons: AdminCouponDto[];
   products: ProductSummaryOption[];
+  sections?: StoreSectionDto[];
 }>('/api/admin/coupons', {
   key: 'admin-coupons-list',
-  default: () => ({ coupons: [], products: [] }),
+  default: () => ({ coupons: [], products: [], sections: [] }),
 });
 
 const coupons = computed({
@@ -41,6 +42,7 @@ const coupons = computed({
   },
 });
 const products = computed(() => data.value.products);
+const sections = computed(() => data.value.sections ?? []);
 
 const isCreateOpen = ref(false);
 const isSubmitting = ref(false);
@@ -49,6 +51,9 @@ const confirmDeleteCouponId = ref<string | null>(null);
 
 const formCode = ref('');
 const formType = ref<CouponType>('user_code');
+const formScope = ref<CouponScope>('all');
+const formSectionId = ref('');
+const formMinOrderAmount = ref(0);
 const formDiscountType = ref<DiscountType>('percentage');
 const formDiscountValue = ref(10);
 const formProductId = ref(products.value[0]?.id ?? '');
@@ -121,6 +126,9 @@ function isCouponExpired(coupon: AdminCouponDto): boolean {
 function resetCreateForm() {
   formCode.value = '';
   formType.value = 'user_code';
+  formScope.value = 'all';
+  formSectionId.value = sections.value[0]?.id ?? '';
+  formMinOrderAmount.value = 0;
   formDiscountType.value = 'percentage';
   formDiscountValue.value = 10;
   formMinWeightGrams.value = 0;
@@ -196,12 +204,20 @@ async function handleCreateCoupon() {
   const parsed = CreateCouponInputSchema.safeParse({
     code: formCode.value.trim() || undefined,
     type: formType.value,
+    scope: formScope.value,
     discountType: formDiscountType.value,
     discountValue: Number(formDiscountValue.value) || 0,
-    productId: formProductId.value || undefined,
+    productId:
+      formScope.value === 'espresso' ? formProductId.value || undefined : undefined,
+    sectionId:
+      formScope.value === 'section' ? formSectionId.value || undefined : undefined,
     minWeightGrams:
       formType.value === 'conditional' && Number(formMinWeightGrams.value) > 0
         ? Number(formMinWeightGrams.value)
+        : undefined,
+    minOrderAmount:
+      Number(formMinOrderAmount.value) > 0
+        ? Number(formMinOrderAmount.value)
         : undefined,
     validFrom: formValidFrom.value.trim() || undefined,
     validTo: formValidTo.value.trim() || undefined,
@@ -492,6 +508,22 @@ async function handleCreateCoupon() {
 
             <div class="p-5 pt-4 space-y-4">
               <div class="space-y-1.5 text-xs text-stone-400">
+                <p class="flex items-center gap-1 text-[11px]">
+                  <Sparkles class="w-3.5 h-3.5 text-gold-500/70" />
+                  <span>
+                    محدوده:
+                    <b class="text-stone-200">
+                      {{
+                        coupon.scope === 'espresso'
+                          ? 'فقط اسپرسو فله'
+                          : coupon.scope === 'section'
+                            ? sections.find((s) => s.id === coupon.sectionId)?.title || 'بخش خاص'
+                            : 'کل سبد خرید'
+                      }}
+                    </b>
+                  </span>
+                </p>
+
                 <p
                   v-if="coupon.minWeightGrams && coupon.minWeightGrams > 0"
                   class="flex items-center gap-1"
@@ -502,6 +534,19 @@ async function handleCreateCoupon() {
                     <b>
                       {{ formatPersianNumber(coupon.minWeightGrams / 1000) }}
                       کیلوگرم
+                    </b>
+                  </span>
+                </p>
+
+                <p
+                  v-if="coupon.minOrderAmount && coupon.minOrderAmount > 0"
+                  class="flex items-center gap-1"
+                >
+                  <DollarSign class="w-3.5 h-3.5 text-stone-600" />
+                  <span>
+                    حداقل مبلغ خرید:
+                    <b>
+                      {{ formatPersianNumber(coupon.minOrderAmount) }} تومان
                     </b>
                   </span>
                 </p>
@@ -746,8 +791,41 @@ async function handleCreateCoupon() {
               </div>
             </div>
 
-            <div class="space-y-1 text-right">
-              <label class="text-xs font-bold text-stone-300">کالای هدف</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1 text-right">
+                <label class="text-xs font-bold text-stone-300">محدوده اعمال تخفیف</label>
+                <div class="relative">
+                  <select
+                    v-model="formScope"
+                    class="w-full bg-stone-950 border border-stone-800 rounded-xl pl-9 pr-3.5 py-3 text-xs text-stone-300 outline-none appearance-none cursor-pointer focus:border-gold-500 font-bold"
+                  >
+                    <option value="all">کل سبد خرید</option>
+                    <option value="espresso">فقط اسپرسو فله</option>
+                    <option value="section">بخش خاص (فوری / پودریجات)</option>
+                  </select>
+                  <div
+                    class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-stone-500"
+                  >
+                    <ChevronDown class="w-4 h-4" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-1 text-right">
+                <label class="text-xs font-bold text-stone-300">حداقل مبلغ (تومان - اختیاری)</label>
+                <input
+                  v-model.number="formMinOrderAmount"
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  placeholder="مثلاً 1000000"
+                  class="w-full bg-stone-950 border border-stone-800 rounded-xl px-4 py-3 text-xs text-stone-100 outline-none text-left font-sans focus:border-gold-500"
+                />
+              </div>
+            </div>
+
+            <div v-if="formScope === 'espresso'" class="space-y-1 text-right">
+              <label class="text-xs font-bold text-stone-300">کالای هدف اسپرسو</label>
               <div class="relative">
                 <select
                   v-model="formProductId"
@@ -755,6 +833,25 @@ async function handleCreateCoupon() {
                 >
                   <option v-for="p in products" :key="p.id" :value="p.id">
                     {{ p.name }}
+                  </option>
+                </select>
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-stone-500"
+                >
+                  <ChevronDown class="w-4 h-4" />
+                </div>
+              </div>
+            </div>
+
+            <div v-else-if="formScope === 'section'" class="space-y-1 text-right">
+              <label class="text-xs font-bold text-stone-300">بخش هدف</label>
+              <div class="relative">
+                <select
+                  v-model="formSectionId"
+                  class="w-full bg-stone-950 border border-stone-800 rounded-xl pl-9 pr-3.5 py-3 text-xs text-stone-300 outline-none appearance-none cursor-pointer focus:border-gold-500 font-bold"
+                >
+                  <option v-for="s in sections" :key="s.id" :value="s.id">
+                    {{ s.title }}
                   </option>
                 </select>
                 <div

@@ -19,6 +19,10 @@ export function useAuthState() {
       'admin-coupons-list',
       'admin-dashboard-summary',
       'admin-pricing-data',
+      'admin-sections-list',
+      'admin-espresso-data',
+      'admin-catalog-list',
+      'admin-shipping-config',
       'admin-faqs-list',
       'admin-settings-content',
     ]);
