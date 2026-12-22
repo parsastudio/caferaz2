@@ -37,6 +37,15 @@ export default defineNuxtConfig({
           content: 'رست تخصصی و فروش مستقیم قهوه میکس ویژه اسپرسو با امکان شخصی‌سازی درصد عربیکا و روبوستا',
         },
       ],
+      link: [
+        {
+          rel: 'preload',
+          href: '/Vazirmatn.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: 'anonymous',
+        },
+      ],
     },
   },
   runtimeConfig: {

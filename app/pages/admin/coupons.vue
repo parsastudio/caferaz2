@@ -71,6 +71,28 @@ const formValidTo = ref('');
 const formMaxDiscountAmount = ref(0);
 const formAllowStacking = ref(false);
 const formError = ref<string | null>(null);
+const couponSearch = ref('');
+const couponStatusFilter = ref<'all' | 'active' | 'inactive' | 'expired'>('all');
+
+watch(formDiscountType, (nextType) => {
+  if (nextType === 'percentage' && formDiscountValue.value > 100) {
+    formDiscountValue.value = 10;
+  }
+});
+
+const filteredCoupons = computed(() => {
+  const q = couponSearch.value.trim().toLowerCase();
+  return coupons.value.filter((c) => {
+    const expired = isCouponExpired(c);
+    if (couponStatusFilter.value === 'active' && (!c.isActive || expired)) {
+      return false;
+    }
+    if (couponStatusFilter.value === 'inactive' && c.isActive) return false;
+    if (couponStatusFilter.value === 'expired' && !expired) return false;
+    if (!q) return true;
+    return c.code.toLowerCase().includes(q);
+  });
+});
 
 function syncGlobalPublicCoupons() {
   globalPublicCoupons.value = coupons.value
@@ -89,17 +111,11 @@ const codeCouponsCount = computed(
   () => coupons.value.filter((c) => c.type === 'user_code').length,
 );
 
-const tehranTodayTimestamp = computed(() => {
-  const tehranTodayStr = getTehranTodayString();
-  return new Date(`${tehranTodayStr}T12:00:00.000Z`).getTime();
-});
+const tehranTodayStr = computed(() => getTehranTodayString());
 
 function isCouponExpired(coupon: AdminCouponDto): boolean {
   if (!coupon.validTo) return false;
-  return (
-    tehranTodayTimestamp.value >
-    new Date(coupon.validTo).setUTCHours(23, 59, 59, 999)
-  );
+  return !isCouponDateWithinRange({ validTo: coupon.validTo }, tehranTodayStr.value);
 }
 
 function resetCreateForm() {
@@ -362,11 +378,29 @@ async function handleCreateCoupon() {
           </BaseButton>
         </div>
 
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <input
+            v-model="couponSearch"
+            type="text"
+            placeholder="جستجو بر اساس کد کوپن..."
+            class="flex-1 bg-stone-900 border border-stone-800 focus:border-gold-500 rounded-xl px-4 py-2 text-xs text-stone-100 outline-none"
+          />
+          <select
+            v-model="couponStatusFilter"
+            class="bg-stone-900 border border-stone-800 focus:border-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-200 outline-none"
+          >
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+            <option value="expired">منقضی شده</option>
+          </select>
+        </div>
+
         <div
-          v-if="coupons.length === 0"
+          v-if="filteredCoupons.length === 0"
           class="text-center py-16 border border-dashed border-stone-850 bg-stone-900/10 rounded-2xl"
         >
-          <p class="text-xs text-stone-500">تاکنون کوپنی تعریف نشده است.</p>
+          <p class="text-xs text-stone-500">کوپنی مطابق فیلتر انتخابی یافت نشد.</p>
         </div>
 
         <div
@@ -374,7 +408,7 @@ async function handleCreateCoupon() {
           class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           <div
-            v-for="coupon in coupons"
+            v-for="coupon in filteredCoupons"
             :key="coupon.id"
             :class="[
               'relative bg-stone-900/40 border border-stone-800 rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-300',
@@ -435,7 +469,8 @@ async function handleCreateCoupon() {
 
               <div class="text-right">
                 <span
-                  class="text-lg font-black tracking-widest text-gold-500 font-sans"
+                  dir="ltr"
+                  class="inline-block text-lg font-black tracking-widest text-gold-500 font-sans"
                 >
                   {{ coupon.code }}
                 </span>

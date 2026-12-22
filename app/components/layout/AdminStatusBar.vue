@@ -20,6 +20,9 @@ defineProps<Props>();
 const emit = defineEmits<{
   (e: 'logout'): void;
 }>();
+
+const route = useRoute();
+const isHomePage = computed(() => route.path === '/');
 </script>
 
 <template>
@@ -41,6 +44,7 @@ const emit = defineEmits<{
 
         <div class="flex md:hidden items-center gap-1.5">
           <NuxtLink
+            v-if="!isHomePage"
             to="/"
             class="bg-stone-800/80 hover:bg-stone-750 text-stone-300 border border-stone-800 font-bold px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 text-[11px]"
           >
@@ -49,6 +53,7 @@ const emit = defineEmits<{
           </NuxtLink>
           <button
             type="button"
+            aria-label="خروج از مدیریت"
             :disabled="isLoggingOut"
             class="p-1 text-stone-400 hover:text-red-400 rounded-lg border border-stone-800 transition-all cursor-pointer flex items-center justify-center disabled:opacity-50"
             title="خروج از مدیریت"
@@ -99,6 +104,7 @@ const emit = defineEmits<{
 
       <div class="hidden md:flex items-center gap-3 shrink-0">
         <NuxtLink
+          v-if="!isHomePage"
           to="/"
           class="bg-stone-800 hover:bg-stone-750 text-stone-300 border border-stone-800 hover:border-stone-700 font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5"
         >
@@ -115,6 +121,7 @@ const emit = defineEmits<{
 
         <button
           type="button"
+          aria-label="خروج از مدیریت"
           :disabled="isLoggingOut"
           class="p-1.5 text-stone-400 hover:text-red-400 hover:bg-red-500/5 rounded-lg border border-stone-800 transition-all cursor-pointer flex items-center justify-center disabled:opacity-50"
           title="خروج از مدیریت"

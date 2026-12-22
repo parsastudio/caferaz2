@@ -61,6 +61,11 @@ function isFaqDirty(faq: FaqItem): boolean {
   return q !== faq.question || a !== faq.answer;
 }
 
+function revertFaq(faq: FaqItem) {
+  draftQuestions.value[faq.id] = faq.question;
+  draftAnswers.value[faq.id] = faq.answer;
+}
+
 async function handleCreateFaq() {
   if (isCreating.value) return;
   if (!newQuestion.value.trim() || !newAnswer.value.trim()) {
@@ -148,6 +153,8 @@ async function executeDeleteFaq() {
 
     faqs.value = faqs.value.filter((item) => item.id !== id);
     globalFaqs.value = faqs.value;
+    delete draftQuestions.value[id];
+    delete draftAnswers.value[id];
     toast.success(res.message || 'سوال متداول حذف شد.');
     confirmDeleteId.value = null;
   } catch (err) {
@@ -194,7 +201,7 @@ async function executeDeleteFaq() {
       <div class="space-y-6">
         <!-- فرم افزودن سریع سوال جدید -->
         <div
-          class="bg-stone-900/40 border border-gold-500/20 bg-gold-500/5 p-5 sm:p-6 rounded-3xl space-y-4"
+          class="bg-gold-500/5 border border-gold-500/20 p-5 sm:p-6 rounded-3xl space-y-4"
         >
           <div
             class="flex items-center gap-2.5 border-b border-gold-500/10 pb-3"
@@ -304,6 +311,15 @@ async function executeDeleteFaq() {
                 </div>
 
                 <div class="flex items-center gap-2 self-end sm:self-auto">
+                  <BaseButton
+                    v-if="isFaqDirty(faq)"
+                    size="sm"
+                    variant="ghost"
+                    class="h-8 px-2.5 text-xs text-stone-400 hover:text-stone-100 rounded-lg"
+                    @click="revertFaq(faq)"
+                  >
+                    <RotateCcw class="w-3.5 h-3.5" />
+                  </BaseButton>
                   <BaseButton
                     size="sm"
                     :disabled="savingId === faq.id || !isFaqDirty(faq)"

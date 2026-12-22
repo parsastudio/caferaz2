@@ -10,7 +10,6 @@ export default defineEventHandler(async (event) => {
     totalCommentsRow,
     totalRevenueRow,
     productDto,
-    authStatus,
   ] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
@@ -36,7 +35,6 @@ export default defineEventHandler(async (event) => {
       .from(orders)
       .where(ne(orders.status, 'cancelled')),
     getFullProductDto(),
-    resolveGlobalStatusBarData(event),
   ]);
 
   return {
@@ -45,6 +43,5 @@ export default defineEventHandler(async (event) => {
     pendingOrders: pendingOrdersRow[0]?.count ?? 0,
     totalComments: totalCommentsRow[0]?.count ?? 0,
     product: productDto,
-    authStatus,
   };
 });

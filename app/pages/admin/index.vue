@@ -114,8 +114,9 @@ watch(
             </div>
           </div>
 
-          <div
-            class="bg-stone-900/40 border border-gold-500/20 bg-gold-500/5 rounded-2xl p-6 flex items-center justify-between relative overflow-hidden"
+          <NuxtLink
+            to="/admin/orders"
+            class="bg-gold-500/5 hover:bg-gold-500/10 border border-gold-500/20 rounded-2xl p-6 flex items-center justify-between relative overflow-hidden transition-colors"
           >
             <div class="absolute top-0 right-0 w-1.5 h-full bg-gold-500" />
             <div class="space-y-1">
@@ -123,7 +124,7 @@ watch(
                 سفارش‌های در حال انجام
               </span>
               <span
-                class="text-lg font-black text-gold-500 flex items-center gap-1.5 font-sans"
+                class="text-lg font-black text-gold-500 flex items-center gap-1.5 font-sans tabular-nums"
               >
                 {{ toPersianDigits(data.pendingOrders) }} مورد
               </span>
@@ -133,7 +134,7 @@ watch(
             >
               <Clock class="w-5 h-5" :stroke-width="1.5" />
             </div>
-          </div>
+          </NuxtLink>
 
           <div
             class="bg-stone-900/40 border border-stone-800 rounded-2xl p-6 flex items-center justify-between"
@@ -170,9 +171,11 @@ watch(
               </div>
               <div class="flex justify-between items-center text-xs">
                 <span class="text-stone-400">موجودی فیزیکی کل:</span>
-                <span class="font-bold text-gold-400 font-sans">
+                <span class="font-bold text-gold-400 font-sans tabular-nums">
                   {{
-                    toPersianDigits((data.product.stockGrams / 1000).toFixed(1))
+                    toPersianDigits(
+                      (data.product.stockGrams / 1000).toFixed(1).replace('.', '٫'),
+                    )
                   }}
                   کیلوگرم
                 </span>

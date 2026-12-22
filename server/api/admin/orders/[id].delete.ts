@@ -43,11 +43,8 @@ export default defineEventHandler(async (event) => {
     await tx.delete(orders).where(eq(orders.id, orderId));
   });
 
-  const authStatus = await resolveGlobalStatusBarData(event);
-
   return {
     success: true,
     message: 'سفارش با موفقیت از سیستم حذف گردید.',
-    authStatus,
   };
 });

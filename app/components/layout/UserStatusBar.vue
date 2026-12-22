@@ -13,6 +13,9 @@ defineProps<Props>();
 const emit = defineEmits<{
   (e: 'logout'): void;
 }>();
+
+const route = useRoute();
+const isHomePage = computed(() => route.path === '/');
 </script>
 
 <template>
@@ -51,6 +54,7 @@ const emit = defineEmits<{
         class="flex items-center justify-end gap-2 md:gap-3 pt-2.5 md:pt-0 border-t border-stone-800/60 md:border-t-0 w-full md:w-auto"
       >
         <NuxtLink
+          v-if="!isHomePage"
           to="/"
           class="bg-stone-850 md:bg-stone-800 hover:bg-stone-750 text-stone-300 border border-stone-800 hover:border-stone-700 font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-[11px] md:text-xs"
         >
@@ -67,6 +71,7 @@ const emit = defineEmits<{
 
         <button
           type="button"
+          :aria-label="layoutCopy.logoutTitle"
           :disabled="isLoggingOut"
           class="p-1.5 text-stone-400 hover:text-red-400 hover:bg-red-500/5 rounded-lg border border-stone-855 transition-all cursor-pointer flex items-center justify-center disabled:opacity-50"
           :title="layoutCopy.logoutTitle"

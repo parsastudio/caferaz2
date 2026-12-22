@@ -10,6 +10,14 @@ import {
   RotateCcw,
 } from 'lucide-vue-next';
 
+useSeoMeta({
+  robots: 'noindex, nofollow',
+});
+
+definePageMeta({
+  middleware: ['user-auth'],
+});
+
 const { siteContent } = useSiteData();
 const { isLoggingOut, logoutUser, setAuthStatus } = useAuthState();
 
@@ -45,7 +53,26 @@ watch(error, async (err) => {
 
 const user = computed(() => data.value?.user ?? null);
 const orders = computed(() => data.value?.orders ?? []);
-const latestOrder = computed(() => orders.value[0] ?? null);
+const latestOrder = computed(
+  () =>
+    orders.value.find(
+      (o) => o.status === 'pending' || o.status === 'unreviewed',
+    ) ?? null,
+);
+
+function getOrderTotalWeight(order: OrderDto): number {
+  if (order.items.length > 0) {
+    return order.items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
+  }
+  return order.weightGrams * order.quantity;
+}
+
+function getOrderTotalPacks(order: OrderDto): number {
+  if (order.items.length > 0) {
+    return order.items.reduce((sum, it) => sum + it.quantity, 0);
+  }
+  return order.quantity;
+}
 </script>
 
 <template>
@@ -251,8 +278,8 @@ const latestOrder = computed(() => orders.value[0] ?? null);
                       {{ pCopy.invoicePackagingSpecs }}
                     </span>
                     <p class="text-stone-200 font-sans">
-                      {{ formatPersianNumber(order.weightGrams) }} گرم (تعداد:
-                      {{ toPersianDigits(order.quantity) }} بسته)
+                      وزن کل: {{ formatPersianNumber(getOrderTotalWeight(order)) }} گرم (
+                      {{ toPersianDigits(getOrderTotalPacks(order)) }} بسته)
                     </p>
                   </div>
                   <div class="space-y-1">
@@ -281,11 +308,17 @@ const latestOrder = computed(() => orders.value[0] ?? null);
 
             <div
               v-else
-              class="text-center py-12 border border-dashed border-stone-850 rounded-2xl bg-stone-900/10"
+              class="text-center py-12 border border-dashed border-stone-850 rounded-2xl bg-stone-900/10 space-y-4"
             >
               <p class="text-xs text-stone-500">
                 {{ pCopy.emptyHistoryText }}
               </p>
+              <NuxtLink
+                to="/"
+                class="inline-flex items-center justify-center bg-primary text-primary-foreground font-black px-5 py-2.5 rounded-xl text-xs hover:bg-primary/85 transition-colors"
+              >
+                ثبت اولین سفارش قهوه
+              </NuxtLink>
             </div>
           </div>
         </div>

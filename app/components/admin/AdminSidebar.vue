@@ -46,10 +46,11 @@ const menuItems = [
     <!-- ۱. سایدبار دسکتاپ -->
     <div
       :style="{ width: isCollapsed ? '80px' : '280px' }"
-      class="hidden md:flex relative h-screen sticky top-0 bg-stone-900 border-l border-stone-800 flex-col justify-between py-6 shrink-0 z-40 select-none transition-all duration-300"
+      class="hidden md:flex relative h-screen sticky top-0 bg-stone-900 border-l border-stone-800 flex-col justify-between py-6 shrink-0 z-40 select-none transition-[width] duration-200"
     >
       <button
         type="button"
+        :aria-label="isCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
         class="absolute top-8 -left-3.5 w-7 h-7 rounded-full bg-gold-500 hover:bg-gold-600 text-stone-950 items-center justify-center border border-stone-900 shadow-md cursor-pointer transition-colors z-50 flex"
         @click="isCollapsed = !isCollapsed"
       >
@@ -86,8 +87,10 @@ const menuItems = [
             v-for="item in menuItems"
             :key="item.path"
             :to="item.path"
+            :title="isCollapsed ? item.label : undefined"
+            :aria-current="currentPath === item.path ? 'page' : undefined"
             :class="[
-              'flex items-center rounded-xl p-3 cursor-pointer transition-all duration-150 relative',
+              'flex items-center rounded-xl p-3 cursor-pointer transition-colors duration-150 relative',
               currentPath === item.path
                 ? 'text-gold-400 bg-gold-500/10 border-r-2 border-gold-500'
                 : 'text-stone-400 hover:text-stone-200 hover:bg-stone-850',
@@ -149,8 +152,9 @@ const menuItems = [
         v-for="item in menuItems"
         :key="item.path"
         :to="item.path"
+        :aria-current="currentPath === item.path ? 'page' : undefined"
         :class="[
-          'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0 transition-all cursor-pointer',
+          'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer',
           currentPath === item.path
             ? 'bg-gold-500 text-stone-950 font-black shadow-sm'
             : 'bg-stone-950/70 text-stone-300 hover:text-stone-100 border border-stone-800',
@@ -163,6 +167,26 @@ const menuItems = [
         />
         <span>{{ item.label }}</span>
       </NuxtLink>
+
+      <NuxtLink
+        to="/"
+        aria-label="مشاهده وب‌سایت"
+        title="مشاهده وب‌سایت"
+        class="p-2 rounded-xl bg-stone-950/70 text-stone-300 hover:text-gold-400 border border-stone-800 shrink-0 mr-auto"
+      >
+        <Home class="w-3.5 h-3.5" />
+      </NuxtLink>
+      <button
+        type="button"
+        aria-label="خروج از پنل مدیریت"
+        title="خروج از پنل مدیریت"
+        :disabled="isLoggingOut"
+        class="p-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 shrink-0 disabled:opacity-50"
+        @click="emit('logout')"
+      >
+        <Loader2 v-if="isLoggingOut" class="w-3.5 h-3.5 animate-spin" />
+        <LogOut v-else class="w-3.5 h-3.5" />
+      </button>
     </div>
   </div>
 </template>

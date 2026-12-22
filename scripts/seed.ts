@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { db, pool } from './index';
+import { db, pool } from '../server/db';
 import {
   products,
   pricing,
@@ -11,17 +11,17 @@ import {
   comments,
   options,
   otpRecords,
-} from './schema';
-import { generateId, hashPasswordAsync } from '../utils/crypto';
-import { DEFAULT_SITE_CONTENT } from '../../app/domain/content.schema';
+} from '../server/db/schema';
+import { generateId, hashPasswordAsync } from '../server/utils/crypto';
+import { DEFAULT_SITE_CONTENT } from '../app/domain/content.schema';
 import {
   DEFAULT_PRODUCT_PRICING,
   DEFAULT_STOCK_GRAMS,
   DEFAULT_TEHRAN_DELIVERY_FEE,
   DEFAULT_OTHER_CITIES_DELIVERY_FEE,
   DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
-} from '../../app/domain/product.schema';
-import { DEFAULT_FAQS } from '../../app/domain/faq.schema';
+} from '../app/domain/product.schema';
+import { DEFAULT_FAQS } from '../app/domain/faq.schema';
 
 async function main() {
   if (
@@ -94,66 +94,6 @@ async function main() {
     },
   ]);
 
-  await db.insert(orders).values([
-    {
-      id: 'ORD-9824',
-      userId: 'usr_default_1',
-      couponId: 'cp_direct_spring',
-      customerName: 'علیرضا شفیعی',
-      customerPhone: '09121112233',
-      customerAddress:
-        'تهران، میدان ونک، خیابان گاندی، کوچه چهارم، پلاک ۱۲، واحد ۳',
-      destination: 'tehran',
-      tehranZone: null,
-      paymentMethod: 'cod',
-      paymentStatus: 'cod',
-      shippingFee: DEFAULT_TEHRAN_DELIVERY_FEE,
-      createdAt: new Date('2026-05-30T10:15:00.000Z'),
-      status: 'completed',
-      finalPrice: 3600000 + DEFAULT_TEHRAN_DELIVERY_FEE,
-    },
-    {
-      id: 'ORD-7612',
-      userId: 'usr_default_2',
-      couponId: 'cp_direct_spring',
-      customerName: 'سارا فلاحی',
-      customerPhone: '09354445566',
-      customerAddress: 'شیراز، بلوار ارم، کوچه بنفشه، ساختمان طلوع، طبقه همکف',
-      destination: 'other',
-      tehranZone: null,
-      paymentMethod: 'online',
-      paymentStatus: 'unpaid',
-      postalCode: '7145698231',
-      shippingFee: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-      createdAt: new Date('2026-05-29T18:40:00.000Z'),
-      status: 'unreviewed',
-      finalPrice: 1980000 + DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-    },
-  ]);
-
-  await db.insert(orderItems).values([
-    {
-      id: 'item_9824_1',
-      orderId: 'ORD-9824',
-      productId: mainProductId,
-      weightGrams: 1000,
-      quantity: 2,
-      blend: '۵۰٪ روبوستا / ۵۰٪ عربیکا',
-      grind: 'آسیاب اسپرسو (دستگاه برقی)',
-      price: 1800000,
-    },
-    {
-      id: 'item_7612_1',
-      orderId: 'ORD-7612',
-      productId: mainProductId,
-      weightGrams: 500,
-      quantity: 2,
-      blend: '۱۰۰٪ عربیکا',
-      grind: 'دانه کامل (آسیاب نشده)',
-      price: 990000,
-    },
-  ]);
-
   await db.insert(coupons).values([
     {
       id: 'cp_direct_spring',
@@ -187,13 +127,70 @@ async function main() {
     },
   ]);
 
+  await db.insert(orders).values([
+    {
+      id: 'ORD-9824',
+      userId: 'usr_default_1',
+      couponId: 'cp_direct_spring',
+      customerName: 'علیرضا شفیعی',
+      customerPhone: '09121112233',
+      customerAddress:
+        'تهران، میدان ونک، خیابان گاندی، کوچه چهارم، پلاک ۱۲، واحد ۳',
+      destination: 'tehran',
+      paymentMethod: 'cod',
+      paymentStatus: 'cod',
+      shippingFee: DEFAULT_TEHRAN_DELIVERY_FEE,
+      createdAt: new Date('2026-05-30T10:15:00.000Z'),
+      status: 'completed',
+      finalPrice: 3600000 + DEFAULT_TEHRAN_DELIVERY_FEE,
+    },
+    {
+      id: 'ORD-7612',
+      userId: 'usr_default_2',
+      couponId: 'cp_direct_spring',
+      customerName: 'سارا فلاحی',
+      customerPhone: '09354445566',
+      customerAddress: 'شیراز، بلوار ارم، کوچه بنفشه، ساختمان طلوع، طبقه همکف',
+      destination: 'other',
+      paymentMethod: 'online',
+      paymentStatus: 'unpaid',
+      postalCode: '7145698231',
+      shippingFee: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+      createdAt: new Date('2026-05-29T18:40:00.000Z'),
+      status: 'unreviewed',
+      finalPrice: 1980000 + DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+    },
+  ]);
+
+  await db.insert(orderItems).values([
+    {
+      id: 'item_9824_1',
+      orderId: 'ORD-9824',
+      productId: mainProductId,
+      weightGrams: 1000,
+      quantity: 2,
+      blend: '۵۰٪ روبوستا / ۵۰٪ عربیکا',
+      grind: 'آسیاب اسپرسو (دستگاه برقی)',
+      price: 1800000,
+    },
+    {
+      id: 'item_7612_1',
+      orderId: 'ORD-7612',
+      productId: mainProductId,
+      weightGrams: 500,
+      quantity: 2,
+      blend: '۱۰۰٪ عربیکا',
+      grind: 'دانه کامل (آسیاب نشده)',
+      price: 990000,
+    },
+  ]);
+
   await db.insert(comments).values([
     {
       id: 'comm_1',
       productId: mainProductId,
       userId: 'usr_default_1',
       firstName: 'سهراب',
-      lastName: 'کریمی',
       rating: 5,
       commentText:
         'کیفیت طعم و یکدستی دانه‌ها عالی بود. برای کافه سفارش دادم و مشتری‌ها واقعاً از غلظت قهوه و طعم یاد شکلاتی راضی هستند.',
@@ -206,7 +203,6 @@ async function main() {
       productId: mainProductId,
       userId: null,
       firstName: 'پشتیبان کافه راز',
-      lastName: '',
       rating: null,
       commentText:
         'سلام جناب کریمی عزیز، خوشحالیم که پکیج قهوه کافه راز رضایت مشتریان ارزشمند شما را به همراه داشته است.',
@@ -219,7 +215,6 @@ async function main() {
       productId: mainProductId,
       userId: null,
       firstName: 'مریم',
-      lastName: 'احمدی',
       rating: 4,
       commentText:
         'عطر قهوه فوق‌العاده است. برای موکاپات روگازی آسیاب گرفتم و واقعاً طعم غلیظ و مناسبی داره. بسته‌بندی هم کاملاً پلمپ و مرتب بود.',

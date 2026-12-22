@@ -27,6 +27,7 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
         v-for="blend in productCopy.blends"
         :key="blend.value"
         type="button"
+        :aria-pressed="selectedBlend === blend.value"
         :class="[
           'p-3.5 rounded-xl border text-right transition-all duration-200 flex flex-col justify-between gap-1 cursor-pointer relative overflow-hidden',
           selectedBlend === blend.value
@@ -77,11 +78,12 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
             v-if="blendProfile.robusta > 0"
             :style="{ width: `${blendProfile.robusta}%` }"
             :class="[
-              'h-full bg-gradient-to-l from-stone-800 to-stone-700 flex items-center justify-center relative text-center min-w-[44px] transition-all duration-300',
+              'h-full bg-gradient-to-l from-stone-800 to-stone-700 flex items-center justify-center relative text-center min-w-0 transition-all duration-300',
               blendProfile.arabica === 0 ? 'rounded-full' : 'rounded-r-full',
             ]"
           >
             <span
+              v-if="blendProfile.robusta >= 18"
               class="text-[9px] font-black text-stone-300 px-1 truncate select-none font-sans"
             >
               {{ toPersianDigits(blendProfile.robusta) }}٪
@@ -92,11 +94,12 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
             v-if="blendProfile.arabica > 0"
             :style="{ width: `${blendProfile.arabica}%` }"
             :class="[
-              'h-full bg-gradient-to-r from-gold-500 to-gold-400 flex items-center justify-center relative text-center min-w-[44px] transition-all duration-300',
+              'h-full bg-gradient-to-r from-gold-500 to-gold-400 flex items-center justify-center relative text-center min-w-0 transition-all duration-300',
               blendProfile.robusta === 0 ? 'rounded-full' : 'rounded-l-full',
             ]"
           >
             <span
+              v-if="blendProfile.arabica >= 18"
               class="text-[9px] font-black text-stone-950 px-1 truncate select-none font-sans"
             >
               {{ toPersianDigits(blendProfile.arabica) }}٪
@@ -120,7 +123,14 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
                 {{ toPersianDigits(blendProfile.caffeine) }}٪
               </span>
             </span>
-            <div class="h-2 w-full bg-stone-950 rounded-full overflow-hidden">
+            <div
+              class="h-2 w-full bg-stone-950 rounded-full overflow-hidden"
+              role="progressbar"
+              :aria-label="productCopy.caffeineLabel"
+              :aria-valuenow="blendProfile.caffeine"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
               <div
                 :style="{ width: `${blendProfile.caffeine}%` }"
                 class="h-full bg-gold-500 transition-all duration-300"
@@ -140,7 +150,14 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
                 {{ toPersianDigits(blendProfile.body) }}٪
               </span>
             </span>
-            <div class="h-2 w-full bg-stone-950 rounded-full overflow-hidden">
+            <div
+              class="h-2 w-full bg-stone-950 rounded-full overflow-hidden"
+              role="progressbar"
+              :aria-label="productCopy.bodyLabel"
+              :aria-valuenow="blendProfile.body"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
               <div
                 :style="{ width: `${blendProfile.body}%` }"
                 class="h-full bg-stone-50 transition-all duration-300"
@@ -160,7 +177,14 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
                 {{ toPersianDigits(blendProfile.aroma) }}٪
               </span>
             </span>
-            <div class="h-2 w-full bg-stone-950 rounded-full overflow-hidden">
+            <div
+              class="h-2 w-full bg-stone-950 rounded-full overflow-hidden"
+              role="progressbar"
+              :aria-label="productCopy.aromaLabel"
+              :aria-valuenow="blendProfile.aroma"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
               <div
                 :style="{ width: `${blendProfile.aroma}%` }"
                 class="h-full bg-gold-400 transition-all duration-300"

@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full max-w-7xl mx-auto px-4 py-12" dir="rtl">
+  <div class="w-full max-w-7xl mx-auto px-4 py-8 sm:py-12" dir="rtl">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-5 space-y-6">
         <BaseSkeleton class="aspect-square w-full rounded-3xl" />

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbClient, DbTransaction } from '../db';
 
@@ -29,6 +29,70 @@ export async function getOption<T>(
   }
 }
 
+export async function getOptionsMap(
+  keys: string[],
+  executor: DbClient | DbTransaction = db,
+): Promise<Map<string, unknown>> {
+  const map = new Map<string, unknown>();
+  if (keys.length === 0) return map;
+
+  const rows = await executor
+    .select({ key: options.key, value: options.value })
+    .from(options)
+    .where(inArray(options.key, keys));
+
+  for (const row of rows) {
+    map.set(row.key, row.value);
+  }
+  return map;
+}
+
+export async function getShippingOptionsFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<{
+  tehranDeliveryFee: number;
+  otherCitiesDeliveryFee: number;
+  freeShippingMinWeightGrams: number | null;
+}> {
+  const map = await getOptionsMap(
+    [
+      'tehran_delivery_fee',
+      'other_cities_delivery_fee',
+      'free_shipping_min_weight_grams',
+    ],
+    executor,
+  );
+
+  const tehranRaw = map.get('tehran_delivery_fee');
+  const otherRaw = map.get('other_cities_delivery_fee');
+  const freeRaw = map.get('free_shipping_min_weight_grams');
+
+  return {
+    tehranDeliveryFee:
+      typeof tehranRaw === 'number' &&
+      Number.isFinite(tehranRaw) &&
+      tehranRaw >= 0
+        ? Math.floor(tehranRaw)
+        : DEFAULT_TEHRAN_DELIVERY_FEE,
+    otherCitiesDeliveryFee:
+      typeof otherRaw === 'number' &&
+      Number.isFinite(otherRaw) &&
+      otherRaw >= 0
+        ? Math.floor(otherRaw)
+        : DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+    freeShippingMinWeightGrams:
+      freeRaw === undefined
+        ? DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS
+        : freeRaw === null || freeRaw === 0
+          ? null
+          : typeof freeRaw === 'number' &&
+              Number.isFinite(freeRaw) &&
+              freeRaw >= 500
+            ? Math.floor(freeRaw)
+            : null,
+  };
+}
+
 export async function lockOptionForUpdate<T>(
   key: string,
   tx: DbTransaction,
@@ -50,20 +114,24 @@ export async function setOption(
 ): Promise<void> {
   await executor
     .insert(options)
-    .values({ key, value })
+    .values({ key, value, updatedAt: new Date() })
     .onConflictDoUpdate({
       target: options.key,
-      set: { value },
+      set: { value, updatedAt: new Date() },
     });
 }
 
 export async function getSiteContentFromDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<SiteContent> {
-  const raw = await getOption('site_content', executor);
-  return raw
-    ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, raw)
-    : DEFAULT_SITE_CONTENT;
+  const load = async () => {
+    const raw = await getOption('site_content', executor);
+    return raw
+      ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, raw)
+      : DEFAULT_SITE_CONTENT;
+  };
+  if (executor !== db) return load();
+  return getCachedCatalogValue('site_content', load);
 }
 
 export async function saveSiteContentToDb(
@@ -71,15 +139,20 @@ export async function saveSiteContentToDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<void> {
   await setOption('site_content', content, executor);
+  invalidateCatalogCache('site_content');
 }
 
 export async function getFaqsFromDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<FaqItem[]> {
-  const raw = await getOption('site_faq', executor);
-  if (raw === undefined) return DEFAULT_FAQS;
-  const parsed = z.array(FaqItemSchema).safeParse(raw);
-  return parsed.success ? parsed.data : DEFAULT_FAQS;
+  const load = async () => {
+    const raw = await getOption('site_faq', executor);
+    if (raw === undefined) return DEFAULT_FAQS;
+    const parsed = z.array(FaqItemSchema).safeParse(raw);
+    return parsed.success ? parsed.data : DEFAULT_FAQS;
+  };
+  if (executor !== db) return load();
+  return getCachedCatalogValue('site_faq', load);
 }
 
 export async function saveFaqsToDb(
@@ -87,38 +160,7 @@ export async function saveFaqsToDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<void> {
   await setOption('site_faq', faqs, executor);
-}
-
-export async function getTehranDeliveryFeeFromDb(
-  executor: DbClient | DbTransaction = db,
-): Promise<number> {
-  const val = await getOption<unknown>('tehran_delivery_fee', executor);
-  return typeof val === 'number' && Number.isFinite(val) && val >= 0
-    ? Math.floor(val)
-    : DEFAULT_TEHRAN_DELIVERY_FEE;
-}
-
-export async function getOtherCitiesDeliveryFeeFromDb(
-  executor: DbClient | DbTransaction = db,
-): Promise<number> {
-  const val = await getOption<unknown>('other_cities_delivery_fee', executor);
-  return typeof val === 'number' && Number.isFinite(val) && val >= 0
-    ? Math.floor(val)
-    : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
-}
-
-export async function getFreeShippingMinWeightGramsFromDb(
-  executor: DbClient | DbTransaction = db,
-): Promise<number | null> {
-  const val = await getOption<unknown>(
-    'free_shipping_min_weight_grams',
-    executor,
-  );
-  if (val === undefined) return DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS;
-  if (val === null || val === 0) return null;
-  return typeof val === 'number' && Number.isFinite(val) && val >= 500
-    ? Math.floor(val)
-    : null;
+  invalidateCatalogCache('site_faq');
 }
 
 export async function getLastRoastDateFromDb(): Promise<string | null> {

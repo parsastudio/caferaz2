@@ -23,18 +23,6 @@ export async function issueOtpCode(
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const twoMinutesAgo = new Date(now.getTime() - 2 * 60 * 1000);
-  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-
-  if (Math.random() < 0.1) {
-    await db
-      .delete(otpRecords)
-      .where(
-        or(
-          lt(otpRecords.createdAt, oneDayAgo),
-          and(eq(otpRecords.used, true), lt(otpRecords.expiresAt, oneHourAgo)),
-        ),
-      );
-  }
 
   // ۱. بررسی سقف کلی درخواست‌های یک IP در ساعت (حداکثر ۴۰ درخواست)
   const [ipUsage] = await db

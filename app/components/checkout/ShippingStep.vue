@@ -48,7 +48,9 @@ const emit = defineEmits<{
 
 function handlePostalCodeInput(event: Event) {
   const target = event.target as HTMLInputElement;
-  postalCode.value = sanitizeNumericString(target.value);
+  const clean = sanitizeNumericString(target.value).slice(0, 10);
+  target.value = clean;
+  postalCode.value = clean;
 }
 </script>
 
@@ -230,10 +232,12 @@ function handlePostalCodeInput(event: Event) {
             inputmode="numeric"
             maxlength="10"
             dir="ltr"
+            :disabled="destination !== 'other'"
+            :tabindex="destination === 'other' ? 0 : -1"
             :value="postalCode"
             :placeholder="checkoutCopy.postalCodePlaceholder"
             :class="[
-              'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest',
+              'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest tabular-nums',
               fieldErrors.postalCode
                 ? 'border-destructive/60 focus:border-destructive'
                 : 'border-stone-800 focus:border-gold-500 focus:ring-gold-500',
@@ -258,7 +262,7 @@ function handlePostalCodeInput(event: Event) {
 
       <div
         v-if="destination === 'other'"
-        class="w-full bg-stone-950 border border-gold-500/30 bg-gold-500/5 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between min-h-[50px]"
+        class="w-full bg-gold-500/5 border border-gold-500/30 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between min-h-[50px]"
       >
         <div class="flex items-center gap-2.5">
           <div
@@ -369,13 +373,13 @@ function handlePostalCodeInput(event: Event) {
       </label>
       <div class="flex gap-2">
         <input
+          v-model="couponCode"
           type="text"
           dir="ltr"
-          :value="couponCode"
           :placeholder="checkoutCopy.couponPlaceholder"
           :disabled="Boolean(appliedCoupon) || isApplyingCoupon"
-          class="flex-1 bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 rounded-xl px-3 py-2 text-xs sm:text-sm text-stone-100 outline-none text-left font-sans font-bold tracking-wider"
-          @input="couponCode = ($event.target as HTMLInputElement).value.toUpperCase()"
+          class="flex-1 bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 rounded-xl px-3 py-2 text-xs sm:text-sm text-stone-100 outline-none text-left font-sans font-bold tracking-wider uppercase"
+          @keydown.enter.prevent="emit('applyCoupon')"
         />
         <BaseButton
           v-if="appliedCoupon"

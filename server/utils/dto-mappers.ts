@@ -8,9 +8,9 @@ type DbUserRow = typeof users.$inferSelect;
 export function toProductDto(
   product: DbProductRow,
   pricingRow: DbPricingRow | null | undefined,
-  tehranDeliveryFee = 100000,
-  otherCitiesDeliveryFee = 200000,
-  freeShippingMinWeightGrams: number | null = 3000,
+  tehranDeliveryFee = DEFAULT_TEHRAN_DELIVERY_FEE,
+  otherCitiesDeliveryFee = DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+  freeShippingMinWeightGrams: number | null = DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
   lastRoastDate: string | null = null,
 ): ProductDto {
   return {

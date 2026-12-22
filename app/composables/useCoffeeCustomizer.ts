@@ -4,6 +4,7 @@ export function useCoffeeCustomizer(
   serverTodayStr: Ref<string>,
 ) {
   const { siteContent } = useSiteData();
+  const toast = useToast();
 
   const selectedWeight = useState<number>('caferaz_sel_weight', () => 500);
   const isCustomWeight = useState<boolean>('caferaz_sel_is_custom', () => false);
@@ -17,19 +18,7 @@ export function useCoffeeCustomizer(
     () => STATIC_GRINDS[0]?.value ?? 'دانه کامل (آسیاب نشده)',
   );
   const quantity = useState<number>('caferaz_sel_qty', () => 1);
-  const draftPacks = useState<CustomizerDraftPack[]>(
-    'caferaz_draft_packs',
-    () => [],
-  );
-
-  const checkoutModalOpen = useState<boolean>(
-    'caferaz_checkout_modal_open',
-    () => false,
-  );
-  const checkoutSession = useState<CheckoutSessionData | null>(
-    'caferaz_checkout_session',
-    () => null,
-  );
+  const { checkoutModalOpen, checkoutSession, draftPacks } = useCheckoutState();
 
   const blendProfile = computed(() =>
     getBlendProfile(selectedBlend.value, siteContent.value.product.blends),
@@ -104,11 +93,16 @@ export function useCoffeeCustomizer(
     calculateRemainingStock(availableGramsForCurrent.value, computedWeight.value),
   );
 
-  const isOutOfStock = computed(
-    () =>
+  const isOutOfStock = computed(() => {
+    const totalAvailable = product.value?.stockGrams ?? DEFAULT_STOCK_GRAMS;
+    if (draftPacks.value.length > 0 && remainingStockCount.value <= 0) {
+      return draftWeightGrams.value > totalAvailable;
+    }
+    return (
       quantity.value > remainingStockCount.value ||
-      remainingStockCount.value <= 0,
-  );
+      remainingStockCount.value <= 0
+    );
+  });
 
   const roastInfo = computed(() =>
     getRoastDateDisplayInfo(
@@ -171,6 +165,7 @@ export function useCoffeeCustomizer(
     }
 
     quantity.value = 1;
+    toast.success('بسته به سفارش اضافه شد. اکنون می‌توانید بسته بعدی را تنظیم کنید.');
   }
 
   function removeDraftPack(id: string) {
@@ -180,19 +175,48 @@ export function useCoffeeCustomizer(
   function openCheckoutModal() {
     if (!product.value || isOutOfStock.value) return;
 
+    const itemsToCheckout =
+      draftPacks.value.length > 0 && remainingStockCount.value <= 0
+        ? draftPacks.value.map((p) => ({
+            weightGrams: p.weightGrams,
+            quantity: p.quantity,
+            blend: p.blend,
+            grind: p.grind,
+          }))
+        : allSelectedItems.value;
+
+    const checkoutWeight = itemsToCheckout.reduce(
+      (sum, item) => sum + item.weightGrams * item.quantity,
+      0,
+    );
+    const checkoutQty = itemsToCheckout.reduce(
+      (sum, item) => sum + item.quantity,
+      0,
+    );
+    const checkoutMetrics = calculateMultiItemPriceMetrics({
+      productId: product.value.id,
+      pricing: product.value.pricing,
+      items: itemsToCheckout,
+      blendsList: siteContent.value.product.blends,
+      activeCoupons: activeCoupons.value,
+      serverTodayStr: serverTodayStr.value,
+    });
+
     checkoutSession.value = {
       productId: product.value.id,
-      items: allSelectedItems.value,
-      selectedWeight: totalCombinedWeightGrams.value,
+      items: itemsToCheckout,
+      selectedWeight: checkoutWeight,
       selectedBlend: selectedBlend.value,
       selectedGrind: selectedGrind.value,
-      quantity: totalPackagesCount.value,
-      finalPrice: priceMetrics.value.finalPrice,
-      basePrice: priceMetrics.value.basePrice,
-      directDiscountAmount: priceMetrics.value.directDiscountAmount,
-      conditionalDiscountAmount: priceMetrics.value.conditionalDiscountAmount,
-      tehranDeliveryFee: product.value.tehranDeliveryFee ?? 100000,
-      otherCitiesDeliveryFee: product.value.otherCitiesDeliveryFee ?? 200000,
+      quantity: checkoutQty,
+      finalPrice: checkoutMetrics.finalPrice,
+      basePrice: checkoutMetrics.basePrice,
+      directDiscountAmount: checkoutMetrics.directDiscountAmount,
+      conditionalDiscountAmount: checkoutMetrics.conditionalDiscountAmount,
+      tehranDeliveryFee:
+        product.value.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
+      otherCitiesDeliveryFee:
+        product.value.otherCitiesDeliveryFee ?? DEFAULT_OTHER_CITIES_DELIVERY_FEE,
       freeShippingMinWeightGrams:
         product.value.freeShippingMinWeightGrams ?? null,
       roastInfo: roastInfo.value,

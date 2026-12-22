@@ -18,7 +18,7 @@ interface Props {
   };
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const otp = defineModel<string>('otp', { required: true });
 
@@ -30,11 +30,19 @@ const emit = defineEmits<{
 
 const otpInputRef = ref<{ focusFirst: () => void } | null>(null);
 
+watch(
+  () => props.isSubmitting,
+  (busy, wasBusy) => {
+    if (wasBusy && !busy && props.timer > 0) {
+      nextTick(() => {
+        otpInputRef.value?.focusFirst();
+      });
+    }
+  },
+);
+
 function handleResendClick() {
   emit('resend');
-  nextTick(() => {
-    otpInputRef.value?.focusFirst();
-  });
 }
 
 function formatTime(seconds: number): string {

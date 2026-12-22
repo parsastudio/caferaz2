@@ -123,6 +123,12 @@ function isItemDirty(item: FlattenedContentItem): boolean {
   );
 }
 
+function revertItem(path: string) {
+  if (savedValues.value[path] !== undefined) {
+    values.value[path] = savedValues.value[path];
+  }
+}
+
 async function handleSaveItem(path: string) {
   if (savingPath.value) return;
   const valToSave = values.value[path] ?? '';
@@ -273,12 +279,19 @@ async function handleSaveItem(path: string) {
               <button
                 v-if="searchQuery"
                 type="button"
+                aria-label="پاک کردن جستجو"
                 class="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 hover:text-stone-300 hover:bg-stone-850 rounded-lg cursor-pointer transition-all"
                 @click="searchQuery = ''"
               >
                 <X class="w-4 h-4" />
               </button>
             </div>
+            <p
+              v-if="cleanQuery.length > 0 && cleanQuery.length < 3"
+              class="text-[11px] text-amber-400 font-bold"
+            >
+              برای شروع جستجوی متنی، حداقل ۳ کاراکتر وارد کنید.
+            </p>
           </div>
 
           <!-- فیلتر برچسب‌ها -->
@@ -406,6 +419,15 @@ async function handleSaveItem(path: string) {
                 />
               </div>
 
+              <BaseButton
+                v-if="isItemDirty(item)"
+                variant="ghost"
+                size="sm"
+                class="h-10 px-3 text-xs text-stone-400 hover:text-stone-100 rounded-xl shrink-0 self-end sm:self-auto"
+                @click="revertItem(item.path)"
+              >
+                <RotateCcw class="w-3.5 h-3.5" />
+              </BaseButton>
               <BaseButton
                 :disabled="savingPath === item.path || !isItemDirty(item)"
                 :class="[

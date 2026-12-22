@@ -19,7 +19,7 @@ const variantClasses: Record<NonNullable<Props['variant']>, string> = {
 
 const computedClass = computed(() =>
   cn(
-    'inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all',
+    'inline-flex min-h-5 w-fit shrink-0 items-center justify-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all',
     variantClasses[props.variant],
     props.class,
   ),

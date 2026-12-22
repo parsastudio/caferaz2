@@ -43,7 +43,6 @@ export const BaseCommentNodeSchema = z.object({
   id: z.string(),
   productId: z.string().optional(),
   firstName: z.string(),
-  lastName: z.string().optional(),
   rating: z.number().int().min(1).max(5).nullable(),
   commentText: z.string(),
   createdAt: z.string(),
@@ -65,9 +64,7 @@ export const CommentDtoSchema: z.ZodType<CommentDto> = BaseCommentNodeSchema.ext
 export const RawCommentRecordSchema = z.object({
   id: z.string(),
   productId: z.string().nullable(),
-  userId: z.string().nullable(),
   firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
   rating: z.number().nullable(),
   commentText: z.string(),
   createdAt: z.union([z.date(), z.string()]),

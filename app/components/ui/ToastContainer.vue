@@ -7,7 +7,9 @@ const { toasts, remove } = useToast();
 <template>
   <Teleport to="body">
     <div
-      class="fixed bottom-4 left-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      class="fixed bottom-24 lg:bottom-4 left-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      role="status"
+      aria-live="polite"
       dir="rtl"
     >
       <TransitionGroup name="fade">
@@ -37,6 +39,7 @@ const { toasts, remove } = useToast();
           </div>
           <button
             type="button"
+            aria-label="بستن پیام"
             class="p-1 text-stone-400 hover:text-stone-200 cursor-pointer shrink-0"
             @click="remove(item.id)"
           >

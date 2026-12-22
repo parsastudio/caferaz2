@@ -3,38 +3,6 @@ import type { H3Event } from 'h3';
 import type { z } from 'zod';
 import type { DbClient, DbTransaction } from '../db';
 
-export function resolveServerConfig() {
-  const envTrustProxy = process.env.TRUST_PROXY === 'true';
-  try {
-    const config = useRuntimeConfig();
-    return {
-      databaseUrl: config.databaseUrl || process.env.DATABASE_URL || '',
-      sessionSecret: config.sessionSecret || process.env.SESSION_SECRET || '',
-      trustProxy: Boolean(config.trustProxy) || envTrustProxy,
-      smsApiKey: config.smsApiKey || process.env.SMS_API_KEY || '',
-      smsSender: config.smsSender || process.env.SMS_SENDER || '',
-      smsPatternCode: config.smsPatternCode || process.env.SMS_PATTERN_CODE || '',
-      smsProvider: (
-        config.smsProvider ||
-        process.env.SMS_PROVIDER ||
-        'kavenegar'
-      )
-        .trim()
-        .toLowerCase(),
-    };
-  } catch {
-    return {
-      databaseUrl: process.env.DATABASE_URL || '',
-      sessionSecret: process.env.SESSION_SECRET || '',
-      trustProxy: envTrustProxy,
-      smsApiKey: process.env.SMS_API_KEY || '',
-      smsSender: process.env.SMS_SENDER || '',
-      smsPatternCode: process.env.SMS_PATTERN_CODE || '',
-      smsProvider: (process.env.SMS_PROVIDER || 'kavenegar').trim().toLowerCase(),
-    };
-  }
-}
-
 export async function readValidatedBody<T extends z.ZodTypeAny>(
   event: H3Event,
   schema: T,
@@ -72,23 +40,48 @@ export async function getFullProductDto(
   const target = productRow ?? (await getActiveMainProduct());
   if (!target) return null;
 
-  const [
-    pricingRows,
-    tehranDeliveryFee,
-    otherCitiesDeliveryFee,
-    freeShippingMinWeightGrams,
-    lastRoastDate,
-  ] = await Promise.all([
+  const [pricingRows, opts] = await Promise.all([
     db
       .select()
       .from(pricing)
       .where(eq(pricing.productId, target.id))
       .limit(1),
-    getTehranDeliveryFeeFromDb(),
-    getOtherCitiesDeliveryFeeFromDb(),
-    getFreeShippingMinWeightGramsFromDb(),
-    getLastRoastDateFromDb(),
+    getOptionsMap([
+      'tehran_delivery_fee',
+      'other_cities_delivery_fee',
+      'free_shipping_min_weight_grams',
+      'last_roast_date',
+    ]),
   ]);
+
+  const tehranFeeRaw = opts.get('tehran_delivery_fee');
+  const otherFeeRaw = opts.get('other_cities_delivery_fee');
+  const freeMinRaw = opts.get('free_shipping_min_weight_grams');
+  const roastRaw = opts.get('last_roast_date');
+
+  const tehranDeliveryFee =
+    typeof tehranFeeRaw === 'number' &&
+    Number.isFinite(tehranFeeRaw) &&
+    tehranFeeRaw >= 0
+      ? Math.floor(tehranFeeRaw)
+      : DEFAULT_TEHRAN_DELIVERY_FEE;
+  const otherCitiesDeliveryFee =
+    typeof otherFeeRaw === 'number' &&
+    Number.isFinite(otherFeeRaw) &&
+    otherFeeRaw >= 0
+      ? Math.floor(otherFeeRaw)
+      : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
+  const freeShippingMinWeightGrams =
+    freeMinRaw === undefined
+      ? DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS
+      : freeMinRaw === null || freeMinRaw === 0
+        ? null
+        : typeof freeMinRaw === 'number' &&
+            Number.isFinite(freeMinRaw) &&
+            freeMinRaw >= 500
+          ? Math.floor(freeMinRaw)
+          : null;
+  const lastRoastDate = typeof roastRaw === 'string' ? roastRaw : null;
 
   return toProductDto(
     target,
@@ -100,10 +93,15 @@ export async function getFullProductDto(
   );
 }
 
-export async function getOrdersWithItems(whereClause?: SQL): Promise<OrderDto[]> {
+export async function getOrdersWithItems(
+  whereClause?: SQL,
+  pagination?: { limit?: number; offset?: number },
+): Promise<OrderDto[]> {
   const rows = await db.query.orders.findMany({
     where: whereClause,
     orderBy: [desc(orders.createdAt)],
+    limit: pagination?.limit,
+    offset: pagination?.offset,
     with: {
       orderItems: true,
     },
@@ -117,17 +115,29 @@ export async function restockOrderItems(
   orderId: string,
 ): Promise<void> {
   const items = await tx
-    .select()
+    .select({
+      productId: orderItems.productId,
+      weightGrams: orderItems.weightGrams,
+      quantity: orderItems.quantity,
+    })
     .from(orderItems)
     .where(eq(orderItems.orderId, orderId));
 
+  const gramsByProduct = new Map<string, number>();
   for (const item of items) {
-    const returnGrams = item.weightGrams * item.quantity;
+    const current = gramsByProduct.get(item.productId) ?? 0;
+    gramsByProduct.set(
+      item.productId,
+      current + item.weightGrams * item.quantity,
+    );
+  }
+
+  for (const [productId, returnGrams] of gramsByProduct.entries()) {
     await tx
       .update(products)
       .set({
         stockGrams: sql`${products.stockGrams} + ${returnGrams}`,
       })
-      .where(eq(products.id, item.productId));
+      .where(eq(products.id, productId));
   }
 }

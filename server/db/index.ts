@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema';
-import { resolveServerConfig } from '../utils/db-helpers';
+import { resolveServerConfig } from '../utils/env';
 
 const globalForDb = globalThis as unknown as {
   pgPool: pg.Pool | undefined;
@@ -31,7 +31,7 @@ export const pool =
     connectionString: getConnectionString(),
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 30000,
+    connectionTimeoutMillis: 8000,
     keepAlive: true,
   });
 

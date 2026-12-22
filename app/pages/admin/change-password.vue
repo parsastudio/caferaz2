@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Check } from 'lucide-vue-next';
+import { Loader2, Check, Eye, EyeOff } from 'lucide-vue-next';
 
 definePageMeta({
   layout: 'admin',
@@ -11,22 +11,27 @@ const toast = useToast();
 const oldPass = ref('');
 const newPass = ref('');
 const confirmPass = ref('');
+const showPasswords = ref(false);
 const isSubmitting = ref(false);
 
 async function handleSubmit() {
   if (isSubmitting.value) return;
 
-  if (!oldPass.value || !newPass.value || !confirmPass.value) {
-    toast.error('لطفاً تمامی فیلدها را تکمیل کنید.');
+  if (!confirmPass.value) {
+    toast.error('لطفاً تکرار رمز عبور جدید را وارد کنید.');
     return;
   }
 
-  if (newPass.value.length < 6) {
-    toast.error('رمز عبور جدید باید حداقل ۶ کاراکتر باشد.');
+  const parsed = UpdateAdminPasswordInputSchema.safeParse({
+    oldPass: oldPass.value,
+    newPass: newPass.value,
+  });
+  if (!parsed.success) {
+    toast.error(parsed.error.issues[0]?.message || 'اطلاعات رمز عبور نامعتبر است.');
     return;
   }
 
-  if (newPass.value !== confirmPass.value) {
+  if (parsed.data.newPass !== confirmPass.value) {
     toast.error('رمز عبور جدید با تاییدیه آن مطابقت ندارد.');
     return;
   }
@@ -37,10 +42,7 @@ async function handleSubmit() {
       '/api/admin/auth/change-password',
       {
         method: 'POST',
-        body: {
-          oldPass: oldPass.value,
-          newPass: newPass.value,
-        },
+        body: parsed.data,
       },
     );
 
@@ -72,13 +74,27 @@ async function handleSubmit() {
     >
       <div class="bg-stone-900/30 border border-stone-800 p-6 rounded-2xl">
       <form class="space-y-5" @submit.prevent="handleSubmit">
+        <div class="flex justify-end">
+          <button
+            type="button"
+            class="text-[11px] text-stone-400 hover:text-gold-400 flex items-center gap-1 cursor-pointer"
+            @click="showPasswords = !showPasswords"
+          >
+            <EyeOff v-if="showPasswords" class="w-3.5 h-3.5" />
+            <Eye v-else class="w-3.5 h-3.5" />
+            <span>{{ showPasswords ? 'مخفی کردن رمزها' : 'نمایش رمزها' }}</span>
+          </button>
+        </div>
+
         <div class="space-y-2">
-          <label class="text-xs font-bold text-stone-300 block">
+          <label for="admin-old-pass" class="text-xs font-bold text-stone-300 block">
             رمز عبور فعلی:
           </label>
           <input
+            id="admin-old-pass"
             v-model="oldPass"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            autocomplete="current-password"
             dir="ltr"
             :disabled="isSubmitting"
             class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"
@@ -86,12 +102,14 @@ async function handleSubmit() {
         </div>
 
         <div class="space-y-2">
-          <label class="text-xs font-bold text-stone-300 block">
+          <label for="admin-new-pass" class="text-xs font-bold text-stone-300 block">
             رمز عبور جدید:
           </label>
           <input
+            id="admin-new-pass"
             v-model="newPass"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            autocomplete="new-password"
             dir="ltr"
             :disabled="isSubmitting"
             class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"
@@ -99,12 +117,14 @@ async function handleSubmit() {
         </div>
 
         <div class="space-y-2">
-          <label class="text-xs font-bold text-stone-300 block">
+          <label for="admin-confirm-pass" class="text-xs font-bold text-stone-300 block">
             تکرار رمز عبور جدید:
           </label>
           <input
+            id="admin-confirm-pass"
             v-model="confirmPass"
-            type="password"
+            :type="showPasswords ? 'text' : 'password'"
+            autocomplete="new-password"
             dir="ltr"
             :disabled="isSubmitting"
             class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"

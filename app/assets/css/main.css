@@ -13,10 +13,6 @@
   --color-foreground: #f6f3ee;
 
   --color-card: #14221a;
-  --color-card-foreground: #fcfbf9;
-
-  --color-popover: #14221a;
-  --color-popover-foreground: #fcfbf9;
 
   --color-primary: #df9a42;
   --color-primary-foreground: #0d1510;
@@ -26,9 +22,6 @@
 
   --color-muted: #1a2920;
   --color-muted-foreground: #9eb0a2;
-
-  --color-accent: #1a2920;
-  --color-accent-foreground: #f6f3ee;
 
   --color-destructive: #ef4444;
   --color-destructive-foreground: #fcfbf9;
@@ -73,18 +66,6 @@
   --color-gold-800: #7d401c;
   --color-gold-900: #663319;
   --color-gold-950: #3a1908;
-
-  --color-coffee-50: #fdf8f5;
-  --color-coffee-100: #fbeee6;
-  --color-coffee-200: #f7dacb;
-  --color-coffee-300: #f0bd9f;
-  --color-coffee-400: #e5976b;
-  --color-coffee-500: #dc7944;
-  --color-coffee-600: #cd5f2d;
-  --color-coffee-700: #ab4923;
-  --color-coffee-800: #893d20;
-  --color-coffee-900: #70331d;
-  --color-coffee-950: #3c190d;
 }
 
 @layer base {
@@ -105,6 +86,23 @@
 .fade-leave-to {
   opacity: 0;
   transform: translateY(4px);
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-bounce {
+    animation: none;
+  }
 }
 
 .slide-rtl-enter-active,

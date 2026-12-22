@@ -47,6 +47,7 @@ export const products = pgTable(
     stockGrams: integer('stock_grams').notNull().default(150000),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
@@ -76,6 +77,7 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   phone: text('phone').notNull().unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   address: text('address'),
 });
 
@@ -101,6 +103,7 @@ export const coupons = pgTable(
   },
   (table) => [
     index('coupons_product_id_idx').on(table.productId),
+    index('coupons_active_deleted_at_idx').on(table.isActive, table.deletedAt),
     check('coupons_discount_value_positive', sql`${table.discountValue} > 0`),
     check(
       'coupons_percentage_max_100',
@@ -144,7 +147,6 @@ export const orders = pgTable(
     finalPrice: integer('final_price').notNull(),
     shippingFee: integer('shipping_fee').notNull().default(0),
     destination: text('destination').notNull().default('tehran'),
-    tehranZone: text('tehran_zone').default('piroozi'),
     paymentMethod: text('payment_method').notNull().default('cod'),
     paymentStatus: text('payment_status').notNull().default('unpaid'),
     idempotencyKey: text('idempotency_key'),
@@ -153,6 +155,7 @@ export const orders = pgTable(
     customerPhone: text('customer_phone').notNull(),
     customerAddress: text('customer_address').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     status: orderStatusEnum('status').notNull().default('unreviewed'),
   },
   (table) => [
@@ -160,6 +163,11 @@ export const orders = pgTable(
     index('orders_coupon_id_idx').on(table.couponId),
     index('orders_customer_phone_idx').on(table.customerPhone),
     index('orders_status_idx').on(table.status),
+    index('orders_status_created_at_idx').on(table.status, table.createdAt),
+    index('orders_customer_phone_created_at_idx').on(
+      table.customerPhone,
+      table.createdAt,
+    ),
     uniqueIndex('orders_idempotency_key_idx').on(table.idempotencyKey),
     check('orders_final_price_non_negative', sql`${table.finalPrice} >= 0`),
     check('orders_shipping_fee_non_negative', sql`${table.shippingFee} >= 0`),
@@ -202,7 +210,6 @@ export const comments = pgTable(
       onDelete: 'set null',
     }),
     firstName: text('first_name'),
-    lastName: text('last_name'),
     rating: integer('rating'),
     commentText: text('comment_text').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -213,6 +220,11 @@ export const comments = pgTable(
     index('comments_product_id_idx').on(table.productId),
     index('comments_parent_comment_id_idx').on(table.parentCommentId),
     index('comments_user_id_idx').on(table.userId),
+    index('comments_product_status_created_at_idx').on(
+      table.productId,
+      table.status,
+      table.createdAt,
+    ),
     foreignKey({
       columns: [table.parentCommentId],
       foreignColumns: [table.id],
@@ -228,6 +240,7 @@ export const comments = pgTable(
 export const options = pgTable('options', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const otpRecords = pgTable(
@@ -292,4 +305,35 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
     fields: [orderItems.productId],
     references: [products.id],
   }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  orders: many(orders),
+  comments: many(comments),
+}));
+
+export const couponsRelations = relations(coupons, ({ one, many }) => ({
+  product: one(products, {
+    fields: [coupons.productId],
+    references: [products.id],
+  }),
+  orders: many(orders),
+  usages: many(couponUsages),
+}));
+
+export const commentsRelations = relations(comments, ({ one, many }) => ({
+  product: one(products, {
+    fields: [comments.productId],
+    references: [products.id],
+  }),
+  user: one(users, {
+    fields: [comments.userId],
+    references: [users.id],
+  }),
+  parent: one(comments, {
+    fields: [comments.parentCommentId],
+    references: [comments.id],
+    relationName: 'comment_replies',
+  }),
+  replies: many(comments, { relationName: 'comment_replies' }),
 }));

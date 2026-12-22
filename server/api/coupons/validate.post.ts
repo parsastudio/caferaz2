@@ -22,68 +22,34 @@ export default defineEventHandler(
         ? normalizePhone(input.phone)
         : null;
 
-    const [couponRow] = await db
-      .select()
-      .from(coupons)
-      .where(and(eq(coupons.code, cleanCode), isNull(coupons.deletedAt)))
-      .limit(1);
-
-    if (!couponRow || !couponRow.isActive) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'کد تخفیف وارد شده معتبر نیست.',
-      });
-    }
-
-    if (couponRow.type !== 'user_code') {
-      throw createError({
-        statusCode: 400,
-        statusMessage:
-          'این کد به عنوان تخفیف سیستمی و خودکار اعمال می‌گردد.',
-      });
-    }
-
-    if (
-      couponRow.productId &&
-      couponRow.productId !== input.productId
-    ) {
-      throw createError({
-        statusCode: 400,
-        statusMessage:
-          'این کد تخفیف برای محصول انتخابی شما تعریف نشده است.',
-      });
-    }
-
+    const normalizedItems =
+      input.items && input.items.length > 0
+        ? input.items
+        : [
+            {
+              weightGrams: input.weightGrams,
+              quantity: input.quantity,
+              blend: input.blend,
+            },
+          ];
+    const totalWeightGrams = normalizedItems.reduce(
+      (sum, item) => sum + item.weightGrams * item.quantity,
+      0,
+    );
     const serverTodayStr = getTehranTodayString();
-    if (!isCouponDateWithinRange(couponRow, serverTodayStr)) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'این کد تخفیف منقضی شده یا هنوز فعال نشده است.',
-      });
-    }
 
-    if (cleanPhone) {
-      const [usageRow] = await db
-        .select()
-        .from(couponUsages)
-        .where(
-          and(
-            eq(couponUsages.couponId, couponRow.id),
-            eq(couponUsages.phone, cleanPhone),
-          ),
-        )
-        .limit(1);
-
-      if (usageRow) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'شما قبلاً از این کد تخفیف استفاده کرده‌اید.',
-        });
-      }
-    }
+    const couponRow = await validateUserCouponForOrder({
+      executor: db,
+      code: cleanCode,
+      productId: input.productId,
+      totalWeightGrams,
+      phone: cleanPhone,
+      serverTodayStr,
+      checkUsage: true,
+    });
 
     const [productRow] = await db
-      .select()
+      .select({ id: products.id })
       .from(products)
       .where(
         and(
@@ -122,17 +88,6 @@ export default defineEventHandler(
       });
     }
 
-    const normalizedItems =
-      input.items && input.items.length > 0
-        ? input.items
-        : [
-            {
-              weightGrams: input.weightGrams,
-              quantity: input.quantity,
-              blend: input.blend,
-            },
-          ];
-
     for (const item of normalizedItems) {
       if (!findBlendProfile(item.blend, siteContent.product.blends)) {
         throw createError({
@@ -140,17 +95,6 @@ export default defineEventHandler(
           statusMessage: 'ترکیب دانه انتخاب‌شده نامعتبر است.',
         });
       }
-    }
-
-    const totalWeightGrams = normalizedItems.reduce(
-      (sum, item) => sum + item.weightGrams * item.quantity,
-      0,
-    );
-    if (couponRow.minWeightGrams && totalWeightGrams < couponRow.minWeightGrams) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: `حداقل وزن خرید برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
-      });
     }
 
     const pricingBreakdown = calculateMultiItemPriceMetrics({
@@ -163,7 +107,6 @@ export default defineEventHandler(
       blendsList: siteContent.product.blends,
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
-      userPhone: cleanPhone,
       serverTodayStr,
     });
 

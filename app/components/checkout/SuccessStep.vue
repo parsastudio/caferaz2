@@ -1,23 +1,27 @@
 <script setup lang="ts">
-import { Sparkles, ArrowRight, Flame, CheckCircle2 } from 'lucide-vue-next';
+import { Sparkles, ArrowRight, Flame, CheckCircle2, Copy, Check } from 'lucide-vue-next';
 
 interface Props {
   firstName: string;
   lastName: string;
   phone: string;
+  items?: OrderPackageItemInput[];
   selectedWeight: number;
   quantity: number;
   finalPrice: number;
   trackingCode: string;
   paymentMethod?: string;
+  paymentStatus?: PaymentStatus;
   destination?: string;
   shippingFee?: number;
   checkoutCopy: SiteCheckoutContent;
   roastInfo?: RoastInfo | null;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
+  items: () => [],
   paymentMethod: 'cod',
+  paymentStatus: 'unpaid',
   destination: 'tehran',
   shippingFee: 0,
 });
@@ -26,6 +30,30 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'viewProfile'): void;
 }>();
+
+const copied = ref(false);
+const totalWeightGrams = computed(() =>
+  props.items.length > 0
+    ? props.items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0)
+    : props.selectedWeight,
+);
+const totalPacks = computed(() =>
+  props.items.length > 0
+    ? props.items.reduce((sum, it) => sum + it.quantity, 0)
+    : props.quantity,
+);
+
+async function copyTrackingCode() {
+  try {
+    await navigator.clipboard.writeText(props.trackingCode);
+    copied.value = true;
+    setTimeout(() => {
+      copied.value = false;
+    }, 2000);
+  } catch {
+    // ignore clipboard errors
+  }
+}
 </script>
 
 <template>
@@ -41,12 +69,21 @@ const emit = defineEmits<{
         {{ checkoutCopy.orderSuccessHeading }}
       </p>
       <p
-        class="text-xs text-stone-400 font-bold flex items-center justify-center gap-1"
+        class="text-xs text-stone-400 font-bold flex items-center justify-center gap-1.5"
       >
         {{ checkoutCopy.trackingCodePrefix }}
-        <span class="text-gold-500 font-black tracking-wider font-sans">
+        <span class="text-gold-500 font-black tracking-wider font-sans" dir="ltr">
           {{ trackingCode }}
         </span>
+        <button
+          type="button"
+          aria-label="کپی کد پیگیری"
+          class="p-1 text-stone-400 hover:text-gold-400 rounded-md transition-colors cursor-pointer"
+          @click="copyTrackingCode"
+        >
+          <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
+          <Copy v-else class="w-3.5 h-3.5" />
+        </button>
       </p>
     </div>
 
@@ -68,14 +105,26 @@ const emit = defineEmits<{
         <div class="text-left text-stone-200 font-sans">
           {{ toPersianDigits(phone) }}
         </div>
-        <div>{{ checkoutCopy.packWeightLabel }}</div>
+        <div>{{ checkoutCopy.totalWeightLabel }}</div>
         <div class="text-left text-stone-200 font-sans">
-          {{ formatPersianNumber(selectedWeight) }}
+          {{ formatPersianNumber(totalWeightGrams) }}
           {{ checkoutCopy.packageWeightUnit }}
         </div>
         <div>{{ checkoutCopy.quantityLabel }}</div>
         <div class="text-left text-stone-200 font-sans">
-          {{ toPersianDigits(quantity) }} {{ checkoutCopy.packageCountUnit }}
+          {{ toPersianDigits(totalPacks) }} {{ checkoutCopy.packageCountUnit }}
+        </div>
+        <div v-if="items.length > 1" class="col-span-2 space-y-1 pt-1 border-t border-stone-850/70">
+          <div
+            v-for="(item, idx) in items"
+            :key="`${item.blend}-${item.grind}-${idx}`"
+            class="flex justify-between gap-2 text-[10px] text-stone-400"
+          >
+            <span class="truncate">{{ item.blend }} • {{ item.grind }}</span>
+            <span class="shrink-0 font-sans">
+              {{ formatPersianNumber(item.weightGrams) }}g × {{ toPersianDigits(item.quantity) }}
+            </span>
+          </div>
         </div>
         <template v-if="roastInfo">
           <div>{{ checkoutCopy.roastFreshnessLabel }}</div>
@@ -104,10 +153,10 @@ const emit = defineEmits<{
         </div>
         <div>
           {{
-            paymentMethod === 'online'
+            paymentStatus === 'paid'
               ? checkoutCopy.onlinePaidAmountLabel
-              : destination === 'other'
-                ? checkoutCopy.invoiceAmountLabel
+              : paymentMethod === 'online'
+                ? `${checkoutCopy.invoiceAmountLabel} (در انتظار تسویه آنلاین)`
                 : checkoutCopy.codAmountLabel
           }}
         </div>

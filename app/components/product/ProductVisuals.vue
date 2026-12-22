@@ -4,6 +4,7 @@ import { Star, Flame, Truck, ShieldCheck } from 'lucide-vue-next';
 interface Props {
   productName: string;
   heroCopy: SiteHeroContent;
+  ratingLabel?: string | null;
 }
 
 defineProps<Props>();
@@ -17,18 +18,22 @@ const imgError = ref(false);
       class="relative aspect-square rounded-2xl overflow-hidden bg-stone-900/90 border border-stone-800/90 shadow-2xl shadow-black/80 ring-1 ring-white/5"
     >
       <div
+        v-if="ratingLabel"
         class="absolute top-4 right-4 z-10 bg-stone-950/80 border border-stone-800/80 text-gold-400 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 backdrop-blur-md shadow-sm"
       >
         <Star class="w-3.5 h-3.5 fill-gold-500 text-gold-500" />
-        <span>{{ heroCopy.ratingText }}</span>
+        <span>{{ ratingLabel }}</span>
       </div>
 
       <img
         v-if="!imgError"
         src="/landing-page-main-pic.webp"
         :alt="productName"
+        width="800"
+        height="800"
         class="w-full h-full object-cover"
         loading="eager"
+        fetchpriority="high"
         @error="imgError = true"
       />
       <div

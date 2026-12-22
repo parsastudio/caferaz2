@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(async (event): Promise<BootstrapPayload> => {
-  setHeader(event, 'Cache-Control', 'no-store, must-revalidate');
+  setHeader(event, 'Cache-Control', 'private, no-store');
 
   const productDto = await getFullProductDto();
 
@@ -15,7 +15,16 @@ export default defineEventHandler(async (event): Promise<BootstrapPayload> => {
   const [rawComments, rawCoupons, siteContent, faqs, authStatus] =
     await Promise.all([
       db
-        .select()
+        .select({
+          id: comments.id,
+          productId: comments.productId,
+          firstName: comments.firstName,
+          rating: comments.rating,
+          commentText: comments.commentText,
+          createdAt: comments.createdAt,
+          status: comments.status,
+          parentCommentId: comments.parentCommentId,
+        })
         .from(comments)
         .where(
           and(

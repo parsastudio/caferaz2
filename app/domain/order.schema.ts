@@ -6,6 +6,10 @@ import {
   OtpCodeSchema,
   RoastInfoSchema,
 } from './shared.schema';
+import {
+  DEFAULT_TEHRAN_DELIVERY_FEE,
+  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+} from './product.schema';
 
 export const OrderStatusSchema = z.enum([
   'unreviewed',
@@ -50,8 +54,8 @@ export const CheckoutSessionDataSchema = z.object({
   basePrice: z.number().int().min(0),
   directDiscountAmount: z.number().int().min(0),
   conditionalDiscountAmount: z.number().int().min(0),
-  tehranDeliveryFee: z.number().int().min(0).default(100000),
-  otherCitiesDeliveryFee: z.number().int().min(0).default(200000),
+  tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
+  otherCitiesDeliveryFee: z.number().int().min(0).default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
   freeShippingMinWeightGrams: z.number().int().min(500).nullable().optional(),
   roastInfo: RoastInfoSchema.nullable().optional(),
 });

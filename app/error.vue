@@ -20,6 +20,14 @@ const isNotFound = computed(() => props.error?.statusCode === 404);
 function handleGoHome() {
   clearError({ redirect: '/' });
 }
+
+function handleRetry() {
+  if (isNotFound.value) {
+    handleGoHome();
+    return;
+  }
+  clearError();
+}
 </script>
 
 <template>
@@ -73,8 +81,8 @@ function handleGoHome() {
       </p>
 
       <BaseButton
-        class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-2.5 rounded-xl text-xs flex items-center gap-2"
-        @click="handleGoHome"
+        class="font-black px-6 py-2.5 rounded-xl text-xs flex items-center gap-2"
+        @click="handleRetry"
       >
         <RotateCcw class="w-4 h-4" />
         <span>{{ errCopy.errorRetryBtn }}</span>

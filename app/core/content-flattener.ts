@@ -1,6 +1,5 @@
 import {
   SiteContentSchema,
-  DEFAULT_SITE_CONTENT,
   type SiteContent,
   type FlattenedContentItem,
 } from '../domain/content.schema';

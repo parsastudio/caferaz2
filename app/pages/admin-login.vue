@@ -5,13 +5,20 @@ import {
   Loader2,
   AlertCircle,
   Coffee,
+  Eye,
+  EyeOff,
 } from 'lucide-vue-next';
+
+useSeoMeta({
+  robots: 'noindex, nofollow',
+});
 
 const route = useRoute();
 const { setAuthStatus } = useAuthState();
 
 const username = ref('');
 const password = ref('');
+const showPassword = ref(false);
 const errorMsg = ref<string | null>(null);
 const isSubmitting = ref(false);
 
@@ -19,8 +26,13 @@ async function handleSubmit() {
   if (isSubmitting.value) return;
   errorMsg.value = null;
 
-  if (!username.value.trim() || !password.value) {
-    errorMsg.value = 'لطفاً نام کاربری و رمز عبور را وارد کنید.';
+  const parsed = AdminLoginInputSchema.safeParse({
+    username: username.value,
+    password: password.value,
+  });
+  if (!parsed.success) {
+    errorMsg.value =
+      parsed.error.issues[0]?.message || 'لطفاً نام کاربری و رمز عبور را وارد کنید.';
     return;
   }
 
@@ -31,10 +43,7 @@ async function handleSubmit() {
       authStatus: GlobalStatusBarData;
     }>('/api/admin/auth/login', {
       method: 'POST',
-      body: {
-        username: username.value.trim(),
-        password: password.value,
-      },
+      body: parsed.data,
     });
 
     if (res.authStatus) {
@@ -123,16 +132,27 @@ async function handleSubmit() {
             <Lock class="w-3.5 h-3.5 text-stone-500" />
             رمز عبور
           </label>
-          <input
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            dir="ltr"
-            required
-            :disabled="isSubmitting"
-            placeholder="••••••••"
-            class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"
-          />
+          <div class="relative">
+            <input
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              dir="ltr"
+              required
+              :disabled="isSubmitting"
+              placeholder="••••••••"
+              class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl pl-11 pr-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"
+            />
+            <button
+              type="button"
+              :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+              class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 cursor-pointer"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff v-if="showPassword" class="w-4 h-4" />
+              <Eye v-else class="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div

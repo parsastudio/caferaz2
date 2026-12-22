@@ -1,4 +1,9 @@
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
+
+const UpdateOrderStatusBodySchema = z.object({
+  status: OrderStatusSchema,
+});
 
 const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   unreviewed: ['pending', 'completed', 'cancelled'],
@@ -18,17 +23,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const body = await readBody(event);
-  const parsedStatus = OrderStatusSchema.safeParse(body?.status);
-
-  if (!parsedStatus.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'وضعیت انتخاب‌شده برای سفارش نامعتبر است.',
-    });
-  }
-
-  const nextStatus = parsedStatus.data;
+  const { status: nextStatus } = await readValidatedBody(
+    event,
+    UpdateOrderStatusBodySchema,
+    'وضعیت انتخاب‌شده برای سفارش نامعتبر است.',
+  );
 
   // تراکنش اتمیک تغییر وضعیت سفارش با قفل ردیف و ماشین وضعیت (اصل قرمز ۴)
   await db.transaction(async (tx) => {
@@ -114,11 +113,8 @@ export default defineEventHandler(async (event) => {
       .where(eq(orders.id, orderId));
   });
 
-  const authStatus = await resolveGlobalStatusBarData(event);
-
   return {
     success: true,
     message: 'وضعیت سفارش با موفقیت به‌روزرسانی شد.',
-    authStatus,
   };
 });

@@ -151,55 +151,15 @@ export default defineEventHandler(async (event) => {
     }
 
     // ۲. بررسی دقیق کوپن در صورت ارسال
-    let matchedCoupon: typeof coupons.$inferSelect | null = null;
-    if (payload.appliedCouponCode) {
-      const cleanCode = payload.appliedCouponCode.trim().toUpperCase();
-      const [couponRow] = await tx
-        .select()
-        .from(coupons)
-        .where(and(eq(coupons.code, cleanCode), isNull(coupons.deletedAt)))
-        .limit(1);
-
-      if (!couponRow || !couponRow.isActive) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'کد تخفیف وارد شده معتبر نیست یا غیرفعال شده است.',
-        });
-      }
-
-      if (couponRow.type !== 'user_code') {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'این کد به عنوان تخفیف سیستمی و خودکار اعمال می‌گردد.',
-        });
-      }
-
-      if (!isCouponDateWithinRange(couponRow, serverTodayStr)) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'این کد تخفیف منقضی شده یا هنوز فعال نشده است.',
-        });
-      }
-
-      if (couponRow.productId && couponRow.productId !== payload.productId) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'این کد تخفیف برای محصول انتخابی شما معتبر نیست.',
-        });
-      }
-
-      if (
-        couponRow.minWeightGrams &&
-        totalWeightNeeded < couponRow.minWeightGrams
-      ) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: `حداقل وزن خرید برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
-        });
-      }
-
-      matchedCoupon = couponRow;
-    }
+    const matchedCoupon = payload.appliedCouponCode
+      ? await validateUserCouponForOrder({
+          executor: tx,
+          code: payload.appliedCouponCode,
+          productId: payload.productId,
+          totalWeightGrams: totalWeightNeeded,
+          serverTodayStr,
+        })
+      : null;
 
     // ۳. محاسبه مجدد قیمت روی سرور (Server-Side Truth - اصل قرمز ۳)
     const activeCouponsRows = await tx
@@ -220,7 +180,6 @@ export default defineEventHandler(async (event) => {
       blendsList: siteContent.product.blends,
       activeCoupons: activeAdminCoupons,
       appliedUserCouponCode: payload.appliedCouponCode,
-      userPhone: cleanPhone,
       serverTodayStr,
     });
 
@@ -292,16 +251,12 @@ export default defineEventHandler(async (event) => {
       if (updatedUser) userRow = updatedUser;
     }
 
-    // ۶. محاسبه کرایه ارسال و بررسی ارسال رایگان حجمی از دیتابیس
-    const [
+    // ۶. محاسبه کرایه ارسال و بررسی ارسال رایگان حجمی از دیتابیس (یک کوئری)
+    const {
       tehranDeliveryFee,
       otherCitiesDeliveryFee,
       freeShippingMinWeightGrams,
-    ] = await Promise.all([
-      getTehranDeliveryFeeFromDb(tx),
-      getOtherCitiesDeliveryFeeFromDb(tx),
-      getFreeShippingMinWeightGramsFromDb(tx),
-    ]);
+    } = await getShippingOptionsFromDb(tx);
 
     const { shippingFee } = calculateOrderShippingFee({
       destination: payload.destination,
@@ -331,7 +286,6 @@ export default defineEventHandler(async (event) => {
         finalPrice: totalOrderFinalPrice,
         shippingFee,
         destination: payload.destination,
-        tehranZone: null,
         paymentMethod: effectivePaymentMethod,
         paymentStatus: initialPaymentStatus,
         idempotencyKey,

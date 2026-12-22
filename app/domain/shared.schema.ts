@@ -72,8 +72,6 @@ export const RoastInfoSchema = z.object({
   freshnessLabel: z.string(),
 });
 
-export const RoastDateDisplayInfoSchema = RoastInfoSchema;
-
 export const ToastTypeSchema = z.enum(['success', 'error', 'info']);
 
 export const ToastItemSchema = z.object({
@@ -85,6 +83,5 @@ export const ToastItemSchema = z.object({
 export type IranianPhone = z.infer<typeof IranianPhoneSchema>;
 export type OtpCode = z.infer<typeof OtpCodeSchema>;
 export type RoastInfo = z.infer<typeof RoastInfoSchema>;
-export type RoastDateDisplayInfo = RoastInfo;
 export type ToastType = z.infer<typeof ToastTypeSchema>;
 export type ToastItem = z.infer<typeof ToastItemSchema>;

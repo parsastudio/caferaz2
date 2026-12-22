@@ -27,10 +27,10 @@ const variantClasses: Record<NonNullable<Props['variant']>, string> = {
 };
 
 const sizeClasses: Record<NonNullable<Props['size']>, string> = {
-  default: 'h-9 gap-1.5 px-3.5 py-2',
-  xs: 'h-6 gap-1 rounded-md px-2 text-xs',
-  sm: 'h-8 gap-1 rounded-lg px-3 text-xs',
-  lg: 'h-11 gap-2 px-5 text-sm',
+  default: 'min-h-9 gap-1.5 px-3.5 py-2',
+  xs: 'min-h-6 gap-1 rounded-md px-2 text-xs',
+  sm: 'min-h-8 gap-1 rounded-lg px-3 text-xs',
+  lg: 'min-h-11 gap-2 px-5 text-sm',
   icon: 'size-9',
   'icon-sm': 'size-8 rounded-lg',
 };

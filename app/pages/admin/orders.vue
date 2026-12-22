@@ -12,6 +12,8 @@ import {
   X,
   AlertCircle,
   RotateCcw,
+  Search,
+  Inbox,
 } from 'lucide-vue-next';
 
 definePageMeta({
@@ -37,6 +39,7 @@ const orders = computed({
 });
 
 const statusFilter = ref<'all' | OrderStatus>('all');
+const searchQuery = ref('');
 const updatingId = ref<string | null>(null);
 const confirmDeleteOrderId = ref<string | null>(null);
 
@@ -54,14 +57,54 @@ const cancelledCount = computed(
   () => orders.value.filter((o) => o.status === 'cancelled').length,
 );
 
-const filteredOrders = computed(() =>
-  orders.value.filter((o) =>
-    statusFilter.value === 'all' ? true : o.status === statusFilter.value,
-  ),
-);
+const filteredOrders = computed(() => {
+  const q = toEnglishDigits(searchQuery.value.trim().toLowerCase());
+  return orders.value.filter((o) => {
+    const matchStatus =
+      statusFilter.value === 'all' ? true : o.status === statusFilter.value;
+    if (!matchStatus) return false;
+    if (!q) return true;
+    return (
+      o.id.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      toEnglishDigits(o.customerPhone).includes(q)
+    );
+  });
+});
 
-async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
-  if (updatingId.value) return;
+function getOrderTotalWeight(order: OrderDto): number {
+  if (order.items.length > 0) {
+    return order.items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
+  }
+  return order.weightGrams * order.quantity;
+}
+
+function getOrderTotalPacks(order: OrderDto): number {
+  if (order.items.length > 0) {
+    return order.items.reduce((sum, it) => sum + it.quantity, 0);
+  }
+  return order.quantity;
+}
+
+async function handleMaybeRedirect401(err: unknown): Promise<boolean> {
+  const statusCode =
+    typeof err === 'object' && err !== null && 'statusCode' in err
+      ? (err as { statusCode?: number }).statusCode
+      : undefined;
+  if (statusCode === 401) {
+    toast.error('نشست مدیریت منقضی شده است. لطفاً مجدداً وارد شوید.');
+    await navigateTo('/admin-login?callbackUrl=/admin/orders');
+    return true;
+  }
+  return false;
+}
+
+async function handleStatusChange(
+  orderId: string,
+  currentStatus: OrderStatus,
+  nextStatus: OrderStatus,
+) {
+  if (updatingId.value || currentStatus === nextStatus) return;
   updatingId.value = orderId;
 
   try {
@@ -82,6 +125,7 @@ async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
     }
     toast.success(res.message || 'وضعیت سفارش به‌روزرسانی شد.');
   } catch (err) {
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در به‌روزرسانی وضعیت سفارش.'));
   } finally {
     updatingId.value = null;
@@ -114,6 +158,7 @@ async function executeDeleteOrder() {
     toast.success(res.message || 'سفارش با موفقیت حذف شد.');
     confirmDeleteOrderId.value = null;
   } catch (err) {
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در حذف سفارش.'));
   } finally {
     updatingId.value = null;
@@ -123,13 +168,29 @@ async function executeDeleteOrder() {
 
 <template>
   <div class="space-y-8 text-right" dir="rtl">
-    <div>
-      <h1 class="text-2xl font-black text-stone-100">
-        مدیریت و پیگیری سفارش‌ها
-      </h1>
-      <p class="text-xs text-stone-400 mt-1">
-        پیگیری سفارشات دریافتی و مدیریت وضعیت آماده‌سازی و ارسال قهوه‌های سفارشی
-      </p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-black text-stone-100">
+          مدیریت و پیگیری سفارش‌ها
+        </h1>
+        <p class="text-xs text-stone-400 mt-1">
+          پیگیری سفارشات دریافتی و مدیریت وضعیت آماده‌سازی و ارسال قهوه‌های سفارشی
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 sm:w-64">
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="جستجو نام، موبایل یا کد سفارش..."
+            class="w-full bg-stone-900 border border-stone-800 focus:border-gold-500 rounded-xl pr-9 pl-3 py-2 text-xs text-stone-100 outline-none"
+          />
+          <Search class="w-4 h-4 text-stone-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+        <BaseButton size="sm" variant="outline" @click="refresh()">
+          <RotateCcw class="w-3.5 h-3.5" />
+        </BaseButton>
+      </div>
     </div>
 
     <div v-if="status === 'pending' && orders.length === 0" class="space-y-4">
@@ -299,13 +360,13 @@ async function executeDeleteOrder() {
                     <span>{{ order.grindType }}</span>
                   </div>
                   <div class="text-stone-400">
-                    وزن:
+                    وزن کل:
                     <span class="text-stone-200 font-sans">
-                      {{ formatPersianNumber(order.weightGrams) }} گرم
+                      {{ formatPersianNumber(getOrderTotalWeight(order)) }} گرم
                     </span>
                     | تعداد:
                     <span class="text-stone-200 font-sans">
-                      {{ toPersianDigits(order.quantity) }} بسته
+                      {{ toPersianDigits(getOrderTotalPacks(order)) }} بسته
                     </span>
                   </div>
                 </div>
@@ -340,29 +401,29 @@ async function executeDeleteOrder() {
               </span>
               <button
                 type="button"
-                :disabled="updatingId === order.id"
+                :disabled="updatingId === order.id || order.status === 'unreviewed' || order.status === 'completed'"
                 :class="[
-                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1',
+                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1 disabled:opacity-60',
                   order.status === 'unreviewed'
                     ? 'bg-red-500/10 border-red-500/30 text-red-400 font-black'
                     : 'bg-stone-950/40 border-stone-800 text-stone-400 hover:text-stone-200 hover:border-stone-700',
                 ]"
-                @click="handleStatusChange(order.id, 'unreviewed')"
+                @click="handleStatusChange(order.id, order.status, 'unreviewed')"
               >
-                <Clock class="w-3 h-3" />
+                <Inbox class="w-3 h-3" />
                 <span>بررسی نشده</span>
               </button>
 
               <button
                 type="button"
-                :disabled="updatingId === order.id"
+                :disabled="updatingId === order.id || order.status === 'pending' || order.status === 'completed'"
                 :class="[
-                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1',
+                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1 disabled:opacity-60',
                   order.status === 'pending'
                     ? 'bg-gold-500/10 border-gold-500/30 text-gold-400 font-black'
                     : 'bg-stone-950/40 border-stone-800 text-stone-400 hover:text-stone-200 hover:border-stone-700',
                 ]"
-                @click="handleStatusChange(order.id, 'pending')"
+                @click="handleStatusChange(order.id, order.status, 'pending')"
               >
                 <Clock class="w-3 h-3" />
                 <span>در حال انجام</span>
@@ -370,14 +431,14 @@ async function executeDeleteOrder() {
 
               <button
                 type="button"
-                :disabled="updatingId === order.id"
+                :disabled="updatingId === order.id || order.status === 'completed' || order.status === 'cancelled'"
                 :class="[
-                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1',
+                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1 disabled:opacity-60',
                   order.status === 'completed'
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 font-black'
                     : 'bg-stone-950/40 border-stone-800 text-stone-400 hover:text-stone-200 hover:border-stone-700',
                 ]"
-                @click="handleStatusChange(order.id, 'completed')"
+                @click="handleStatusChange(order.id, order.status, 'completed')"
               >
                 <Check class="w-3 h-3" />
                 <span>تکمیل شده</span>
@@ -385,14 +446,14 @@ async function executeDeleteOrder() {
 
               <button
                 type="button"
-                :disabled="updatingId === order.id"
+                :disabled="updatingId === order.id || order.status === 'cancelled' || order.status === 'completed'"
                 :class="[
-                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1',
+                  'px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border flex items-center gap-1 disabled:opacity-60',
                   order.status === 'cancelled'
                     ? 'bg-stone-500/10 border-stone-500/30 text-stone-400 font-black'
                     : 'bg-stone-950/40 border-stone-800 text-stone-400 hover:text-stone-200 hover:border-stone-700',
                 ]"
-                @click="handleStatusChange(order.id, 'cancelled')"
+                @click="handleStatusChange(order.id, order.status, 'cancelled')"
               >
                 <X class="w-3 h-3" />
                 <span>لغو شده</span>
@@ -414,7 +475,7 @@ async function executeDeleteOrder() {
         <BaseConfirmModal
           :open="Boolean(confirmDeleteOrderId)"
           title="حذف دائمی سفارش"
-          description="آیا از حذف دائمی این سفارش از کل سیستم اطمینان دارید؟"
+          description="آیا از حذف دائمی این سفارش اطمینان دارید؟ در صورت بررسی‌نشده یا در حال انجام بودن، موجودی آن به انبار بازگردانده می‌شود."
           :is-loading="Boolean(updatingId)"
           @update:open="(val) => !val && (confirmDeleteOrderId = null)"
           @confirm="executeDeleteOrder"

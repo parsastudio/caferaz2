@@ -1,5 +1,5 @@
-export default defineNuxtRouteMiddleware(async () => {
-  const { authStatus, setAuthStatus } = useAuthState();
+export default defineNuxtRouteMiddleware(async (to) => {
+  const { authStatus } = useAuthState();
 
   if (authStatus.value.type === 'admin') {
     return;
@@ -9,22 +9,20 @@ export default defineNuxtRouteMiddleware(async () => {
     const headers = import.meta.server
       ? useRequestHeaders(['cookie'])
       : undefined;
-    const res = await $fetch<{ status: GlobalStatusBarData }>(
-      '/api/auth/status',
-      {
-        headers,
-      },
+    const res = await $fetch<{ authenticated: boolean }>(
+      '/api/admin/auth/session',
+      { headers },
     );
 
-    if (res?.status) {
-      setAuthStatus(res.status);
-      if (res.status.type === 'admin') {
-        return;
-      }
+    if (res?.authenticated) {
+      return;
     }
   } catch {
     // Redirect to admin-login on error
   }
 
-  return navigateTo('/admin-login');
+  return navigateTo({
+    path: '/admin-login',
+    query: to.fullPath !== '/admin' ? { callbackUrl: to.fullPath } : undefined,
+  });
 });

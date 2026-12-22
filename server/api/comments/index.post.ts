@@ -95,7 +95,6 @@ export default defineEventHandler(async (event) => {
       productId: input.productId,
       userId,
       firstName: input.firstName,
-      lastName: null,
       rating: input.parentId ? null : (input.rating ?? 5),
       commentText: input.commentText,
       status,
@@ -110,23 +109,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const commentDto: CommentDto = {
-    id: inserted.id,
-    productId: inserted.productId ?? undefined,
-    firstName: inserted.firstName ?? input.firstName,
-    rating: inserted.rating,
-    commentText: inserted.commentText,
-    createdAt: inserted.createdAt.toISOString(),
-    status: inserted.status,
-    parentCommentId: inserted.parentCommentId,
-    replies: [],
-  };
-
   return {
     success: true,
     message: isAdmin
       ? 'پاسخ پشتیبان با موفقیت تایید و منتشر گردید.'
       : 'دیدگاه شما ثبت گردید و پس از بازبینی منتشر خواهد شد.',
-    comment: commentDto,
+    comment: toCommentDto(inserted),
   };
 });

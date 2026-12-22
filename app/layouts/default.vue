@@ -1,11 +1,12 @@
 <script setup lang="ts">
+const route = useRoute();
 const { authStatus, isLoggingOut, setAuthStatus, logoutUser, logoutAdmin } =
   useAuthState();
 const { siteContent, mainProduct } = useSiteData();
 
-// اگر کاربر مستقیماً وارد صفحه‌ای غیر از صفحه اصلی (مانند /login یا /profile) شود،
-// پوسته سایت و وضعیت احراز هویت را در SSR بدون نیاز به onMounted هیدراته می‌کنیم (اصل قرمز ۶)
-if (!mainProduct.value) {
+// در صفحه اصلی خود index.vue از طریق /api/bootstrap کل داده پوسته و احراز هویت را دریافت می‌کند؛
+// در سایر صفحات فقط در صورت بارگذاری مستقیم، /api/site-shell فراخوانی می‌شود تا دابل-فچ رخ ندهد.
+if (route.path !== '/' && !mainProduct.value) {
   const { data: shellData } = await useFetch<{
     siteContent: SiteContent;
     authStatus: GlobalStatusBarData;

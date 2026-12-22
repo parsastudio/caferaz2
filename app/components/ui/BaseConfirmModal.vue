@@ -33,6 +33,7 @@ function handleCancel() {
 <template>
   <BaseModal
     :open="open"
+    :prevent-close="isLoading"
     max-width-class="sm:max-w-md"
     content-class="p-6"
     @update:open="handleCancel"

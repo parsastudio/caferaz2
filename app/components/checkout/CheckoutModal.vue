@@ -23,6 +23,7 @@ const {
   isCheckingPhone,
   isSubmitting,
   trackingCode,
+  confirmedOrder,
   couponCode,
   appliedCoupon,
   couponError,
@@ -70,7 +71,7 @@ async function handleViewProfile() {
 <template>
   <BaseModal
     :open="checkoutModalOpen"
-    :show-close-button="false"
+    :show-close-button="true"
     max-width-class="sm:max-w-lg md:max-w-xl"
     content-class="p-0 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col"
     @close="closeAndResetModal"
@@ -111,9 +112,14 @@ async function handleViewProfile() {
       </div>
 
       <button
-        v-if="step !== 'user_info' && step !== 'success'"
+        v-if="
+          step !== 'user_info' &&
+          step !== 'success' &&
+          !(isLoggedInUser && step === 'shipping')
+        "
         type="button"
-        class="text-stone-400 hover:text-stone-200 p-1.5 rounded-lg hover:bg-stone-800/40 transition-colors cursor-pointer"
+        aria-label="بازگشت به مرحله قبل"
+        class="ml-8 text-stone-400 hover:text-stone-200 p-1.5 rounded-lg hover:bg-stone-800/40 transition-colors cursor-pointer"
         @click="handleBackStep"
       >
         <ArrowLeft class="w-4 h-4" />
@@ -121,9 +127,7 @@ async function handleViewProfile() {
     </div>
 
     <!-- بدنه اسکرول‌پذیر مراحل -->
-    <div
-      class="flex-1 overflow-y-auto p-4 sm:p-6 overflow-x-hidden scrollbar-thin"
-    >
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 overflow-x-hidden">
       <Transition name="slide-rtl" mode="out-in">
         <UserInfoStep
           v-if="step === 'user_info'"
@@ -196,13 +200,15 @@ async function handleViewProfile() {
           :first-name="firstName"
           :last-name="lastName"
           :phone="phone"
+          :items="confirmedOrder?.items ?? summaryData.items"
           :selected-weight="summaryData.weightGrams"
           :quantity="summaryData.quantity"
-          :final-price="payableFinalPrice"
-          :tracking-code="trackingCode"
-          :payment-method="paymentMethod"
-          :destination="destination"
-          :shipping-fee="currentShippingFee"
+          :final-price="confirmedOrder?.finalPrice ?? payableFinalPrice"
+          :tracking-code="confirmedOrder?.id ?? trackingCode"
+          :payment-method="confirmedOrder?.paymentMethod ?? paymentMethod"
+          :payment-status="confirmedOrder?.paymentStatus ?? 'unpaid'"
+          :destination="confirmedOrder?.destination ?? destination"
+          :shipping-fee="confirmedOrder?.shippingFee ?? currentShippingFee"
           :checkout-copy="checkoutCopy"
           :roast-info="summaryData.roastInfo"
           @close="closeAndResetModal"

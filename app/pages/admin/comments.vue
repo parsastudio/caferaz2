@@ -11,6 +11,7 @@ import {
   X,
   AlertCircle,
   RotateCcw,
+  Search,
 } from 'lucide-vue-next';
 
 definePageMeta({
@@ -20,6 +21,33 @@ definePageMeta({
 
 const toast = useToast();
 const { setAuthStatus } = useAuthState();
+
+const COMMENT_STATUS_META: Record<
+  CommentStatus,
+  { label: string; className: string }
+> = {
+  approved: {
+    label: 'منتشر شده',
+    className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]',
+  },
+  pending: {
+    label: 'در انتظار تایید',
+    className:
+      'bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse',
+  },
+  rejected: {
+    label: 'رد شده',
+    className: 'bg-red-500/10 text-red-400 border-red-500/20 text-[9px]',
+  },
+  spam: {
+    label: 'اسپم',
+    className: 'bg-red-500/10 text-red-400 border-red-500/20 text-[9px]',
+  },
+};
+
+function getCommentStatusMeta(status?: CommentStatus) {
+  return COMMENT_STATUS_META[status ?? 'pending'];
+}
 
 const { data, status, error, refresh } = await useFetch<{
   productId: string;
@@ -38,48 +66,98 @@ const comments = computed({
 const productId = computed(() => data.value.productId || 'prod_coffee_bulk_01');
 
 const statusFilter = ref<'all' | CommentStatus>('all');
+const searchQuery = ref('');
 const replyTargetId = ref<string | null>(null);
 const editTargetId = ref<string | null>(null);
 const editText = ref('');
 const replyAdminName = ref('پشتیبان کافه راز');
-const replyText = ref('');
-const isSubmitting = ref(false);
+const replyTexts = ref<Record<string, string>>({});
+const activeCommentId = ref<string | null>(null);
 const confirmDeleteCommentId = ref<string | null>(null);
 
-const totalCount = computed(() => comments.value.length);
+function flattenAllComments(list: CommentDto[]): CommentDto[] {
+  const flat: CommentDto[] = [];
+  for (const node of list) {
+    flat.push(node);
+    if (node.replies?.length) {
+      flat.push(...flattenAllComments(node.replies));
+    }
+  }
+  return flat;
+}
+
+const allFlatComments = computed(() => flattenAllComments(comments.value));
+const totalCount = computed(() => allFlatComments.value.length);
 const pendingCount = computed(
   () =>
-    comments.value.filter((c) => !c.status || c.status === 'pending').length,
+    allFlatComments.value.filter((c) => !c.status || c.status === 'pending')
+      .length,
 );
 const approvedCount = computed(
-  () => comments.value.filter((c) => c.status === 'approved').length,
+  () => allFlatComments.value.filter((c) => c.status === 'approved').length,
 );
 const rejectedCount = computed(
-  () => comments.value.filter((c) => c.status === 'rejected').length,
+  () => allFlatComments.value.filter((c) => c.status === 'rejected').length,
 );
 const spamCount = computed(
-  () => comments.value.filter((c) => c.status === 'spam').length,
+  () => allFlatComments.value.filter((c) => c.status === 'spam').length,
 );
 
-const filteredComments = computed(() =>
-  comments.value.filter((c) => {
-    const rootStatus = c.status || 'pending';
-    if (statusFilter.value === 'all') return true;
-    return rootStatus === statusFilter.value;
-  }),
-);
+function subtreeMatchesStatus(node: CommentDto, target: CommentStatus): boolean {
+  if ((node.status || 'pending') === target) return true;
+  return (node.replies || []).some((r) => subtreeMatchesStatus(r, target));
+}
+
+const filteredComments = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  return comments.value.filter((c) => {
+    const matchStatus =
+      statusFilter.value === 'all'
+        ? true
+        : subtreeMatchesStatus(c, statusFilter.value);
+    if (!matchStatus) return false;
+    if (!q) return true;
+    const hay = [
+      c.firstName,
+      c.commentText,
+      ...(c.replies || []).flatMap((r) => [r.firstName, r.commentText]),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+});
 
 function startEdit(comment: { id: string; commentText: string }) {
+  replyTargetId.value = null;
   editTargetId.value = comment.id;
   editText.value = comment.commentText;
+}
+
+function openReplyForm(commentId: string) {
+  editTargetId.value = null;
+  replyTargetId.value = commentId;
+}
+
+async function handleMaybeRedirect401(err: unknown): Promise<boolean> {
+  const statusCode =
+    typeof err === 'object' && err !== null && 'statusCode' in err
+      ? (err as { statusCode?: number }).statusCode
+      : undefined;
+  if (statusCode === 401) {
+    toast.error('نشست مدیریت منقضی شده است. لطفاً مجدداً وارد شوید.');
+    await navigateTo('/admin-login?callbackUrl=/admin/comments');
+    return true;
+  }
+  return false;
 }
 
 async function handleStatusChange(
   commentId: string,
   newStatus: 'approved' | 'rejected' | 'spam',
 ) {
-  if (isSubmitting.value) return;
-  isSubmitting.value = true;
+  if (activeCommentId.value) return;
+  activeCommentId.value = commentId;
 
   try {
     const res = await $fetch<{
@@ -100,15 +178,21 @@ async function handleStatusChange(
     }
     toast.success(res.message || 'وضعیت دیدگاه تغییر یافت.');
   } catch (err) {
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در تغییر وضعیت دیدگاه.'));
   } finally {
-    isSubmitting.value = false;
+    activeCommentId.value = null;
   }
 }
 
 async function handleSaveEdit(commentId: string) {
-  if (isSubmitting.value || !editText.value.trim()) return;
-  isSubmitting.value = true;
+  if (activeCommentId.value || editText.value.trim().length < 5) {
+    if (editText.value.trim().length < 5) {
+      toast.error('متن دیدگاه باید حداقل ۵ کاراکتر باشد.');
+    }
+    return;
+  }
+  activeCommentId.value = commentId;
 
   try {
     const res = await $fetch<{ success: boolean; message: string }>(
@@ -126,22 +210,23 @@ async function handleSaveEdit(commentId: string) {
     editTargetId.value = null;
     toast.success(res.message || 'تغییرات ذخیره شد.');
   } catch (err) {
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در ویرایش دیدگاه.'));
   } finally {
-    isSubmitting.value = false;
+    activeCommentId.value = null;
   }
 }
 
 function promptDeleteComment(commentId: string) {
-  if (isSubmitting.value) return;
+  if (activeCommentId.value) return;
   confirmDeleteCommentId.value = commentId;
 }
 
 async function executeDeleteComment() {
   const commentId = confirmDeleteCommentId.value;
-  if (!commentId || isSubmitting.value) return;
+  if (!commentId || activeCommentId.value) return;
 
-  isSubmitting.value = true;
+  activeCommentId.value = commentId;
   try {
     const res = await $fetch<{
       success: boolean;
@@ -158,22 +243,23 @@ async function executeDeleteComment() {
     toast.success(res.message || 'دیدگاه حذف شد.');
     confirmDeleteCommentId.value = null;
   } catch (err) {
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در حذف دیدگاه.'));
   } finally {
-    isSubmitting.value = false;
+    activeCommentId.value = null;
   }
 }
 
 async function handleReplySubmit(parentId: string) {
-  if (
-    isSubmitting.value ||
-    !replyText.value.trim() ||
-    !replyAdminName.value.trim()
-  ) {
+  const text = (replyTexts.value[parentId] || '').trim();
+  if (activeCommentId.value || text.length < 5 || !replyAdminName.value.trim()) {
+    if (text.length < 5) {
+      toast.error('متن پاسخ باید حداقل ۵ کاراکتر باشد.');
+    }
     return;
   }
 
-  isSubmitting.value = true;
+  activeCommentId.value = parentId;
   try {
     const res = await $fetch<{
       success: boolean;
@@ -184,7 +270,7 @@ async function handleReplySubmit(parentId: string) {
       body: {
         productId: productId.value,
         firstName: replyAdminName.value.trim(),
-        commentText: replyText.value.trim(),
+        commentText: text,
         rating: null,
         parentId,
       },
@@ -195,35 +281,43 @@ async function handleReplySubmit(parentId: string) {
       parentId,
       res.comment,
     );
-    replyText.value = '';
+    delete replyTexts.value[parentId];
     replyTargetId.value = null;
     toast.success(res.message || 'پاسخ پشتیبان ثبت شد.');
   } catch (err) {
-    const statusCode =
-      typeof err === 'object' && err !== null && 'statusCode' in err
-        ? (err as { statusCode?: number }).statusCode
-        : undefined;
-    if (statusCode === 401) {
-      toast.error('نشست مدیریت منقضی شده است. لطفاً مجدداً وارد شوید.');
-      await navigateTo('/admin-login?callbackUrl=/admin/comments');
-      return;
-    }
+    if (await handleMaybeRedirect401(err)) return;
     toast.error(extractErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
-    isSubmitting.value = false;
+    activeCommentId.value = null;
   }
 }
 </script>
 
 <template>
   <div class="space-y-8 text-right" dir="rtl">
-    <div>
-      <h1 class="text-2xl font-black text-stone-100">
-        مدیریت نظرات و پرسش‌ها
-      </h1>
-      <p class="text-xs text-stone-400 mt-1">
-        تایید، رد، ویرایش یا پاسخ مستقیم به نظرات کاربران
-      </p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-black text-stone-100">
+          مدیریت نظرات و پرسش‌ها
+        </h1>
+        <p class="text-xs text-stone-400 mt-1">
+          تایید، رد، ویرایش یا پاسخ مستقیم به نظرات کاربران
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 sm:w-64">
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="جستجو در نام یا متن دیدگاه..."
+            class="w-full bg-stone-900 border border-stone-800 focus:border-gold-500 rounded-xl pr-9 pl-3 py-2 text-xs text-stone-100 outline-none"
+          />
+          <Search class="w-4 h-4 text-stone-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+        <BaseButton size="sm" variant="outline" @click="refresh()">
+          <RotateCcw class="w-3.5 h-3.5" />
+        </BaseButton>
+      </div>
     </div>
 
     <div v-if="status === 'pending' && comments.length === 0" class="space-y-4">
@@ -348,31 +442,8 @@ async function handleReplySubmit(parentId: string) {
                     class="text-xs font-bold text-stone-200 flex flex-wrap items-center gap-1.5"
                   >
                     <span>{{ comment.firstName || 'کاربر کافه راز' }}</span>
-                    <BaseBadge
-                      v-if="comment.status === 'approved'"
-                      class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
-                    >
-                      منتشر شده
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="
-                        !comment.status || comment.status === 'pending'
-                      "
-                      class="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse"
-                    >
-                      در انتظار تایید
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="comment.status === 'rejected'"
-                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
-                    >
-                      رد شده
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else
-                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
-                    >
-                      اسپم
+                    <BaseBadge :class="getCommentStatusMeta(comment.status).className">
+                      {{ getCommentStatusMeta(comment.status).label }}
                     </BaseBadge>
                   </span>
                   <span class="text-[10px] text-stone-500 mt-0.5 font-sans">
@@ -394,7 +465,8 @@ async function handleReplySubmit(parentId: string) {
                 <button
                   v-if="comment.status !== 'approved'"
                   type="button"
-                  :disabled="isSubmitting"
+                  aria-label="تایید انتشار"
+                  :disabled="activeCommentId === comment.id"
                   class="p-2 text-emerald-400 hover:bg-emerald-500/10 rounded-xl border border-stone-800 hover:border-emerald-500/30 transition-all cursor-pointer"
                   title="تایید انتشار"
                   @click="handleStatusChange(comment.id, 'approved')"
@@ -404,7 +476,8 @@ async function handleReplySubmit(parentId: string) {
                 <button
                   v-if="comment.status !== 'rejected'"
                   type="button"
-                  :disabled="isSubmitting"
+                  aria-label="رد انتشار"
+                  :disabled="activeCommentId === comment.id"
                   class="p-2 text-amber-500 hover:bg-amber-500/10 rounded-xl border border-stone-800 hover:border-amber-500/30 transition-all cursor-pointer"
                   title="رد انتشار"
                   @click="handleStatusChange(comment.id, 'rejected')"
@@ -414,7 +487,8 @@ async function handleReplySubmit(parentId: string) {
                 <button
                   v-if="comment.status !== 'spam'"
                   type="button"
-                  :disabled="isSubmitting"
+                  aria-label="علامت‌گذاری به عنوان اسپم"
+                  :disabled="activeCommentId === comment.id"
                   class="p-2 text-red-400 hover:bg-red-500/10 rounded-xl border border-stone-800 hover:border-red-500/30 transition-all cursor-pointer"
                   title="اسپم"
                   @click="handleStatusChange(comment.id, 'spam')"
@@ -423,7 +497,8 @@ async function handleReplySubmit(parentId: string) {
                 </button>
                 <button
                   type="button"
-                  :disabled="isSubmitting"
+                  aria-label="ویرایش دیدگاه"
+                  :disabled="activeCommentId === comment.id"
                   class="p-2 text-blue-400 hover:bg-blue-500/10 rounded-xl border border-stone-800 hover:border-blue-500/30 transition-all cursor-pointer"
                   title="ویرایش"
                   @click="startEdit(comment)"
@@ -432,16 +507,17 @@ async function handleReplySubmit(parentId: string) {
                 </button>
                 <button
                   type="button"
-                  :disabled="isSubmitting"
+                  :disabled="activeCommentId === comment.id"
                   class="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gold-500 hover:bg-gold-500/10 rounded-xl border border-stone-800 hover:border-gold-500/30 transition-all cursor-pointer"
-                  @click="replyTargetId = comment.id"
+                  @click="openReplyForm(comment.id)"
                 >
                   <Reply class="w-3.5 h-3.5" />
                   <span>پاسخ</span>
                 </button>
                 <button
                   type="button"
-                  :disabled="isSubmitting"
+                  aria-label="حذف دائمی دیدگاه"
+                  :disabled="activeCommentId === comment.id"
                   class="p-2 text-stone-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl border border-stone-800 hover:border-red-500/30 transition-all cursor-pointer"
                   title="حذف دائمی"
                   @click="promptDeleteComment(comment.id)"
@@ -474,7 +550,7 @@ async function handleReplySubmit(parentId: string) {
                 </button>
                 <button
                   type="button"
-                  :disabled="isSubmitting"
+                  :disabled="activeCommentId === comment.id"
                   class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black text-[10px] px-4 py-1.5 rounded-lg cursor-pointer flex items-center gap-1"
                   @click="handleSaveEdit(comment.id)"
                 >
@@ -528,7 +604,7 @@ async function handleReplySubmit(parentId: string) {
                   متن پاسخ شما:
                 </label>
                 <textarea
-                  v-model="replyText"
+                  v-model="replyTexts[comment.id]"
                   rows="2"
                   placeholder="پاسخ خود را بنویسید..."
                   class="w-full bg-stone-900 border border-stone-800 rounded-lg px-3 py-1.5 text-xs text-stone-200 focus:border-gold-500 outline-none resize-none leading-relaxed"
@@ -538,12 +614,16 @@ async function handleReplySubmit(parentId: string) {
               <div class="flex justify-end pt-1">
                 <button
                   type="submit"
-                  :disabled="isSubmitting"
+                  :disabled="activeCommentId === comment.id"
                   class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black text-[10px] px-4 py-2 rounded-lg cursor-pointer transition-colors flex items-center gap-1"
                 >
                   <Check class="w-3.5 h-3.5" />
                   <span>
-                    {{ isSubmitting ? 'در حال ثبت...' : 'ارسال نهایی پاسخ' }}
+                    {{
+                      activeCommentId === comment.id
+                        ? 'در حال ثبت...'
+                        : 'ارسال نهایی پاسخ'
+                    }}
                   </span>
                 </button>
               </div>
@@ -571,29 +651,8 @@ async function handleReplySubmit(parentId: string) {
                     <span class="text-xs font-bold text-stone-200">
                       {{ reply.firstName }}
                     </span>
-                    <BaseBadge
-                      v-if="reply.status === 'approved'"
-                      class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px]"
-                    >
-                      منتشر شده
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="!reply.status || reply.status === 'pending'"
-                      class="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse"
-                    >
-                      در انتظار تایید
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else-if="reply.status === 'rejected'"
-                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
-                    >
-                      رد شده
-                    </BaseBadge>
-                    <BaseBadge
-                      v-else
-                      class="bg-red-500/10 text-red-400 border-red-500/20 text-[9px]"
-                    >
-                      اسپم
+                    <BaseBadge :class="getCommentStatusMeta(reply.status).className">
+                      {{ getCommentStatusMeta(reply.status).label }}
                     </BaseBadge>
                     <span class="text-[10px] text-stone-500 font-sans">
                       {{ formatPersianJalaliDate(reply.createdAt) }}
@@ -604,7 +663,8 @@ async function handleReplySubmit(parentId: string) {
                     <button
                       v-if="reply.status !== 'approved'"
                       type="button"
-                      :disabled="isSubmitting"
+                      aria-label="تایید انتشار پاسخ"
+                      :disabled="activeCommentId === reply.id"
                       class="p-1.5 text-emerald-400 hover:bg-emerald-500/10 rounded-lg border border-stone-800 cursor-pointer"
                       title="تایید انتشار پاسخ"
                       @click="handleStatusChange(reply.id, 'approved')"
@@ -614,7 +674,8 @@ async function handleReplySubmit(parentId: string) {
                     <button
                       v-if="reply.status !== 'rejected'"
                       type="button"
-                      :disabled="isSubmitting"
+                      aria-label="رد انتشار پاسخ"
+                      :disabled="activeCommentId === reply.id"
                       class="p-1.5 text-amber-500 hover:bg-amber-500/10 rounded-lg border border-stone-800 cursor-pointer"
                       title="رد انتشار پاسخ"
                       @click="handleStatusChange(reply.id, 'rejected')"
@@ -624,7 +685,8 @@ async function handleReplySubmit(parentId: string) {
                     <button
                       v-if="reply.status !== 'spam'"
                       type="button"
-                      :disabled="isSubmitting"
+                      aria-label="اسپم کردن پاسخ"
+                      :disabled="activeCommentId === reply.id"
                       class="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg border border-stone-800 cursor-pointer"
                       title="علامت‌گذاری پاسخ به عنوان اسپم"
                       @click="handleStatusChange(reply.id, 'spam')"
@@ -633,7 +695,8 @@ async function handleReplySubmit(parentId: string) {
                     </button>
                     <button
                       type="button"
-                      :disabled="isSubmitting"
+                      aria-label="ویرایش پاسخ"
+                      :disabled="activeCommentId === reply.id"
                       class="p-1.5 text-blue-400 hover:bg-blue-500/10 rounded-lg border border-stone-800 cursor-pointer"
                       title="ویرایش پاسخ"
                       @click="startEdit(reply)"
@@ -642,7 +705,8 @@ async function handleReplySubmit(parentId: string) {
                     </button>
                     <button
                       type="button"
-                      :disabled="isSubmitting"
+                      aria-label="حذف پاسخ"
+                      :disabled="activeCommentId === reply.id"
                       class="p-1.5 text-stone-400 hover:text-red-400 rounded-lg border border-stone-800 cursor-pointer"
                       title="حذف پاسخ"
                       @click="promptDeleteComment(reply.id)"
@@ -671,7 +735,7 @@ async function handleReplySubmit(parentId: string) {
                     </button>
                     <button
                       type="button"
-                      :disabled="isSubmitting"
+                      :disabled="activeCommentId === reply.id"
                       class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black text-[10px] px-3 py-1 rounded-lg cursor-pointer flex items-center gap-1"
                       @click="handleSaveEdit(reply.id)"
                     >
@@ -692,8 +756,8 @@ async function handleReplySubmit(parentId: string) {
         <BaseConfirmModal
           :open="Boolean(confirmDeleteCommentId)"
           title="حذف دائمی دیدگاه"
-          description="آیا از حذف دائمی این دیدگاه اطمینان دارید؟"
-          :is-loading="isSubmitting"
+          description="آیا از حذف دائمی این دیدگاه اطمینان دارید؟ تمام پاسخ‌های زیرمجموعه آن نیز به‌صورت خودکار حذف خواهند شد."
+          :is-loading="Boolean(activeCommentId)"
           @update:open="(val) => !val && (confirmDeleteCommentId = null)"
           @confirm="executeDeleteComment"
         />

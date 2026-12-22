@@ -94,13 +94,19 @@ function increment() {
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
     >
       <div class="space-y-1">
-        <span class="text-xs font-black text-stone-300 block">
-          ۴.
-          {{
-            draftPacks.length > 0
-              ? `${productCopy.nextPackStepPrefix} ${toPersianDigits(draftPacks.length + 1)} ${productCopy.nextPackStepSuffix}`
-              : productCopy.quantityStepTitle
-          }}
+        <span class="text-sm font-black text-stone-300 flex items-center gap-2">
+          <span
+            class="w-5 h-5 rounded-md bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center text-xs font-black shrink-0"
+          >
+            ۴
+          </span>
+          <span>
+            {{
+              draftPacks.length > 0
+                ? `${productCopy.nextPackStepPrefix} ${toPersianDigits(draftPacks.length + 1)} ${productCopy.nextPackStepSuffix}`
+                : productCopy.quantityStepTitle
+            }}
+          </span>
         </span>
         <span
           v-if="remainingStockCount > 0 && remainingStockCount <= 5"
@@ -118,6 +124,7 @@ function increment() {
         <div class="flex items-center gap-1.5">
           <button
             type="button"
+            aria-label="کاهش تعداد"
             :disabled="quantity <= 1"
             class="w-9 h-9 rounded-lg bg-stone-950 border border-stone-800/80 hover:border-stone-700 hover:text-stone-100 flex items-center justify-center font-bold text-base text-stone-300 disabled:opacity-35 transition-colors cursor-pointer"
             @click="decrement"
@@ -125,12 +132,13 @@ function increment() {
             -
           </button>
           <span
-            class="w-8 text-center font-bold text-sm text-stone-100 font-sans"
+            class="w-8 text-center font-bold text-sm text-stone-100 font-sans tabular-nums"
           >
             {{ toPersianDigits(quantity) }}
           </span>
           <button
             type="button"
+            aria-label="افزایش تعداد"
             :disabled="quantity >= remainingStockCount"
             class="w-9 h-9 rounded-lg bg-stone-950 border border-stone-800/80 hover:border-stone-700 hover:text-stone-100 flex items-center justify-center font-bold text-base text-stone-300 disabled:opacity-35 transition-colors cursor-pointer"
             @click="increment"

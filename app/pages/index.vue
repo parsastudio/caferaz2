@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Flame, AlertCircle, RotateCcw } from 'lucide-vue-next';
 
-const { setAuthStatus } = useAuthState();
+const runtimeConfig = useRuntimeConfig();
+const { currentUser, setAuthStatus } = useAuthState();
 const {
   siteContent,
   faqs,
@@ -134,50 +135,125 @@ async function handleCommentSubmit(values: CommentFormValues) {
   }
 }
 
+const siteBaseUrl = computed(() =>
+  (runtimeConfig.public.siteUrl || 'https://caferaz.ir').replace(/\/+$/, ''),
+);
+
+const productDescription = computed(
+  () => mainProduct.value?.description || siteContent.value.layout.brandSubtitle,
+);
+
+const ratingStats = computed(() => {
+  const rated = comments.value.filter(
+    (c) =>
+      typeof c.rating === 'number' &&
+      c.rating >= 1 &&
+      c.rating <= 5 &&
+      !c.isPending,
+  );
+  if (rated.length === 0) return { average: 0, count: 0, label: null as string | null };
+  const sum = rated.reduce((acc, c) => acc + (c.rating ?? 0), 0);
+  const avg = Number((sum / rated.length).toFixed(1));
+  return {
+    average: avg,
+    count: rated.length,
+    label: `${toPersianDigits(String(avg).replace('.', '٫'))} از ۵ (${toPersianDigits(rated.length)} دیدگاه)`,
+  };
+});
+
+function escapeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 const jsonLdString = computed(() => {
   if (!mainProduct.value) return '';
-  return JSON.stringify({
+  const arabica =
+    mainProduct.value.pricing?.pricePerKgArabica ??
+    DEFAULT_PRODUCT_PRICING.pricePerKgArabica;
+  const robusta =
+    mainProduct.value.pricing?.pricePerKgRobusta ??
+    DEFAULT_PRODUCT_PRICING.pricePerKgRobusta;
+
+  const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: mainProduct.value.name,
-    description:
-      siteContent.value.layout.brandSubtitle || mainProduct.value.description,
-    image: 'https://caferaz.ir/landing-page-main-pic.webp',
+    description: productDescription.value,
+    image: `${siteBaseUrl.value}/landing-page-main-pic.webp`,
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'IRR',
-      lowPrice:
-        (mainProduct.value.pricing?.pricePerKgRobusta || 1800000) * 10,
-      highPrice:
-        (mainProduct.value.pricing?.pricePerKgArabica || 2200000) * 10,
-      offerCount: '5',
+      lowPrice: Math.min(arabica, robusta) * 10,
+      highPrice: Math.max(arabica, robusta) * 10,
+      offerCount: String(siteContent.value.product.blends.length),
       availability:
         mainProduct.value.stockGrams > 0
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
     },
-    aggregateRating: {
+  };
+
+  if (ratingStats.value.count > 0) {
+    schema.aggregateRating = {
       '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      reviewCount: '84',
-    },
-  })
-    .replace(/</g, '\\u003c')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
+      ratingValue: String(ratingStats.value.average),
+      reviewCount: String(ratingStats.value.count),
+    };
+  }
+
+  return escapeJsonLd(schema);
+});
+
+const faqJsonLdString = computed(() => {
+  if (faqs.value.length === 0) return '';
+  return escapeJsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.value.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.answer,
+      },
+    })),
+  });
+});
+
+useSeoMeta({
+  title: () =>
+    mainProduct.value
+      ? `${mainProduct.value.name} | ${siteContent.value.layout.brandName}`
+      : 'کافه راز | خرید قهوه فله اسپرسو',
+  description: () => productDescription.value,
+  ogTitle: () => mainProduct.value?.name || 'کافه راز | خرید قهوه فله اسپرسو',
+  ogDescription: () => productDescription.value,
+  ogImage: () => `${siteBaseUrl.value}/landing-page-main-pic.webp`,
+  ogType: 'product',
+  twitterCard: 'summary_large_image',
 });
 
 useHead({
-  script: computed(() =>
-    jsonLdString.value
-      ? [
-          {
-            type: 'application/ld+json',
-            innerHTML: jsonLdString.value,
-          },
-        ]
-      : [],
-  ),
+  link: computed(() => [{ rel: 'canonical', href: siteBaseUrl.value }]),
+  script: computed(() => {
+    const scripts: { type: string; innerHTML: string }[] = [];
+    if (jsonLdString.value) {
+      scripts.push({
+        type: 'application/ld+json',
+        innerHTML: jsonLdString.value,
+      });
+    }
+    if (faqJsonLdString.value) {
+      scripts.push({
+        type: 'application/ld+json',
+        innerHTML: faqJsonLdString.value,
+      });
+    }
+    return scripts;
+  }),
 });
 </script>
 
@@ -251,6 +327,7 @@ useHead({
               <ProductVisuals
                 :product-name="mainProduct.name"
                 :hero-copy="siteContent.hero"
+                :rating-label="ratingStats.label"
               />
             </div>
 
@@ -277,9 +354,7 @@ useHead({
                 <p
                   class="text-xs sm:text-sm text-stone-400 leading-relaxed max-w-2xl"
                 >
-                  {{
-                    siteContent.layout.brandSubtitle || mainProduct.description
-                  }}
+                  {{ productDescription }}
                 </p>
               </div>
 
@@ -332,9 +407,7 @@ useHead({
 
         <SectionErrorBoundary wrapper-class="my-6">
           <ProductTabsSection
-            :description="
-              siteContent.layout.brandSubtitle || mainProduct.description
-            "
+            :description="productDescription"
             :comments="comments"
             :product-copy="siteContent.product"
             @open-new-comment="handleOpenNewComment"
@@ -349,6 +422,8 @@ useHead({
           :submit-error="commentSubmitError"
           :submit-success-message="commentSuccessMessage"
           :product-copy="siteContent.product"
+          :default-name="currentUser?.name || ''"
+          :default-phone="currentUser?.phone || ''"
           @submit="handleCommentSubmit"
           @dismiss-success="commentSuccessMessage = null"
         />

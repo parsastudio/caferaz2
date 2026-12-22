@@ -1,75 +1,31 @@
-# Nuxt Minimal Starter
+# کافه راز (Cafe Raz)
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+فروشگاه تخصصی تک‌محصولی قهوه فله اسپرسو با امکان شخصی‌سازی درصد عربیکا/روبوستا، نوع آسیاب، خرید چندبسته‌ای، سیستم کوپن هوشمند و پنل مدیریت یکپارچه.
 
-## Setup
+## پشته فنی
+- **Framework:** Nuxt 4 + Vue 3 (`<script setup>`) + Nitro
+- **Language:** TypeScript (Strict)
+- **Database:** PostgreSQL + Drizzle ORM
+- **Validation:** Zod
+- **Styling:** Tailwind CSS v4
 
-Make sure to install dependencies:
-
-```bash
-# npm
-npm install
-
-# pnpm
+## راه‌اندازی محلی
+cp .env.example .env
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
+pnpm db:push
+pnpm db:seed
 pnpm dev
 
-# yarn
-yarn dev
+## دستورات کاربردی
+- `pnpm build` — بیلد پروداکشن
+- `pnpm typecheck` — بررسی کامل تایپ‌های TypeScript
+- `pnpm db:generate` — تولید فایل migration از روی `server/db/schema.ts`
+- `pnpm db:migrate` — اجرای migrationها در پروداکشن
+- `pnpm db:push` — اعمال سریع تغییرات اسکیما در توسعه
+- `pnpm db:seed` — مقداردهی اولیه دیتابیس (در پروداکشن بدون `ALLOW_DESTRUCTIVE_SEED=true` مسدود است)
 
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+## نکات امنیتی پروداکشن
+- تنظیم `SESSION_SECRET` با حداقل ۳۲ کاراکتر تصادفی الزامی است.
+- در صورت قرار گرفتن پشت پروکسی معکوس، `TRUST_PROXY=true` تنظیم شود.
+- تنظیم `SMS_API_KEY` در محیط پروداکشن برای ارسال واقعی کد OTP الزامی است.
+- فایل‌های استاتیک `public/Vazirmatn.woff2` و `public/landing-page-main-pic.webp` را پیش از بیلد بررسی کنید.

@@ -23,10 +23,13 @@ const activeTab = ref<'comments' | 'description'>('comments');
     dir="rtl"
   >
     <div
+      role="tablist"
       class="bg-stone-900 border border-stone-800 p-1 rounded-xl mb-6 sm:mb-8 flex w-full max-w-md gap-1"
     >
       <button
         type="button"
+        role="tab"
+        :aria-selected="activeTab === 'comments'"
         :class="[
           'flex-1 flex items-center justify-center gap-2 cursor-pointer py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all',
           activeTab === 'comments'
@@ -42,6 +45,8 @@ const activeTab = ref<'comments' | 'description'>('comments');
       </button>
       <button
         type="button"
+        role="tab"
+        :aria-selected="activeTab === 'description'"
         :class="[
           'flex-1 flex items-center justify-center gap-2 cursor-pointer py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all',
           activeTab === 'description'
@@ -54,7 +59,11 @@ const activeTab = ref<'comments' | 'description'>('comments');
       </button>
     </div>
 
-    <div v-if="activeTab === 'comments'" class="space-y-6 w-full text-right">
+    <div
+      v-if="activeTab === 'comments'"
+      role="tabpanel"
+      class="space-y-6 w-full text-right"
+    >
       <div class="flex flex-row items-center justify-between w-full">
         <h3 class="text-lg font-black text-stone-200">
           {{ productCopy.commentsSectionTitle }}
@@ -82,7 +91,7 @@ const activeTab = ref<'comments' | 'description'>('comments');
               <div
                 class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-stone-800 border border-stone-700/60 flex items-center justify-center text-xs font-black text-gold-500 shrink-0"
               >
-                {{ comment.firstName[0] || 'ک' }}
+                {{ Array.from(comment.firstName)[0] || 'ک' }}
               </div>
               <div class="flex flex-col">
                 <span
@@ -143,7 +152,7 @@ const activeTab = ref<'comments' | 'description'>('comments');
                   <div
                     class="w-7 h-7 rounded-full bg-stone-850 border border-stone-700/60 flex items-center justify-center text-xs font-black text-gold-500 shrink-0"
                   >
-                    {{ reply.firstName[0] || 'پ' }}
+                    {{ Array.from(reply.firstName)[0] || 'پ' }}
                   </div>
                   <span
                     class="font-bold text-stone-200 text-xs flex items-center gap-1.5"

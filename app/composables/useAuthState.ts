@@ -82,12 +82,9 @@ export function useAuthState() {
     return null;
   });
 
-  const isAdmin = computed(() => authStatus.value.type === 'admin');
-
   return {
     authStatus,
     currentUser,
-    isAdmin,
     isLoggingOut,
     setAuthStatus,
     logoutUser,

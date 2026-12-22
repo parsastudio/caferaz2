@@ -17,7 +17,9 @@ const emit = defineEmits<{
 const isVisible = ref(false);
 
 function handleScroll() {
-  isVisible.value = window.scrollY > 450;
+  const distanceToBottom =
+    document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+  isVisible.value = window.scrollY > 380 && distanceToBottom > 220;
 }
 
 onMounted(() => {

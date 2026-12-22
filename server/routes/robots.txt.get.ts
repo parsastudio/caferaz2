@@ -10,9 +10,11 @@ export default defineEventHandler((event) => {
   return [
     'User-Agent: *',
     'Allow: /',
-    'Disallow: /admin/',
-    'Disallow: /admin-login/',
-    'Disallow: /profile/',
+    'Disallow: /admin',
+    'Disallow: /admin-login',
+    'Disallow: /profile',
+    'Disallow: /login',
+    'Disallow: /api',
     '',
     `Sitemap: ${baseUrl}/sitemap.xml`,
   ].join('\n');

@@ -1,5 +1,24 @@
 import type { CommentDto, RawCommentRecord } from '../domain/comment.schema';
 
+export function toCommentDto(c: RawCommentRecord): CommentDto {
+  const createdAtIso =
+    c.createdAt instanceof Date
+      ? c.createdAt.toISOString()
+      : new Date(c.createdAt).toISOString();
+
+  return {
+    id: c.id,
+    productId: c.productId ?? undefined,
+    firstName: c.firstName ?? 'کاربر کافه راز',
+    rating: c.rating,
+    commentText: c.commentText,
+    createdAt: createdAtIso,
+    status: c.status,
+    parentCommentId: c.parentCommentId,
+    replies: [],
+  };
+}
+
 export function buildCommentTree(
   comments: RawCommentRecord[],
   options: { keepOrphans?: boolean } = {},
@@ -7,23 +26,7 @@ export function buildCommentTree(
   const commentMap = new Map<string, CommentDto>();
 
   comments.forEach((c) => {
-    const createdAtIso =
-      c.createdAt instanceof Date
-        ? c.createdAt.toISOString()
-        : new Date(c.createdAt).toISOString();
-
-    commentMap.set(c.id, {
-      id: c.id,
-      productId: c.productId ?? undefined,
-      firstName: c.firstName ?? 'کاربر کافه راز',
-      lastName: c.lastName ?? undefined,
-      rating: c.rating,
-      commentText: c.commentText,
-      createdAt: createdAtIso,
-      status: c.status,
-      parentCommentId: c.parentCommentId,
-      replies: [],
-    });
+    commentMap.set(c.id, toCommentDto(c));
   });
 
   const rootComments: CommentDto[] = [];

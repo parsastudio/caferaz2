@@ -23,11 +23,8 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const authStatus = await resolveGlobalStatusBarData(event);
-
   return {
     success: true,
     message: 'دیدگاه با موفقیت حذف گردید.',
-    authStatus,
   };
 });

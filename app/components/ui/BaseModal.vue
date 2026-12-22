@@ -3,12 +3,14 @@ import { X } from 'lucide-vue-next';
 
 interface Props {
   showCloseButton?: boolean;
+  preventClose?: boolean;
   maxWidthClass?: string;
   contentClass?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showCloseButton: true,
+  preventClose: false,
   maxWidthClass: 'sm:max-w-lg md:max-w-xl',
   contentClass: 'p-6 md:p-8',
 });
@@ -20,14 +22,42 @@ const emit = defineEmits<{
 }>();
 
 function handleClose() {
+  if (props.preventClose) return;
   open.value = false;
   emit('close');
 }
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && open.value) {
+    handleClose();
+  }
+}
+
+watch(
+  open,
+  (isOpen) => {
+    if (!import.meta.client) return;
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+    } else {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    }
+  },
+  { immediate: true },
+);
+
+onUnmounted(() => {
+  if (!import.meta.client) return;
+  document.body.style.overflow = '';
+  window.removeEventListener('keydown', handleKeyDown);
+});
 </script>
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
+    <Transition name="modal-fade">
       <div
         v-if="open"
         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
@@ -40,7 +70,7 @@ function handleClose() {
         <div
           :class="
             cn(
-              'relative z-10 w-full rounded-2xl bg-stone-900 border border-stone-800/90 text-stone-100 text-right shadow-2xl shadow-black/90 ring-1 ring-white/5 overflow-hidden',
+              'relative z-10 w-full max-h-[92dvh] overflow-y-auto rounded-2xl bg-stone-900 border border-stone-800/90 text-stone-100 text-right shadow-2xl shadow-black/90 ring-1 ring-white/5',
               props.maxWidthClass,
               props.contentClass,
             )

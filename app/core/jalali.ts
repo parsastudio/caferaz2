@@ -98,11 +98,11 @@ function d2j(jdn: number): { jy: number; jm: number; jd: number } {
   return { jy, jm, jd };
 }
 
-export function isLeapJalaaliYear(jy: number): boolean {
+function isLeapJalaaliYear(jy: number): boolean {
   return jalCal(jy).leap === 0;
 }
 
-export function jalaaliMonthLength(jy: number, jm: number): number {
+function jalaaliMonthLength(jy: number, jm: number): number {
   if (jm <= 6) return 31;
   if (jm <= 11) return 30;
   if (isLeapJalaaliYear(jy)) return 30;

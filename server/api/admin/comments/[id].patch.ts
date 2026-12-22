@@ -1,4 +1,10 @@
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+
+const PatchCommentBodySchema = z.object({
+  status: CommentStatusSchema.optional(),
+  commentText: z.string().optional(),
+});
 
 export default defineEventHandler(async (event) => {
   await requireAdminAuth(event);
@@ -11,18 +17,16 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const body = await readBody(event);
+  const body = await readValidatedBody(
+    event,
+    PatchCommentBodySchema,
+    'پارامتر معتبری برای ویرایش دیدگاه ارسال نشده است.',
+  );
 
-  if (body?.status !== undefined) {
-    const parsedStatus = CommentStatusSchema.safeParse(body.status);
-    if (!parsedStatus.success) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'وضعیت دیدگاه نامعتبر است.',
-      });
-    }
+  if (body.status !== undefined) {
+    const nextStatus = body.status;
 
-    if (parsedStatus.data === 'approved') {
+    if (nextStatus === 'approved') {
       const [targetComment] = await db
         .select({ parentCommentId: comments.parentCommentId })
         .from(comments)
@@ -54,7 +58,7 @@ export default defineEventHandler(async (event) => {
 
     const [updated] = await db
       .update(comments)
-      .set({ status: parsedStatus.data })
+      .set({ status: nextStatus })
       .where(eq(comments.id, commentId))
       .returning({ id: comments.id });
 
@@ -65,15 +69,13 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    const authStatus = await resolveGlobalStatusBarData(event);
     return {
       success: true,
       message: 'وضعیت دیدگاه با موفقیت تغییر یافت.',
-      authStatus,
     };
   }
 
-  if (body?.commentText !== undefined) {
+  if (body.commentText !== undefined) {
     const parsedEdit = EditCommentInputSchema.safeParse({
       commentId,
       commentText: body.commentText,

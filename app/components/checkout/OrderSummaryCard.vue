@@ -49,7 +49,7 @@ const totalWeightGrams = computed(() => {
     <div v-if="items.length > 1" class="space-y-1.5 pt-0.5">
       <div
         v-for="(item, idx) in items"
-        :key="idx"
+        :key="`${item.blend}-${item.grind}-${item.weightGrams}-${idx}`"
         class="flex flex-wrap items-center justify-between gap-2 bg-stone-900/50 border border-stone-800/70 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300"
       >
         <div class="flex items-center gap-1.5">
@@ -92,20 +92,21 @@ const totalWeightGrams = computed(() => {
             {{ formatPersianNumber(totalWeightGrams) }}
             {{ checkoutCopy.packageWeightUnit }}
           </b>
-          ({{ toPersianDigits((totalWeightGrams / 1000).toFixed(1)) }} کیلوگرم)
+          ({{ toPersianDigits((totalWeightGrams / 1000).toFixed(1).replace('.', '٫')) }} کیلوگرم)
         </span>
       </div>
-      <div
-        v-if="roastInfo"
-        class="flex items-center gap-1.5 col-span-2 text-[10px] sm:text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg"
-      >
-        <Flame class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-        <span>
-          {{ checkoutCopy.roastGuaranteePrefix }}
-          {{ roastInfo.freshnessLabel }} •
-          {{ toPersianDigits(roastInfo.formattedDate) }}
-        </span>
-      </div>
+    </div>
+
+    <div
+      v-if="roastInfo"
+      class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg"
+    >
+      <Flame class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+      <span>
+        {{ checkoutCopy.roastGuaranteePrefix }}
+        {{ roastInfo.freshnessLabel }} •
+        {{ toPersianDigits(roastInfo.formattedDate) }}
+      </span>
     </div>
   </div>
 </template>

@@ -120,7 +120,7 @@ const discountPercent = computed(() =>
     <BaseButton
       :disabled="isOutOfStock"
       :variant="isOutOfStock ? 'secondary' : 'default'"
-      class="w-full py-6 text-sm md:text-base font-black rounded-xl shadow-lg bg-gold-500 hover:bg-gold-600 text-stone-950 disabled:bg-stone-800 disabled:text-stone-500 relative z-10"
+      class="w-full py-6 text-sm md:text-base font-black rounded-xl shadow-lg disabled:bg-stone-800 disabled:text-stone-500 relative z-10"
       @click="emit('checkout')"
     >
       <ShoppingBag class="w-5 h-5 ml-2" />

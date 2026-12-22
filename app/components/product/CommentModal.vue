@@ -7,9 +7,14 @@ interface Props {
   submitError: string | null;
   submitSuccessMessage: string | null;
   productCopy: SiteProductContent;
+  defaultName?: string;
+  defaultPhone?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  defaultName: '',
+  defaultPhone: '',
+});
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -18,19 +23,26 @@ const emit = defineEmits<{
   (e: 'dismissSuccess'): void;
 }>();
 
-const firstName = ref('');
-const phone = ref('');
+const firstName = ref(props.defaultName);
+const phone = ref(props.defaultPhone);
 const rating = ref(5);
 const commentText = ref('');
 const fieldErrors = ref<Record<string, string>>({});
 
 function resetFields() {
-  firstName.value = '';
-  phone.value = '';
+  firstName.value = props.defaultName;
+  phone.value = props.defaultPhone;
   rating.value = 5;
   commentText.value = '';
   fieldErrors.value = {};
 }
+
+watch(open, (isOpen) => {
+  if (isOpen) {
+    if (!firstName.value && props.defaultName) firstName.value = props.defaultName;
+    if (!phone.value && props.defaultPhone) phone.value = props.defaultPhone;
+  }
+});
 
 watch(
   () => props.submitSuccessMessage,
@@ -77,6 +89,7 @@ function handleClose() {
 <template>
   <BaseModal
     :open="open"
+    :prevent-close="isSubmitting"
     max-width-class="sm:max-w-lg md:max-w-xl"
     @update:open="handleClose"
   >
@@ -185,6 +198,8 @@ function handleClose() {
             :key="star"
             type="button"
             :disabled="isSubmitting"
+            :aria-label="`امتیاز ${star} از ۵`"
+            :aria-pressed="rating === star"
             class="transition-transform active:scale-90 hover:scale-110 cursor-pointer focus:outline-none"
             @click="rating = star"
           >

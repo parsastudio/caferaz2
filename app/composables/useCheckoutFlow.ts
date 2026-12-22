@@ -21,6 +21,7 @@ function getInitialCheckoutState() {
     isCheckingPhone: false,
     isSubmitting: false,
     trackingCode: '',
+    confirmedOrder: null as OrderDto | null,
     idempotencyKey: '',
     couponCode: '',
     appliedCoupon: null as { code: string; discountAmount: number } | null,
@@ -38,15 +39,9 @@ export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
   const { mainProduct } = useSiteData();
   const { ensureFormToken } = useFormToken('caferaz_checkout_form_token');
+  const toast = useToast();
 
-  const checkoutModalOpen = useState<boolean>(
-    'caferaz_checkout_modal_open',
-    () => false,
-  );
-  const checkoutSession = useState<CheckoutSessionData | null>(
-    'caferaz_checkout_session',
-    () => null,
-  );
+  const { checkoutModalOpen, checkoutSession, draftPacks } = useCheckoutState();
 
   const state = useState('caferaz_checkout_state', getInitialCheckoutState);
   const {
@@ -68,6 +63,7 @@ export function useCheckoutFlow() {
     isCheckingPhone,
     isSubmitting,
     trackingCode,
+    confirmedOrder,
     idempotencyKey,
     couponCode,
     appliedCoupon,
@@ -171,10 +167,12 @@ export function useCheckoutFlow() {
 
   const basePrice = computed(() => checkoutSession.value?.basePrice ?? 0);
   const tehranDeliveryFee = computed(
-    () => checkoutSession.value?.tehranDeliveryFee ?? 100000,
+    () => checkoutSession.value?.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
   );
   const otherCitiesDeliveryFee = computed(
-    () => checkoutSession.value?.otherCitiesDeliveryFee ?? 200000,
+    () =>
+      checkoutSession.value?.otherCitiesDeliveryFee ??
+      DEFAULT_OTHER_CITIES_DELIVERY_FEE,
   );
   const freeShippingMinWeightGrams = computed(
     () => checkoutSession.value?.freeShippingMinWeightGrams ?? null,
@@ -185,10 +183,7 @@ export function useCheckoutFlow() {
     if (items && items.length > 0) {
       return items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
     }
-    return (
-      (checkoutSession.value?.selectedWeight ?? 500) *
-      (checkoutSession.value?.quantity ?? 1)
-    );
+    return checkoutSession.value?.selectedWeight ?? 500;
   });
 
   const shippingCalculation = computed(() =>
@@ -263,14 +258,20 @@ export function useCheckoutFlow() {
   async function sendOtpChallenge(targetPhone: string): Promise<boolean> {
     const token = await ensureFormToken();
     try {
-      await $fetch('/api/auth/send-otp', {
-        method: 'POST',
-        body: {
-          phone: targetPhone,
-          honeypot: honeypot.value,
-          formToken: token,
+      const res = await $fetch<{ success: boolean; message?: string }>(
+        '/api/auth/send-otp',
+        {
+          method: 'POST',
+          body: {
+            phone: targetPhone,
+            honeypot: honeypot.value,
+            formToken: token,
+          },
         },
-      });
+      );
+      if (res?.message?.includes('کد تستی')) {
+        toast.info(res.message);
+      }
       otp.value = '';
       startOtpTimer(120);
       return true;
@@ -389,11 +390,7 @@ export function useCheckoutFlow() {
         setAuthStatus(res.authStatus);
       }
 
-      const draftPacksState = useState<CustomizerDraftPack[]>(
-        'caferaz_draft_packs',
-        () => [],
-      );
-      draftPacksState.value = [];
+      draftPacks.value = [];
 
       if (mainProduct.value) {
         const deducted = totalOrderWeightGrams.value;
@@ -403,6 +400,7 @@ export function useCheckoutFlow() {
         };
       }
 
+      confirmedOrder.value = res.order;
       trackingCode.value = res.order.id;
       stopOtpTimer();
       step.value = 'success';
@@ -560,7 +558,6 @@ export function useCheckoutFlow() {
     checkoutSession,
     step,
     isLoginMode,
-    otpPurpose,
     isLoggedInUser,
     firstName,
     lastName,
@@ -576,6 +573,7 @@ export function useCheckoutFlow() {
     isCheckingPhone,
     isSubmitting,
     trackingCode,
+    confirmedOrder,
     couponCode,
     appliedCoupon,
     couponError,

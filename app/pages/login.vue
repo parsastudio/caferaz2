@@ -9,9 +9,18 @@ import {
   Coffee,
 } from 'lucide-vue-next';
 
+useSeoMeta({
+  robots: 'noindex, nofollow',
+});
+
 const { siteContent } = useSiteData();
-const { setAuthStatus } = useAuthState();
+const { currentUser, setAuthStatus } = useAuthState();
 const { setToken, ensureFormToken } = useFormToken('caferaz_login_form_token');
+const toast = useToast();
+
+if (currentUser.value) {
+  await navigateTo('/profile');
+}
 
 const authCopy = computed(() => siteContent.value.auth);
 
@@ -24,7 +33,41 @@ const address = ref('');
 const otp = ref('');
 const honeypot = ref('');
 const errorMsg = ref<string | null>(null);
+const infoMsg = ref<string | null>(null);
 const isSubmitting = ref(false);
+const otpTimer = ref(0);
+let otpInterval: ReturnType<typeof setInterval> | null = null;
+
+function stopOtpTimer() {
+  if (otpInterval) {
+    clearInterval(otpInterval);
+    otpInterval = null;
+  }
+}
+
+function startOtpTimer(seconds = 120) {
+  stopOtpTimer();
+  otpTimer.value = seconds;
+  if (import.meta.client) {
+    otpInterval = setInterval(() => {
+      if (otpTimer.value > 0) {
+        otpTimer.value -= 1;
+      } else {
+        stopOtpTimer();
+      }
+    }, 1000);
+  }
+}
+
+function formatOtpTimer(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
+onUnmounted(() => {
+  stopOtpTimer();
+});
 
 const { data: tokenData } = await useFetch<{ token: string }>(
   '/api/auth/form-token',
@@ -49,25 +92,53 @@ function handlePhoneInput(event: Event) {
   phone.value = normalizePhone(target.value);
 }
 
+async function sendOtpRequest(cleanPhone: string) {
+  const activeToken = await ensureFormToken();
+  const res = await $fetch<{ success: boolean; message?: string }>(
+    '/api/auth/send-otp',
+    {
+      method: 'POST',
+      body: {
+        phone: cleanPhone,
+        honeypot: honeypot.value,
+        formToken: activeToken,
+      },
+    },
+  );
+  if (res?.message?.includes('کد تستی')) {
+    toast.info(res.message);
+  }
+  otp.value = '';
+  startOtpTimer(120);
+}
+
 async function handlePhoneSubmit() {
   if (isSubmitting.value) return;
   errorMsg.value = null;
+  infoMsg.value = null;
 
-  const cleanPhone = normalizePhone(phone.value);
-  phone.value = cleanPhone;
-
-  if (!isValidIranianPhone(cleanPhone)) {
+  const phoneCheck = IranianPhoneSchema.safeParse(phone.value);
+  if (!phoneCheck.success) {
     errorMsg.value =
+      phoneCheck.error.issues[0]?.message ||
       'لطفاً یک شماره موبایل معتبر (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.';
     return;
   }
+  const cleanPhone = phoneCheck.data;
+  phone.value = cleanPhone;
 
-  if (
-    mode.value === 'register' &&
-    (name.value.trim().length < 2 || address.value.trim().length < 5)
-  ) {
-    errorMsg.value = 'لطفاً نام و آدرس تحویل را به صورت کامل وارد کنید.';
-    return;
+  if (mode.value === 'register') {
+    const regCheck = RegisterUserInputSchema.omit({ otp: true }).safeParse({
+      phone: cleanPhone,
+      name: name.value,
+      address: address.value,
+    });
+    if (!regCheck.success) {
+      errorMsg.value =
+        regCheck.error.issues[0]?.message ||
+        'لطفاً نام و آدرس تحویل را به صورت کامل وارد کنید.';
+      return;
+    }
   }
 
   isSubmitting.value = true;
@@ -79,32 +150,39 @@ async function handlePhoneSubmit() {
 
     if (mode.value === 'login' && !checkRes.registered) {
       mode.value = 'register';
-      errorMsg.value = authCopy.value.unregisteredHint;
+      infoMsg.value = authCopy.value.unregisteredHint;
       return;
     }
 
     if (mode.value === 'register' && checkRes.registered) {
       mode.value = 'login';
-      errorMsg.value = authCopy.value.registeredHint;
+      infoMsg.value = authCopy.value.registeredHint;
       return;
     }
 
-    const activeToken = await ensureFormToken();
-    await $fetch('/api/auth/send-otp', {
-      method: 'POST',
-      body: {
-        phone: cleanPhone,
-        honeypot: honeypot.value,
-        formToken: activeToken,
-      },
-    });
-
-    otp.value = '';
+    await sendOtpRequest(cleanPhone);
     step.value = 'otp';
   } catch (err) {
     errorMsg.value = extractErrorMessage(
       err,
       'خطا در ارسال کد تایید پیامکی.',
+    );
+    void ensureFormToken(true);
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function handleResendOtp() {
+  if (otpTimer.value > 0 || isSubmitting.value) return;
+  errorMsg.value = null;
+  isSubmitting.value = true;
+  try {
+    await sendOtpRequest(normalizePhone(phone.value));
+  } catch (err) {
+    errorMsg.value = extractErrorMessage(
+      err,
+      'خطا در ارسال مجدد کد تایید.',
     );
     void ensureFormToken(true);
   } finally {
@@ -217,6 +295,7 @@ async function handleOtpVerify() {
               ]"
               @click="
                 errorMsg = null;
+                infoMsg = null;
                 mode = 'login';
               "
             >
@@ -232,6 +311,7 @@ async function handleOtpVerify() {
               ]"
               @click="
                 errorMsg = null;
+                infoMsg = null;
                 mode = 'register';
               "
             >
@@ -305,6 +385,13 @@ async function handleOtpVerify() {
           </template>
 
           <div
+            v-if="infoMsg"
+            class="text-xs text-gold-400 bg-gold-500/10 border border-gold-500/25 p-3.5 rounded-xl text-right font-bold"
+          >
+            {{ infoMsg }}
+          </div>
+
+          <div
             v-if="errorMsg"
             class="text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3.5 rounded-xl text-right font-bold"
           >
@@ -356,6 +443,24 @@ async function handleOtpVerify() {
               :disabled="isSubmitting"
               :has-error="Boolean(errorMsg)"
             />
+          </div>
+
+          <div class="text-center">
+            <span v-if="otpTimer > 0" class="text-xs text-stone-500 font-medium">
+              امکان ارسال مجدد کد در:
+              <span class="text-stone-300 font-bold font-sans tabular-nums">
+                {{ toPersianDigits(formatOtpTimer(otpTimer)) }}
+              </span>
+            </span>
+            <button
+              v-else
+              type="button"
+              :disabled="isSubmitting"
+              class="text-xs text-gold-500 hover:text-gold-400 font-bold hover:underline cursor-pointer"
+              @click="handleResendOtp"
+            >
+              ارسال مجدد کد تایید
+            </button>
           </div>
 
           <div

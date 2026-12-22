@@ -34,8 +34,18 @@ defineExpose({
 function handleDigitInput(event: Event, index: number) {
   const target = event.target as HTMLInputElement;
   const clean = sanitizeNumericString(target.value);
+
+  if (clean.length > 1) {
+    const full = clean.slice(0, props.length);
+    modelValue.value = full;
+    const focusIdx = Math.min(full.length, props.length - 1);
+    inputRefs.value[focusIdx]?.focus();
+    return;
+  }
+
   const nextDigits = [...digits.value];
-  nextDigits[index] = clean ? clean.slice(-1) : '';
+  nextDigits[index] = clean;
+  target.value = clean;
 
   modelValue.value = nextDigits.join('');
 
@@ -45,6 +55,16 @@ function handleDigitInput(event: Event, index: number) {
 }
 
 function handleKeyDown(event: KeyboardEvent, index: number) {
+  if (event.key === 'ArrowLeft' && index > 0) {
+    event.preventDefault();
+    inputRefs.value[index - 1]?.focus();
+    return;
+  }
+  if (event.key === 'ArrowRight' && index < props.length - 1) {
+    event.preventDefault();
+    inputRefs.value[index + 1]?.focus();
+    return;
+  }
   if (event.key === 'Backspace') {
     const nextDigits = [...digits.value];
     if (digits.value[index] === '') {
@@ -82,14 +102,16 @@ function handlePaste(event: ClipboardEvent) {
       type="text"
       inputmode="numeric"
       pattern="[0-9]*"
-      maxlength="1"
+      :autocomplete="index === 0 ? 'one-time-code' : 'off'"
+      :aria-label="`رقم ${index + 1} از ${length}`"
+      :maxlength="index === 0 ? length : 1"
       :value="digit"
       :disabled="disabled"
       :class="[
-        'w-12 h-14 text-center text-xl font-black bg-stone-950 border-2 rounded-xl outline-none text-gold-400 transition-all shadow-inner',
+        'w-12 h-14 text-center text-xl font-black bg-stone-950 border-2 rounded-xl outline-none text-gold-400 transition-all shadow-inner tabular-nums',
         hasError
-          ? 'border-destructive/60 focus:border-destructive focus:ring-destructive/30'
-          : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
+          ? 'border-destructive/60 focus:border-destructive focus:ring-2 focus:ring-destructive/30'
+          : 'border-stone-800/80 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/40',
       ]"
       @input="handleDigitInput($event, index)"
       @keydown="handleKeyDown($event, index)"

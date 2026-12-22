@@ -18,7 +18,11 @@ const phones = computed(() =>
 const address = computed(
   () => props.content.address || DEFAULT_SITE_CONTENT.layout.address,
 );
-const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
+const currentYear = computed(() => {
+  const parts = getTehranTodayString().split('-').map((p) => parseInt(p, 10));
+  const jalali = toJalaali(parts[0] || 2026, parts[1] || 1, parts[2] || 1);
+  return toPersianDigits(jalali.jy);
+});
 </script>
 
 <template>
@@ -52,7 +56,7 @@ const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
         </p>
         <div class="flex items-center gap-2.5 pt-1">
           <a
-            href="https://eitaa.com/cafe_raz"
+            :href="content.eitaa || 'https://eitaa.com/cafe_raz'"
             target="_blank"
             rel="noopener noreferrer nofollow"
             class="w-10 h-10 rounded-xl bg-stone-900 border border-stone-850 hover:border-gold-500/40 hover:text-gold-500 text-stone-400 flex items-center justify-center transition-all cursor-pointer group hover:bg-gold-500/5 active:scale-95 shadow-sm"
@@ -127,9 +131,13 @@ const currentYear = computed(() => toPersianDigits(getCurrentTehranYear()));
                 {{ content.phonesLabel }}
               </span>
               <template v-for="(phoneItem, index) in phones" :key="index">
-                <span dir="ltr" class="inline-block font-medium">
+                <a
+                  :href="`tel:${sanitizeNumericString(phoneItem)}`"
+                  dir="ltr"
+                  class="inline-block font-medium hover:text-gold-400 transition-colors"
+                >
                   {{ toPersianDigits(phoneItem) }}
-                </span>
+                </a>
                 <span v-if="index < phones.length - 1" class="text-stone-600">
                   |
                 </span>

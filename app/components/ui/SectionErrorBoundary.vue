@@ -19,7 +19,7 @@ const { siteContent } = useSiteData();
 <template>
   <NuxtErrorBoundary>
     <slot />
-    <template #error="{ error, clearError }">
+    <template #error="{ clearError }">
       <div
         :class="
           cn(
@@ -29,11 +29,7 @@ const { siteContent } = useSiteData();
         "
       >
         <p class="text-xs font-bold text-stone-300">
-          {{
-            props.fallbackMessage ||
-            error?.message ||
-            siteContent.error.widgetErrorDefault
-          }}
+          {{ props.fallbackMessage || siteContent.error.widgetErrorDefault }}
         </p>
         <BaseButton size="sm" variant="outline" @click="clearError()">
           <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
