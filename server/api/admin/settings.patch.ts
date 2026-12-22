@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const input = await readValidatedBody(
     event,
@@ -10,6 +10,13 @@ export default defineEventHandler(async (event) => {
   );
 
   const trimmedPath = input.path.trim();
+  const forbiddenSegments = new Set(['__proto__', 'constructor', 'prototype']);
+  if (trimmedPath.split('.').some((s) => !s || forbiddenSegments.has(s))) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'مسیر کلید محتوا نامعتبر است.',
+    });
+  }
   const newValue = input.newValue;
 
   if (

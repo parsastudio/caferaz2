@@ -13,6 +13,18 @@ export default defineEventHandler(async (event) => {
     isAuthenticated ? sessionPhone! : payload.customerPhone,
   );
 
+  enforceRateLimit(event, {
+    prefix: 'order_post_ip',
+    maxAttempts: 15,
+    windowMs: 10 * 60 * 1000,
+  });
+  enforceRateLimit(event, {
+    prefix: 'order_post_pair',
+    identifier: cleanPhone,
+    maxAttempts: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+
   if (!isAuthenticated) {
     if (!payload.otp) {
       throw createError({
@@ -21,13 +33,44 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    const isOtpValid = await verifyAndConsumeOtpCode(cleanPhone, payload.otp);
+    const isOtpValid = await verifyAndConsumeOtpCode(
+      cleanPhone,
+      payload.otp,
+      getClientIp(event),
+    );
     if (!isOtpValid) {
       throw createError({
         statusCode: 401,
         statusMessage:
           'کد تایید وارد شده اشتباه یا زمان اعتبار آن به پایان رسیده است.',
       });
+    }
+  }
+
+  const idempotencyKey =
+    payload.idempotencyKey?.trim() ||
+    getRequestHeader(event, 'idempotency-key')?.trim() ||
+    null;
+
+  if (idempotencyKey) {
+    const existingOrder = await db.query.orders.findFirst({
+      where: and(
+        eq(orders.idempotencyKey, idempotencyKey),
+        eq(orders.customerPhone, cleanPhone),
+      ),
+      with: { orderItems: true },
+    });
+
+    if (existingOrder) {
+      setUserSessionCookie(event, cleanPhone);
+      const authStatus = await resolveGlobalStatusBarData(event, {
+        forceUserPhone: cleanPhone,
+      });
+      return {
+        success: true,
+        order: toOrderDto(existingOrder, existingOrder.orderItems),
+        authStatus,
+      };
     }
   }
 
@@ -44,10 +87,27 @@ export default defineEventHandler(async (event) => {
           },
         ];
 
+  const allowedGrinds = new Set(siteContent.product.grinds.map((g) => g.value));
+  for (const item of normalizedItems) {
+    if (!findBlendProfile(item.blend, siteContent.product.blends)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'ترکیب دانه انتخاب‌شده نامعتبر است.',
+      });
+    }
+    if (!allowedGrinds.has(item.grind)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'نوع آسیاب انتخاب‌شده نامعتبر است.',
+      });
+    }
+  }
+
   const totalWeightNeeded = normalizedItems.reduce(
     (sum, item) => sum + item.weightGrams * item.quantity,
     0,
   );
+  const serverTodayStr = getTehranTodayString();
 
   // اجرای کل فرآیند کسر موجودی، بررسی کوپن و ثبت سفارش در یک تراکنش اتمیک (اصول قرمز ۳ و ۴)
   const createdOrderDto = await db.transaction(async (tx) => {
@@ -82,49 +142,59 @@ export default defineEventHandler(async (event) => {
       .where(eq(pricing.productId, productRow.id))
       .limit(1);
 
-    // ۲. بررسی و قفل کوپن در صورت وجود
+    if (!pricingRow) {
+      throw createError({
+        statusCode: 500,
+        statusMessage:
+          'اطلاعات قیمت‌گذاری محصول در سیستم یافت نشد. لطفاً با پشتیبانی تماس بگیرید.',
+      });
+    }
+
+    // ۲. بررسی دقیق کوپن در صورت ارسال
     let matchedCoupon: typeof coupons.$inferSelect | null = null;
     if (payload.appliedCouponCode) {
       const cleanCode = payload.appliedCouponCode.trim().toUpperCase();
       const [couponRow] = await tx
         .select()
         .from(coupons)
-        .where(eq(coupons.code, cleanCode))
+        .where(and(eq(coupons.code, cleanCode), isNull(coupons.deletedAt)))
         .limit(1);
 
-      if (!couponRow || !couponRow.isActive || couponRow.deletedAt) {
+      if (!couponRow || !couponRow.isActive) {
         throw createError({
           statusCode: 400,
-          statusMessage: 'کد تخفیف وارد شده معتبر نیست یا منقضی شده است.',
+          statusMessage: 'کد تخفیف وارد شده معتبر نیست یا غیرفعال شده است.',
         });
       }
 
-      if (
-        couponRow.productId &&
-        couponRow.productId !== payload.productId
-      ) {
+      if (couponRow.type !== 'user_code') {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'این کد به عنوان تخفیف سیستمی و خودکار اعمال می‌گردد.',
+        });
+      }
+
+      if (!isCouponDateWithinRange(couponRow, serverTodayStr)) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'این کد تخفیف منقضی شده یا هنوز فعال نشده است.',
+        });
+      }
+
+      if (couponRow.productId && couponRow.productId !== payload.productId) {
         throw createError({
           statusCode: 400,
           statusMessage: 'این کد تخفیف برای محصول انتخابی شما معتبر نیست.',
         });
       }
 
-      const [existingUsage] = await tx
-        .select()
-        .from(couponUsages)
-        .where(
-          and(
-            eq(couponUsages.couponId, couponRow.id),
-            eq(couponUsages.phone, cleanPhone),
-          ),
-        )
-        .limit(1);
-
-      if (existingUsage) {
+      if (
+        couponRow.minWeightGrams &&
+        totalWeightNeeded < couponRow.minWeightGrams
+      ) {
         throw createError({
           statusCode: 400,
-          statusMessage:
-            'تراکنش مسدود شد: این کد تخفیف قبلاً توسط شما استفاده شده است.',
+          statusMessage: `حداقل وزن خرید برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
         });
       }
 
@@ -138,12 +208,10 @@ export default defineEventHandler(async (event) => {
       .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true)));
 
     const activeAdminCoupons = activeCouponsRows.map(toAdminCouponDto);
-    const pricingObj = pricingRow
-      ? {
-          pricePerKgArabica: pricingRow.pricePerKgArabica,
-          pricePerKgRobusta: pricingRow.pricePerKgRobusta,
-        }
-      : null;
+    const pricingObj = {
+      pricePerKgArabica: pricingRow.pricePerKgArabica,
+      pricePerKgRobusta: pricingRow.pricePerKgRobusta,
+    };
 
     const pricingBreakdown = calculateMultiItemPriceMetrics({
       productId: payload.productId,
@@ -153,35 +221,76 @@ export default defineEventHandler(async (event) => {
       activeCoupons: activeAdminCoupons,
       appliedUserCouponCode: payload.appliedCouponCode,
       userPhone: cleanPhone,
+      serverTodayStr,
     });
 
-    // ۴. ثبت مصرف کوپن در صورت اعمال شدن
-    if (matchedCoupon && pricingBreakdown.userCouponDiscountAmount > 0) {
-      await tx.insert(couponUsages).values({
-        id: generateId('cpu'),
-        couponId: matchedCoupon.id,
-        phone: cleanPhone,
-      });
+    // ۴. جلوگیری از ثبت خاموش سفارش بدون اعمال کوپن درخواستی و ثبت اتمیک مصرف
+    if (matchedCoupon) {
+      if (pricingBreakdown.userCouponDiscountAmount <= 0) {
+        throw createError({
+          statusCode: 400,
+          statusMessage:
+            'کد تخفیف واردشده روی سبد فعلی شما قابل اعمال نیست (یا تخفیف مستقیم فروشگاه بیشتر/مساوی آن است).',
+        });
+      }
+
+      const [usageInserted] = await tx
+        .insert(couponUsages)
+        .values({
+          id: generateId('cpu'),
+          couponId: matchedCoupon.id,
+          phone: cleanPhone,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      if (!usageInserted) {
+        throw createError({
+          statusCode: 400,
+          statusMessage:
+            'تراکنش مسدود شد: این کد تخفیف قبلاً توسط شما استفاده شده است.',
+        });
+      }
     }
 
-    // ۵. ایجاد یا بروزرسانی رکورد کاربر
+    // ۵. ایجاد کاربر جدید بدون بازنویسی بی‌صدای نام و آدرس کاربران قبلی
     const rawCleanAddress = payload.customerAddress.trim();
-    const [userRow] = await tx
-      .insert(users)
-      .values({
-        id: generateId('usr'),
-        phone: cleanPhone,
-        name: payload.customerName,
-        address: rawCleanAddress,
-      })
-      .onConflictDoUpdate({
-        target: users.phone,
-        set: {
+    const [existingUser] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.phone, cleanPhone))
+      .limit(1);
+
+    let userRow = existingUser;
+    if (!userRow) {
+      const [insertedUser] = await tx
+        .insert(users)
+        .values({
+          id: generateId('usr'),
+          phone: cleanPhone,
           name: payload.customerName,
           address: rawCleanAddress,
-        },
-      })
-      .returning();
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      userRow = insertedUser;
+      if (!userRow) {
+        const [refetched] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.phone, cleanPhone))
+          .limit(1);
+        userRow = refetched;
+      }
+    } else if (!userRow.address && rawCleanAddress) {
+      const [updatedUser] = await tx
+        .update(users)
+        .set({ address: rawCleanAddress })
+        .where(eq(users.id, userRow.id))
+        .returning();
+      if (updatedUser) userRow = updatedUser;
+    }
 
     // ۶. محاسبه کرایه ارسال و بررسی ارسال رایگان حجمی از دیتابیس
     const [
@@ -203,15 +312,12 @@ export default defineEventHandler(async (event) => {
     });
 
     const totalOrderFinalPrice = pricingBreakdown.finalPrice + shippingFee;
-    const discountRatio =
-      pricingBreakdown.basePrice > 0
-        ? pricingBreakdown.finalPrice / pricingBreakdown.basePrice
-        : 1;
-
     const secureOrderId = `ORD-${crypto.randomInt(100000000000, 1000000000000)}`;
 
     const effectivePaymentMethod =
       payload.destination === 'other' ? 'online' : payload.paymentMethod;
+    const initialPaymentStatus: PaymentStatus =
+      effectivePaymentMethod === 'cod' ? 'cod' : 'unpaid';
 
     const [insertedOrder] = await tx
       .insert(orders)
@@ -227,6 +333,8 @@ export default defineEventHandler(async (event) => {
         destination: payload.destination,
         tehranZone: null,
         paymentMethod: effectivePaymentMethod,
+        paymentStatus: initialPaymentStatus,
+        idempotencyKey,
         postalCode: payload.postalCode?.trim() || null,
         customerName: payload.customerName,
         customerPhone: cleanPhone,
@@ -235,22 +343,31 @@ export default defineEventHandler(async (event) => {
       })
       .returning();
 
-    const itemValues = normalizedItems.map((item) => {
-      const itemProfile = getBlendProfile(
+    const lineBases = normalizedItems.map((item) => {
+      const itemProfile = findBlendProfile(
         item.blend,
         siteContent.product.blends,
-      );
+      )!;
       const itemPricePerKg =
-        (pricingObj?.pricePerKgArabica ??
-          DEFAULT_PRODUCT_PRICING.pricePerKgArabica) *
-          (itemProfile.arabica / 100) +
-        (pricingObj?.pricePerKgRobusta ??
-          DEFAULT_PRODUCT_PRICING.pricePerKgRobusta) *
-          (itemProfile.robusta / 100);
-      const singlePackBase = Math.round(
-        (itemPricePerKg * item.weightGrams) / 1000,
-      );
-      const unitPrice = Math.round(singlePackBase * discountRatio);
+        pricingObj.pricePerKgArabica * (itemProfile.arabica / 100) +
+        pricingObj.pricePerKgRobusta * (itemProfile.robusta / 100);
+      return Math.round((itemPricePerKg * item.weightGrams * item.quantity) / 1000);
+    });
+    const baseSum = lineBases.reduce((sum, val) => sum + val, 0);
+    let allocatedTotal = 0;
+
+    const itemValues = normalizedItems.map((item, idx) => {
+      const isLast = idx === normalizedItems.length - 1;
+      const targetLineTotal =
+        baseSum > 0
+          ? isLast
+            ? Math.max(0, pricingBreakdown.finalPrice - allocatedTotal)
+            : Math.round(
+                (pricingBreakdown.finalPrice * (lineBases[idx] ?? 0)) / baseSum,
+              )
+          : 0;
+      allocatedTotal += targetLineTotal;
+      const unitPrice = Math.max(0, Math.round(targetLineTotal / item.quantity));
 
       return {
         id: generateId('item'),
@@ -273,7 +390,9 @@ export default defineEventHandler(async (event) => {
   });
 
   setUserSessionCookie(event, cleanPhone);
-  const authStatus = await resolveGlobalStatusBarData(event);
+  const authStatus = await resolveGlobalStatusBarData(event, {
+    forceUserPhone: cleanPhone,
+  });
 
   return {
     success: true,

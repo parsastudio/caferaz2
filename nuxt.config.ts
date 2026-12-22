@@ -40,14 +40,15 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    databaseUrl: process.env.DATABASE_URL || '',
-    sessionSecret: process.env.SESSION_SECRET || 'razcoffee_default_dev_fallback_secret_key_32_chars',
-    smsApiKey: process.env.SMS_API_KEY || '',
-    smsSender: process.env.SMS_SENDER || '',
-    smsPatternCode: process.env.SMS_PATTERN_CODE || '',
-    smsProvider: process.env.SMS_PROVIDER || 'kavenegar',
+    databaseUrl: '',
+    sessionSecret: '',
+    trustProxy: false,
+    smsApiKey: '',
+    smsSender: '',
+    smsPatternCode: '',
+    smsProvider: 'kavenegar',
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://caferaz.ir',
+      siteUrl: 'https://caferaz.ir',
     },
   },
   typescript: {

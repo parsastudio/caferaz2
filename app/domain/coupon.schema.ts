@@ -4,6 +4,7 @@ import {
   OptionalIranianPhoneSchema,
   OptionalJalaliDateStringSchema,
 } from './shared.schema';
+import { parseJalaliString } from '../core/jalali';
 
 export const CouponTypeSchema = z.enum(['product_direct', 'conditional', 'user_code']);
 export const DiscountTypeSchema = z.enum(['percentage', 'fixed']);
@@ -48,47 +49,84 @@ export const EvaluableCouponSchema = z.union([
   AdminCouponDtoSchema,
 ]);
 
+const COUPON_CODE_REGEX = /^[A-Za-z0-9_-]{2,40}$/;
+const MAX_COUPON_AMOUNT = 2_000_000_000;
+
 export const CreateCouponInputSchema = z
   .object({
     code: NormalizedStringSchema.optional(),
     type: CouponTypeSchema,
     discountType: DiscountTypeSchema,
-    discountValue: z.number().int().min(1, 'مقدار تخفیف باید بزرگتر از صفر باشد'),
+    discountValue: z
+      .number()
+      .int()
+      .min(1, 'مقدار تخفیف باید بزرگتر از صفر باشد')
+      .max(MAX_COUPON_AMOUNT, 'مقدار تخفیف بیش از حد مجاز است'),
     productId: z.string().optional(),
-    minWeightGrams: z.number().int().min(0).optional(),
+    minWeightGrams: z.number().int().min(0).max(MAX_COUPON_AMOUNT).optional(),
     validFrom: OptionalJalaliDateStringSchema,
     validTo: OptionalJalaliDateStringSchema,
-    maxDiscountAmount: z.number().int().min(0).optional(),
+    maxDiscountAmount: z.number().int().min(0).max(MAX_COUPON_AMOUNT).optional(),
     isActive: z.boolean().default(true),
     allowStacking: z.boolean().default(false),
   })
-  .refine(
-    (data) => {
-      if (data.type === 'user_code' && (!data.code || data.code.trim().length < 2)) {
-        return false;
+  .superRefine((data, ctx) => {
+    const cleanCode = data.code?.trim() || '';
+    if (data.type === 'user_code' && cleanCode.length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'وارد کردن کد تخفیف برای کوپن‌های دستی کاربر الزامی است (حداقل ۲ کاراکتر)',
+        path: ['code'],
+      });
+    } else if (cleanCode && !COUPON_CODE_REGEX.test(cleanCode)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'کد تخفیف فقط می‌تواند شامل حروف انگلیسی، عدد، خط تیره و زیرخط باشد.',
+        path: ['code'],
+      });
+    }
+
+    if (data.discountType === 'percentage' && data.discountValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد.',
+        path: ['discountValue'],
+      });
+    }
+
+    if (data.validFrom?.trim() && data.validTo?.trim()) {
+      const from = parseJalaliString(data.validFrom);
+      const to = parseJalaliString(data.validTo);
+      if (from && to) {
+        const fromKey = from.gy * 10000 + from.gm * 100 + from.gd;
+        const toKey = to.gy * 10000 + to.gm * 100 + to.gd;
+        if (fromKey > toKey) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'تاریخ شروع اعتبار نمی‌تواند بعد از تاریخ پایان اعتبار باشد.',
+            path: ['validTo'],
+          });
+        }
       }
-      return true;
-    },
-    {
-      message: 'وارد کردن کد تخفیف برای کوپن‌های دستی کاربر الزامی است (حداقل ۲ کاراکتر)',
-      path: ['code'],
-    },
-  );
+    }
+  });
 
 export const ValidateCouponItemSchema = z.object({
-  weightGrams: z.number().int().min(500, 'حداقل وزن هر بسته ۵۰۰ گرم است.'),
-  quantity: z.number().int().min(1, 'تعداد نامعتبر است.'),
+  weightGrams: z.number().int().min(500, 'حداقل وزن هر بسته ۵۰۰ گرم است.').max(50_000),
+  quantity: z.number().int().min(1, 'تعداد نامعتبر است.').max(500),
   blend: z.string().min(1, 'ترکیب دانه‌ها الزامی است.'),
   grind: z.string().optional(),
 });
 
 export const ValidateCouponInputSchema = z.object({
-  code: NormalizedStringSchema.pipe(z.string().min(1, 'کد تخفیف نمی‌تواند خالی باشد.')),
+  code: NormalizedStringSchema.pipe(
+    z.string().min(1, 'کد تخفیف نمی‌تواند خالی باشد.').max(40),
+  ),
   phone: OptionalIranianPhoneSchema.nullable().optional(),
   productId: z.string().min(1, 'شناسه کالا الزامی است.'),
-  items: z.array(ValidateCouponItemSchema).min(1).optional(),
-  weightGrams: z.number().int().min(500, 'وزن انتخابی نامعتبر است.'),
-  quantity: z.number().int().min(1, 'تعداد نامعتبر است.'),
+  items: z.array(ValidateCouponItemSchema).min(1).max(20, 'حداکثر ۲۰ بسته در هر سفارش مجاز است.').optional(),
+  weightGrams: z.number().int().min(500, 'وزن انتخابی نامعتبر است.').max(50_000),
+  quantity: z.number().int().min(1, 'تعداد نامعتبر است.').max(500),
   blend: z.string().min(1, 'ترکیب دانه‌ها الزامی است.'),
 });
 

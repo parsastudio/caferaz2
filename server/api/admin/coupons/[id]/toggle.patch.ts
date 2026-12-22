@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const id = getRouterParam(event, 'id');
   if (!id) {
@@ -11,27 +11,22 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const [existing] = await db
-    .select()
-    .from(coupons)
-    .where(eq(coupons.id, id))
-    .limit(1);
+  const [updated] = await db
+    .update(coupons)
+    .set({ isActive: sql`NOT ${coupons.isActive}` })
+    .where(and(eq(coupons.id, id), isNull(coupons.deletedAt)))
+    .returning({ isActive: coupons.isActive });
 
-  if (!existing) {
+  if (!updated) {
     throw createError({
       statusCode: 404,
-      statusMessage: 'کد تخفیف یافت نشد.',
+      statusMessage: 'کد تخفیف یافت نشد یا حذف شده است.',
     });
   }
 
-  await db
-    .update(coupons)
-    .set({ isActive: !existing.isActive })
-    .where(eq(coupons.id, id));
-
   return {
     success: true,
-    isActive: !existing.isActive,
+    isActive: updated.isActive,
     message: 'وضعیت فعال‌بودن کد تخفیف تغییر یافت.',
   };
 });

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const commentId = getRouterParam(event, 'id');
   if (!commentId) {
@@ -22,10 +22,18 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    await db
+    const [updated] = await db
       .update(comments)
       .set({ status: parsedStatus.data })
-      .where(eq(comments.id, commentId));
+      .where(eq(comments.id, commentId))
+      .returning({ id: comments.id });
+
+    if (!updated) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'دیدگاه مورد نظر یافت نشد.',
+      });
+    }
 
     const authStatus = await resolveGlobalStatusBarData(event);
     return {
@@ -49,10 +57,18 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    await db
+    const [updated] = await db
       .update(comments)
       .set({ commentText: parsedEdit.data.commentText })
-      .where(eq(comments.id, commentId));
+      .where(eq(comments.id, commentId))
+      .returning({ id: comments.id });
+
+    if (!updated) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'دیدگاه مورد نظر یافت نشد.',
+      });
+    }
 
     return {
       success: true,

@@ -86,13 +86,22 @@ export function flattenContent(
   return items;
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function setNestedValue(
   obj: object,
   path: string,
   value: unknown,
 ): Record<string, unknown> {
-  const root = structuredClone(obj) as Record<string, unknown>;
   const keys = path.split('.');
+  if (
+    keys.length === 0 ||
+    keys.some((k) => !k || FORBIDDEN_KEYS.has(k))
+  ) {
+    throw new Error('مسیر کلید نامعتبر یا غیرمجاز است.');
+  }
+
+  const root = structuredClone(obj) as Record<string, unknown>;
   let current: Record<string, unknown> = root;
 
   for (let i = 0; i < keys.length - 1; i += 1) {
@@ -101,6 +110,7 @@ export function setNestedValue(
     const isNextKeyIndex = /^\d+$/.test(nextKey);
 
     if (
+      !Object.prototype.hasOwnProperty.call(current, key) ||
       current[key] === undefined ||
       current[key] === null ||
       typeof current[key] !== 'object'
@@ -112,7 +122,9 @@ export function setNestedValue(
   }
 
   const lastKey = keys[keys.length - 1]!;
-  const targetOldVal = current[lastKey];
+  const targetOldVal = Object.prototype.hasOwnProperty.call(current, lastKey)
+    ? current[lastKey]
+    : undefined;
 
   if (typeof targetOldVal === 'number') {
     const num = Number(value);

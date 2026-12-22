@@ -22,13 +22,24 @@ export const UserDtoSchema = z.object({
 });
 
 export const AdminLoginInputSchema = z.object({
-  username: NormalizedStringSchema.pipe(z.string().min(1, 'نام کاربری الزامی است.')),
-  password: z.string().min(1, 'رمز عبور الزامی است.'),
+  username: NormalizedStringSchema.pipe(
+    z.string().min(1, 'نام کاربری الزامی است.').max(100, 'نام کاربری بیش از حد طولانی است.'),
+  ),
+  password: z
+    .string()
+    .min(1, 'رمز عبور الزامی است.')
+    .max(128, 'رمز عبور بیش از حد طولانی است.'),
 });
 
 export const UpdateAdminPasswordInputSchema = z.object({
-  oldPass: z.string().min(1, 'رمز عبور فعلی الزامی است.'),
-  newPass: z.string().min(6, 'رمز عبور جدید باید حداقل ۶ کاراکتر باشد.'),
+  oldPass: z
+    .string()
+    .min(1, 'رمز عبور فعلی الزامی است.')
+    .max(128, 'رمز عبور فعلی بیش از حد طولانی است.'),
+  newPass: z
+    .string()
+    .min(6, 'رمز عبور جدید باید حداقل ۶ کاراکتر باشد.')
+    .max(128, 'رمز عبور جدید بیش از حد طولانی است.'),
 });
 
 export const CheckPhoneInputSchema = z.object({
@@ -72,6 +83,7 @@ export const GlobalStatusBarDataSchema = z.discriminatedUnion('type', [
       monthSales: z.number(),
       pendingOrdersCount: z.number(),
       pendingCommentsCount: z.number(),
+      activeCustomer: UserDtoSchema.nullable().optional(),
     }),
   }),
   z.object({

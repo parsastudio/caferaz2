@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
   setHeader(event, 'Cache-Control', 'no-store');
 
   const ordersList = await getOrdersWithItems();

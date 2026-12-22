@@ -20,6 +20,7 @@ function getInitialCheckoutState() {
     isCheckingPhone: false,
     isSubmitting: false,
     trackingCode: '',
+    idempotencyKey: '',
     couponCode: '',
     appliedCoupon: null as { code: string; discountAmount: number } | null,
     couponError: null as string | null,
@@ -66,6 +67,7 @@ export function useCheckoutFlow() {
     isCheckingPhone,
     isSubmitting,
     trackingCode,
+    idempotencyKey,
     couponCode,
     appliedCoupon,
     couponError,
@@ -131,6 +133,10 @@ export function useCheckoutFlow() {
     ([isOpen, session]) => {
       if (isOpen && session) {
         syncPricesFromSession(session);
+        idempotencyKey.value =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         errorMessage.value = null;
         fieldErrors.value = {};
         void ensureFormToken();
@@ -293,11 +299,7 @@ export function useCheckoutFlow() {
           },
         );
 
-        if (checkRes.registered && checkRes.user) {
-          const parts = checkRes.user.name.trim().split(/\s+/);
-          firstName.value = parts[0] || '';
-          lastName.value = parts.slice(1).join(' ') || '';
-          shippingAddress.value = checkRes.user.address || '';
+        if (checkRes.registered) {
           otpPurpose.value = 'login';
 
           const sent = await sendOtpChallenge(cleanPhone);
@@ -368,6 +370,7 @@ export function useCheckoutFlow() {
           paymentMethod: paymentMethod.value,
           otp: otpCode,
           appliedCouponCode: appliedCoupon.value?.code ?? null,
+          idempotencyKey: idempotencyKey.value || undefined,
         },
       });
 
@@ -407,15 +410,24 @@ export function useCheckoutFlow() {
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const parsed = CheckoutFormValuesSchema.shape.shippingAddress.safeParse(
+    const errors: Record<string, string> = {};
+    const parsedAddr = CheckoutFormValuesSchema.innerType().shape.shippingAddress.safeParse(
       shippingAddress.value,
     );
-    if (!parsed.success) {
-      fieldErrors.value = {
-        shippingAddress:
-          parsed.error.issues[0]?.message ||
-          'لطفاً آدرس دقیق محل تحویل را وارد کنید.',
-      };
+    if (!parsedAddr.success) {
+      errors.shippingAddress =
+        parsedAddr.error.issues[0]?.message ||
+        'لطفاً آدرس دقیق محل تحویل را وارد کنید.';
+    }
+    if (destination.value === 'other') {
+      const cleanPostal = postalCode.value.trim();
+      if (!/^[0-9]{10}$/.test(cleanPostal)) {
+        errors.postalCode =
+          'برای ارسال با پست پیشتاز، کد پستی دقیق ۱۰ رقمی الزامی است.';
+      }
+    }
+    if (Object.keys(errors).length > 0) {
+      fieldErrors.value = errors;
       return;
     }
 
@@ -454,6 +466,7 @@ export function useCheckoutFlow() {
       try {
         const res = await $fetch<{
           success: boolean;
+          user: UserDto;
           authStatus: GlobalStatusBarData;
         }>('/api/auth/login-otp', {
           method: 'POST',
@@ -463,6 +476,12 @@ export function useCheckoutFlow() {
           },
         });
 
+        if (res.user) {
+          const parts = res.user.name.trim().split(/\s+/);
+          firstName.value = parts[0] || '';
+          lastName.value = parts.slice(1).join(' ') || '';
+          shippingAddress.value = res.user.address || '';
+        }
         if (res.authStatus) {
           setAuthStatus(res.authStatus);
         }

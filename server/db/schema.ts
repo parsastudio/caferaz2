@@ -9,8 +9,9 @@ import {
   index,
   uniqueIndex,
   foreignKey,
+  check,
 } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 export const orderStatusEnum = pgEnum('OrderStatus', [
   'unreviewed',
@@ -37,25 +38,38 @@ export const discountTypeEnum = pgEnum('DiscountType', [
   'fixed',
 ]);
 
-export const products = pgTable('products', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  description: text('description').notNull(),
-  stockGrams: integer('stock_grams').notNull().default(150000),
-  isActive: boolean('is_active').notNull().default(true),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  deletedAt: timestamp('deleted_at', { withTimezone: true }),
-});
+export const products = pgTable(
+  'products',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    description: text('description').notNull(),
+    stockGrams: integer('stock_grams').notNull().default(150000),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    check('products_stock_grams_non_negative', sql`${table.stockGrams} >= 0`),
+  ],
+);
 
-export const pricing = pgTable('pricing', {
-  id: text('id').primaryKey(),
-  productId: text('product_id')
-    .notNull()
-    .unique()
-    .references(() => products.id, { onDelete: 'cascade' }),
-  pricePerKgArabica: integer('price_per_kg_arabica').notNull(),
-  pricePerKgRobusta: integer('price_per_kg_robusta').notNull(),
-});
+export const pricing = pgTable(
+  'pricing',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id')
+      .notNull()
+      .unique()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    pricePerKgArabica: integer('price_per_kg_arabica').notNull(),
+    pricePerKgRobusta: integer('price_per_kg_robusta').notNull(),
+  },
+  (table) => [
+    check('pricing_arabica_positive', sql`${table.pricePerKgArabica} > 0`),
+    check('pricing_robusta_positive', sql`${table.pricePerKgRobusta} > 0`),
+  ],
+);
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -85,7 +99,18 @@ export const coupons = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     allowStacking: boolean('allow_stacking').notNull().default(false),
   },
-  (table) => [index('coupons_product_id_idx').on(table.productId)],
+  (table) => [
+    index('coupons_product_id_idx').on(table.productId),
+    check('coupons_discount_value_positive', sql`${table.discountValue} > 0`),
+    check(
+      'coupons_percentage_max_100',
+      sql`${table.discountType} <> 'percentage' OR ${table.discountValue} <= 100`,
+    ),
+    check(
+      'coupons_min_weight_non_negative',
+      sql`${table.minWeightGrams} IS NULL OR ${table.minWeightGrams} >= 0`,
+    ),
+  ],
 );
 
 export const couponUsages = pgTable(
@@ -121,6 +146,8 @@ export const orders = pgTable(
     destination: text('destination').notNull().default('tehran'),
     tehranZone: text('tehran_zone').default('piroozi'),
     paymentMethod: text('payment_method').notNull().default('cod'),
+    paymentStatus: text('payment_status').notNull().default('unpaid'),
+    idempotencyKey: text('idempotency_key'),
     postalCode: text('postal_code'),
     customerName: text('customer_name').notNull(),
     customerPhone: text('customer_phone').notNull(),
@@ -133,6 +160,9 @@ export const orders = pgTable(
     index('orders_coupon_id_idx').on(table.couponId),
     index('orders_customer_phone_idx').on(table.customerPhone),
     index('orders_status_idx').on(table.status),
+    uniqueIndex('orders_idempotency_key_idx').on(table.idempotencyKey),
+    check('orders_final_price_non_negative', sql`${table.finalPrice} >= 0`),
+    check('orders_shipping_fee_non_negative', sql`${table.shippingFee} >= 0`),
   ],
 );
 
@@ -155,6 +185,9 @@ export const orderItems = pgTable(
   (table) => [
     index('order_items_order_id_idx').on(table.orderId),
     index('order_items_product_id_idx').on(table.productId),
+    check('order_items_weight_min_500', sql`${table.weightGrams} >= 500`),
+    check('order_items_quantity_positive', sql`${table.quantity} >= 1`),
+    check('order_items_price_non_negative', sql`${table.price} >= 0`),
   ],
 );
 
@@ -185,6 +218,10 @@ export const comments = pgTable(
       foreignColumns: [table.id],
       name: 'comments_parent_comment_id_fkey',
     }).onDelete('cascade'),
+    check(
+      'comments_rating_range',
+      sql`${table.rating} IS NULL OR (${table.rating} >= 1 AND ${table.rating} <= 5)`,
+    ),
   ],
 );
 

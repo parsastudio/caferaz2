@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { db } from './index';
+import { db, pool } from './index';
 import {
   products,
   pricing,
@@ -12,7 +12,7 @@ import {
   options,
   otpRecords,
 } from './schema';
-import { hashPassword } from '../utils/crypto';
+import { generateId, hashPasswordAsync } from '../utils/crypto';
 import { DEFAULT_SITE_CONTENT } from '../../app/domain/content.schema';
 import {
   DEFAULT_PRODUCT_PRICING,
@@ -24,6 +24,28 @@ import {
 import { DEFAULT_FAQS } from '../../app/domain/faq.schema';
 
 async function main() {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_DESTRUCTIVE_SEED !== 'true'
+  ) {
+    throw new Error(
+      'اجرای seed مخرب در محیط پروداکشن مسدود است. در صورت اطمینان کامل ALLOW_DESTRUCTIVE_SEED=true تنظیم کنید.',
+    );
+  }
+
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || '';
+  if (process.env.NODE_ENV === 'production' && adminPassword.length < 10) {
+    throw new Error(
+      'در محیط پروداکشن تنظیم SEED_ADMIN_PASSWORD با حداقل ۱۰ کاراکتر الزامی است.',
+    );
+  }
+  const effectiveAdminPassword = adminPassword || 'admin123';
+  if (!adminPassword) {
+    console.warn(
+      '⚠️ SEED_ADMIN_PASSWORD تنظیم نشده است؛ از رمز پیش‌فرض محیط توسعه استفاده می‌شود.',
+    );
+  }
+
   console.log('🌱 Starting Cafe Raz database seed with Drizzle ORM...');
 
   await db.delete(otpRecords);
@@ -208,7 +230,8 @@ async function main() {
       key: 'admin_credentials',
       value: {
         username: 'admin',
-        passwordHash: hashPassword('admin123'),
+        passwordHash: await hashPasswordAsync(effectiveAdminPassword),
+        sessionVersion: generateId('sv'),
       },
     },
     {
@@ -234,10 +257,13 @@ async function main() {
   ]);
 
   console.log('✅ Cafe Raz database seeded successfully!');
-  process.exit(0);
 }
 
-main().catch((err) => {
-  console.error('❌ Database seed failed:', err);
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error('❌ Database seed failed:', err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await pool.end();
+  });

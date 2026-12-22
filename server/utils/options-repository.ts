@@ -5,6 +5,7 @@ import type { DbClient, DbTransaction } from '../db';
 const StoredAdminCredsSchema = z.object({
   username: z.string(),
   passwordHash: z.string(),
+  sessionVersion: z.string().optional(),
 });
 
 export type StoredAdminCreds = z.infer<typeof StoredAdminCredsSchema>;
@@ -12,7 +13,7 @@ export type StoredAdminCreds = z.infer<typeof StoredAdminCredsSchema>;
 export async function getOption<T>(
   key: string,
   executor: DbClient | DbTransaction = db,
-): Promise<T | null> {
+): Promise<T | undefined> {
   try {
     const [row] = await executor
       .select()
@@ -20,9 +21,11 @@ export async function getOption<T>(
       .where(eq(options.key, key))
       .limit(1);
 
-    return (row?.value as T) ?? null;
-  } catch {
-    return null;
+    if (!row) return undefined;
+    return row.value as T;
+  } catch (err) {
+    console.error(`[DB] Failed to read option "${key}":`, err);
+    throw err;
   }
 }
 
@@ -64,14 +67,18 @@ export async function getTehranDeliveryFeeFromDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<number> {
   const val = await getOption<unknown>('tehran_delivery_fee', executor);
-  return typeof val === 'number' ? val : DEFAULT_TEHRAN_DELIVERY_FEE;
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0
+    ? Math.floor(val)
+    : DEFAULT_TEHRAN_DELIVERY_FEE;
 }
 
 export async function getOtherCitiesDeliveryFeeFromDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<number> {
   const val = await getOption<unknown>('other_cities_delivery_fee', executor);
-  return typeof val === 'number' ? val : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0
+    ? Math.floor(val)
+    : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
 }
 
 export async function getFreeShippingMinWeightGramsFromDb(
@@ -81,10 +88,11 @@ export async function getFreeShippingMinWeightGramsFromDb(
     'free_shipping_min_weight_grams',
     executor,
   );
-  if (val === null) return null;
-  return typeof val === 'number' && val >= 500
-    ? val
-    : DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS;
+  if (val === undefined) return DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS;
+  if (val === null || val === 0) return null;
+  return typeof val === 'number' && Number.isFinite(val) && val >= 500
+    ? Math.floor(val)
+    : null;
 }
 
 export async function getLastRoastDateFromDb(): Promise<string | null> {

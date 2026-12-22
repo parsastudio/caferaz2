@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
   setHeader(event, 'Cache-Control', 'no-store');
 
   const [siteContent, productRow] = await Promise.all([

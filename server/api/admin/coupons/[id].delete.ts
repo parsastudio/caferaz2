@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const id = getRouterParam(event, 'id');
   if (!id) {
@@ -11,10 +11,18 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  await db
+  const [deleted] = await db
     .update(coupons)
     .set({ deletedAt: new Date(), isActive: false })
-    .where(eq(coupons.id, id));
+    .where(and(eq(coupons.id, id), isNull(coupons.deletedAt)))
+    .returning({ id: coupons.id });
+
+  if (!deleted) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'کد تخفیف مورد نظر یافت نشد.',
+    });
+  }
 
   return {
     success: true,

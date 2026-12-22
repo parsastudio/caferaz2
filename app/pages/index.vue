@@ -161,7 +161,10 @@ const jsonLdString = computed(() => {
       ratingValue: '4.9',
       reviewCount: '84',
     },
-  });
+  })
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 });
 
 useHead({
@@ -196,10 +199,18 @@ useHead({
         <AlertCircle class="w-7 h-7" />
       </div>
       <h2 class="text-lg font-black text-stone-100">
-        {{ siteContent.error.errorTitle }}
+        {{
+          error.statusCode === 404
+            ? siteContent.error.notFoundTitle
+            : siteContent.error.errorTitle
+        }}
       </h2>
       <p class="text-xs text-stone-400 leading-relaxed">
-        {{ siteContent.error.errorDesc }}
+        {{
+          error.statusCode === 404
+            ? siteContent.error.notFoundDesc
+            : siteContent.error.errorDesc
+        }}
       </p>
       <BaseButton
         class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-2.5 rounded-xl text-xs"

@@ -1,7 +1,14 @@
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+
+const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  unreviewed: ['pending', 'completed', 'cancelled'],
+  pending: ['unreviewed', 'completed', 'cancelled'],
+  cancelled: ['unreviewed', 'pending'],
+  completed: [],
+};
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const orderId = getRouterParam(event, 'id');
   if (!orderId) {
@@ -23,13 +30,14 @@ export default defineEventHandler(async (event) => {
 
   const nextStatus = parsedStatus.data;
 
-  // تراکنش اتمیک تغییر وضعیت سفارش و مدیریت بازگشت/کسر موجودی انبار (اصل قرمز ۴)
+  // تراکنش اتمیک تغییر وضعیت سفارش با قفل ردیف و ماشین وضعیت (اصل قرمز ۴)
   await db.transaction(async (tx) => {
     const [existingOrder] = await tx
       .select()
       .from(orders)
       .where(eq(orders.id, orderId))
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (!existingOrder) {
       throw createError({
@@ -42,10 +50,16 @@ export default defineEventHandler(async (event) => {
       return;
     }
 
-    const items = await tx
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, orderId));
+    const allowedNext = ALLOWED_ORDER_TRANSITIONS[existingOrder.status];
+    if (!allowedNext.includes(nextStatus)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          existingOrder.status === 'completed'
+            ? 'سفارش تکمیل‌شده قابل تغییر وضعیت نیست.'
+            : 'انتقال به وضعیت انتخاب‌شده مجاز نیست.',
+      });
+    }
 
     // اگر سفارش لغو شد، موجودی را به صورت اتمیک به انبار برگردان
     if (existingOrder.status !== 'cancelled' && nextStatus === 'cancelled') {
@@ -54,9 +68,21 @@ export default defineEventHandler(async (event) => {
       existingOrder.status === 'cancelled' &&
       nextStatus !== 'cancelled'
     ) {
-      // اگر سفارش لغوشده دوباره فعال شد، موجودی را به صورت اتمیک با گارد بررسی و کسر کن
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+
+      const requiredByProduct = new Map<string, number>();
       for (const item of items) {
-        const requiredGrams = item.weightGrams * item.quantity;
+        const current = requiredByProduct.get(item.productId) ?? 0;
+        requiredByProduct.set(
+          item.productId,
+          current + item.weightGrams * item.quantity,
+        );
+      }
+
+      for (const [productId, requiredGrams] of requiredByProduct.entries()) {
         const updated = await tx
           .update(products)
           .set({
@@ -64,7 +90,9 @@ export default defineEventHandler(async (event) => {
           })
           .where(
             and(
-              eq(products.id, item.productId),
+              eq(products.id, productId),
+              isNull(products.deletedAt),
+              eq(products.isActive, true),
               gte(products.stockGrams, requiredGrams),
             ),
           )
@@ -74,7 +102,7 @@ export default defineEventHandler(async (event) => {
           throw createError({
             statusCode: 400,
             statusMessage:
-              'موجودی فیزیکی انبار برای فعال‌سازی مجدد این سفارش کافی نیست.',
+              'موجودی فیزیکی انبار برای فعال‌سازی مجدد این سفارش کافی نیست یا محصول غیرفعال است.',
           });
         }
       }

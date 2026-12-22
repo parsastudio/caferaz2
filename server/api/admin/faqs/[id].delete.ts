@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const id = getRouterParam(event, 'id');
   if (!id) {
@@ -11,6 +11,12 @@ export default defineEventHandler(async (event) => {
 
   const current = await getFaqsFromDb();
   const filtered = current.filter((f) => f.id !== id);
+  if (filtered.length === current.length) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'سوال متداول مورد نظر یافت نشد.',
+    });
+  }
   await saveFaqsToDb(filtered);
 
   return {

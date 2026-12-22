@@ -223,6 +223,7 @@ function handlePostalCodeInput(event: Event) {
           >
             <Mail class="w-3.5 h-3.5 text-gold-500" />
             {{ checkoutCopy.postalCodeLabel }}
+            <span class="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -231,9 +232,20 @@ function handlePostalCodeInput(event: Event) {
             dir="ltr"
             :value="postalCode"
             :placeholder="checkoutCopy.postalCodePlaceholder"
-            class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest"
+            :class="[
+              'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3.5 py-2 text-xs text-stone-100 outline-none text-left font-sans tracking-widest',
+              fieldErrors.postalCode
+                ? 'border-destructive/60 focus:border-destructive'
+                : 'border-stone-800 focus:border-gold-500 focus:ring-gold-500',
+            ]"
             @input="handlePostalCodeInput"
           />
+          <p
+            v-if="fieldErrors.postalCode"
+            class="text-[10px] text-destructive font-bold"
+          >
+            {{ fieldErrors.postalCode }}
+          </p>
         </div>
       </div>
     </div>

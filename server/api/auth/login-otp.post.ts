@@ -7,7 +7,11 @@ export default defineEventHandler(async (event) => {
     'اطلاعات ناقص است.',
   );
 
-  const isOtpValid = await verifyAndConsumeOtpCode(input.phone, input.otp);
+  const isOtpValid = await verifyAndConsumeOtpCode(
+    input.phone,
+    input.otp,
+    getClientIp(event),
+  );
 
   if (!isOtpValid) {
     throw createError({
@@ -23,21 +27,19 @@ export default defineEventHandler(async (event) => {
     .where(eq(users.phone, input.phone))
     .limit(1);
 
-  let userRow = existing;
-  if (!userRow) {
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        id: generateId('usr'),
-        phone: input.phone,
-        name: 'کاربر کافه راز',
-      })
-      .returning();
-    userRow = inserted!;
+  if (!existing) {
+    throw createError({
+      statusCode: 404,
+      statusMessage:
+        'این شماره همراه هنوز ثبت‌نام نشده است. لطفاً ابتدا از بخش ثبت‌نام اقدام فرمایید.',
+    });
   }
+  const userRow = existing;
 
   setUserSessionCookie(event, userRow.phone);
-  const authStatus = await resolveGlobalStatusBarData(event);
+  const authStatus = await resolveGlobalStatusBarData(event, {
+    forceUserPhone: userRow.phone,
+  });
 
   return {
     success: true,

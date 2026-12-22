@@ -179,7 +179,7 @@ async function handleReplySubmit(parentId: string) {
       success: boolean;
       message: string;
       comment: CommentDto;
-    }>('/api/comments', {
+    }>(`/api/admin/comments/${parentId}/reply`, {
       method: 'POST',
       body: {
         productId: productId.value,
@@ -199,6 +199,15 @@ async function handleReplySubmit(parentId: string) {
     replyTargetId.value = null;
     toast.success(res.message || 'پاسخ پشتیبان ثبت شد.');
   } catch (err) {
+    const statusCode =
+      typeof err === 'object' && err !== null && 'statusCode' in err
+        ? (err as { statusCode?: number }).statusCode
+        : undefined;
+    if (statusCode === 401) {
+      toast.error('نشست مدیریت منقضی شده است. لطفاً مجدداً وارد شوید.');
+      await navigateTo('/admin-login?callbackUrl=/admin/comments');
+      return;
+    }
     toast.error(extractErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
     isSubmitting.value = false;

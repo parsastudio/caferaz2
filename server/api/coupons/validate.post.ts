@@ -2,6 +2,12 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(
   async (event): Promise<ValidatedCouponResult> => {
+    enforceRateLimit(event, {
+      prefix: 'coupon_validate',
+      maxAttempts: 15,
+      windowMs: 10 * 60 * 1000,
+    });
+
     const input = await readValidatedBody(
       event,
       ValidateCouponInputSchema,
@@ -45,6 +51,14 @@ export default defineEventHandler(
         statusCode: 400,
         statusMessage:
           'این کد تخفیف برای محصول انتخابی شما تعریف نشده است.',
+      });
+    }
+
+    const serverTodayStr = getTehranTodayString();
+    if (!isCouponDateWithinRange(couponRow, serverTodayStr)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'این کد تخفیف منقضی شده یا هنوز فعال نشده است.',
       });
     }
 
@@ -100,6 +114,14 @@ export default defineEventHandler(
         .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true))),
     ]);
 
+    const pricingRow = pricingRows[0];
+    if (!pricingRow) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'اطلاعات قیمت‌گذاری محصول یافت نشد.',
+      });
+    }
+
     const normalizedItems =
       input.items && input.items.length > 0
         ? input.items
@@ -111,19 +133,38 @@ export default defineEventHandler(
             },
           ];
 
+    for (const item of normalizedItems) {
+      if (!findBlendProfile(item.blend, siteContent.product.blends)) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'ترکیب دانه انتخاب‌شده نامعتبر است.',
+        });
+      }
+    }
+
+    const totalWeightGrams = normalizedItems.reduce(
+      (sum, item) => sum + item.weightGrams * item.quantity,
+      0,
+    );
+    if (couponRow.minWeightGrams && totalWeightGrams < couponRow.minWeightGrams) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: `حداقل وزن خرید برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
+      });
+    }
+
     const pricingBreakdown = calculateMultiItemPriceMetrics({
       productId: input.productId,
-      pricing: pricingRows[0]
-        ? {
-            pricePerKgArabica: pricingRows[0].pricePerKgArabica,
-            pricePerKgRobusta: pricingRows[0].pricePerKgRobusta,
-          }
-        : null,
+      pricing: {
+        pricePerKgArabica: pricingRow.pricePerKgArabica,
+        pricePerKgRobusta: pricingRow.pricePerKgRobusta,
+      },
       items: normalizedItems,
       blendsList: siteContent.product.blends,
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
       userPhone: cleanPhone,
+      serverTodayStr,
     });
 
     if (pricingBreakdown.userCouponDiscountAmount <= 0) {

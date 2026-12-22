@@ -17,24 +17,29 @@ import type {
 import type { DeliveryDestination } from '../domain/order.schema';
 import { getTehranTodayString } from './jalali';
 
+export function findBlendProfile(
+  selectedBlend: string,
+  blendsList?: SiteBlendItem[],
+): BlendProfile | null {
+  const list = blendsList && blendsList.length > 0 ? blendsList : STATIC_BLENDS;
+  const found = list.find((b) => b.value === selectedBlend);
+  return found?.profile ?? null;
+}
+
 export function getBlendProfile(
   selectedBlend: string,
   blendsList?: SiteBlendItem[],
 ): BlendProfile {
-  const list = blendsList && blendsList.length > 0 ? blendsList : STATIC_BLENDS;
-  const found = list.find((b) => b.value === selectedBlend);
-  if (found?.profile) {
-    return found.profile;
-  }
-
-  return {
-    robusta: 50,
-    arabica: 50,
-    caffeine: 60,
-    body: 60,
-    aroma: 65,
-    label: 'بالانس متعادل',
-  };
+  return (
+    findBlendProfile(selectedBlend, blendsList) ?? {
+      robusta: 50,
+      arabica: 50,
+      caffeine: 60,
+      body: 60,
+      aroma: 65,
+      label: 'بالانس متعادل',
+    }
+  );
 }
 
 export function calculateRemainingStock(
@@ -90,22 +95,32 @@ export function toPublicCouponDto(
   };
 }
 
+function toTehranDateKey(value: Date | string): string {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
 export function isCouponDateWithinRange(
-  coupon: Pick<EvaluableCoupon, 'validFrom' | 'validTo'>,
+  coupon: {
+    validFrom?: Date | string | null;
+    validTo?: Date | string | null;
+  },
   targetDateStr: string,
 ): boolean {
-  const targetDate = new Date(`${targetDateStr}T12:00:00.000Z`).getTime();
-
   if (coupon.validFrom) {
-    const fromDate = new Date(coupon.validFrom);
-    fromDate.setUTCHours(0, 0, 0, 0);
-    if (targetDate < fromDate.getTime()) return false;
+    const fromKey = toTehranDateKey(coupon.validFrom);
+    if (fromKey && targetDateStr < fromKey) return false;
   }
 
   if (coupon.validTo) {
-    const toDate = new Date(coupon.validTo);
-    toDate.setUTCHours(23, 59, 59, 999);
-    if (targetDate > toDate.getTime()) return false;
+    const toKey = toTehranDateKey(coupon.validTo);
+    if (toKey && targetDateStr > toKey) return false;
   }
 
   return true;
@@ -115,13 +130,16 @@ export function calculateCouponDiscountValue(
   coupon: Pick<EvaluableCoupon, 'discountType' | 'discountValue' | 'maxDiscountAmount'>,
   basePrice: number,
 ): number {
+  if (basePrice <= 0) return 0;
   if (coupon.discountType === 'percentage') {
-    const calculated = Math.round((basePrice * coupon.discountValue) / 100);
-    return coupon.maxDiscountAmount
+    const safePct = Math.min(100, Math.max(0, coupon.discountValue));
+    const calculated = Math.round((basePrice * safePct) / 100);
+    const capped = coupon.maxDiscountAmount
       ? Math.min(calculated, coupon.maxDiscountAmount)
       : calculated;
+    return Math.min(capped, basePrice);
   }
-  return coupon.discountValue;
+  return Math.min(Math.max(0, coupon.discountValue), basePrice);
 }
 
 export function calculateAdvancedPriceMetrics(params: {
@@ -191,6 +209,7 @@ export function calculateAdvancedPriceMetrics(params: {
         'code' in c &&
         c.code.toUpperCase() === searchCode &&
         (!c.productId || c.productId === params.productId) &&
+        (!c.minWeightGrams || totalWeightGrams >= c.minWeightGrams) &&
         isCouponDateWithinRange(c, targetDateStr),
     );
 
@@ -208,12 +227,13 @@ export function calculateAdvancedPriceMetrics(params: {
   let finalUser = 0;
 
   if (allowsStacking) {
-    finalUser = userCouponDiscount;
     if (directDiscount >= conditionalDiscount) {
       finalDirect = directDiscount;
     } else {
       finalConditional = conditionalDiscount;
     }
+    const remaining = Math.max(0, basePrice - finalDirect - finalConditional);
+    finalUser = Math.min(userCouponDiscount, remaining);
   } else {
     const highestDiscount = Math.max(
       directDiscount,
@@ -221,15 +241,18 @@ export function calculateAdvancedPriceMetrics(params: {
       userCouponDiscount,
     );
 
-    if (highestDiscount === userCouponDiscount && userCouponDiscount > 0) {
-      finalUser = userCouponDiscount;
-    } else if (highestDiscount === directDiscount && directDiscount > 0) {
+    if (highestDiscount === directDiscount && directDiscount > 0) {
       finalDirect = directDiscount;
     } else if (
       highestDiscount === conditionalDiscount &&
       conditionalDiscount > 0
     ) {
       finalConditional = conditionalDiscount;
+    } else if (
+      highestDiscount === userCouponDiscount &&
+      userCouponDiscount > 0
+    ) {
+      finalUser = userCouponDiscount;
     }
   }
 

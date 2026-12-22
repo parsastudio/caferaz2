@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const input = await readValidatedBody(
     event,

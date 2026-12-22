@@ -5,7 +5,11 @@ export default defineEventHandler(async (event) => {
     'اطلاعات ثبت‌نام ناقص است.',
   );
 
-  const isOtpValid = await verifyAndConsumeOtpCode(input.phone, input.otp);
+  const isOtpValid = await verifyAndConsumeOtpCode(
+    input.phone,
+    input.otp,
+    getClientIp(event),
+  );
 
   if (!isOtpValid) {
     throw createError({
@@ -40,7 +44,9 @@ export default defineEventHandler(async (event) => {
   }
 
   setUserSessionCookie(event, userRow.phone);
-  const authStatus = await resolveGlobalStatusBarData(event);
+  const authStatus = await resolveGlobalStatusBarData(event, {
+    forceUserPhone: userRow.phone,
+  });
 
   return {
     success: true,

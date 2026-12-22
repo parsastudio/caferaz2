@@ -200,6 +200,12 @@ watch(
                 </span>
               </div>
             </div>
+            <div
+              v-else
+              class="text-center py-6 text-xs text-stone-500 border border-dashed border-stone-850 rounded-xl"
+            >
+              در حال حاضر محصول فعالی برای نمایش موجودی ثبت نشده است.
+            </div>
           </div>
 
           <div

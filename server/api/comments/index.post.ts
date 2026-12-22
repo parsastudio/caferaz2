@@ -1,4 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
+
+const RESERVED_SUPPORT_NAMES = ['پشتیبان', 'ادمین', 'مدیریت', 'کافه راز'];
 
 export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(
@@ -6,16 +8,76 @@ export default defineEventHandler(async (event) => {
     SubmitCommentInputSchema,
     'اطلاعات دیدگاه معتبر نیست.',
   );
-  const isAdmin = isAdminAuthenticated(event);
+  const isAdmin = await isAdminAuthenticated(event);
+
+  if (!isAdmin) {
+    enforceRateLimit(event, {
+      prefix: 'comment_post',
+      maxAttempts: 5,
+      windowMs: 10 * 60 * 1000,
+      message: 'تعداد دیدگاه‌های ارسالی بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.',
+    });
+
+    const lowerName = input.firstName.trim();
+    if (RESERVED_SUPPORT_NAMES.some((reserved) => lowerName.includes(reserved))) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'استفاده از عنوان پشتیبانی یا نام فروشگاه مجاز نیست.',
+      });
+    }
+  }
+
+  const [productRow] = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(
+      and(
+        eq(products.id, input.productId),
+        isNull(products.deletedAt),
+        eq(products.isActive, true),
+      ),
+    )
+    .limit(1);
+
+  if (!productRow) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'محصول مورد نظر یافت نشد.',
+    });
+  }
+
+  if (input.parentId) {
+    const [parentRow] = await db
+      .select({
+        id: comments.id,
+        productId: comments.productId,
+        status: comments.status,
+      })
+      .from(comments)
+      .where(eq(comments.id, input.parentId))
+      .limit(1);
+
+    if (
+      !parentRow ||
+      parentRow.productId !== productRow.id ||
+      (!isAdmin && parentRow.status !== 'approved')
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'دیدگاه والد معتبر نیست یا هنوز تایید نشده است.',
+      });
+    }
+  }
+
   const status = isAdmin ? 'approved' : 'pending';
 
   let userId: string | null = null;
-  if (input.phone) {
-    const cleanPhone = normalizePhone(input.phone);
+  const sessionPhone = getAuthenticatedUserPhone(event);
+  if (sessionPhone) {
     const [userRow] = await db
-      .select()
+      .select({ id: users.id })
       .from(users)
-      .where(eq(users.phone, cleanPhone))
+      .where(eq(users.phone, normalizePhone(sessionPhone)))
       .limit(1);
     if (userRow) {
       userId = userRow.id;

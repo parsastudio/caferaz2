@@ -1,7 +1,7 @@
-import { inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
   setHeader(event, 'Cache-Control', 'no-store');
 
   const [
@@ -12,7 +12,10 @@ export default defineEventHandler(async (event) => {
     productDto,
     authStatus,
   ] = await Promise.all([
-    db.select({ count: sql<number>`count(*)::int` }).from(orders),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(ne(orders.status, 'cancelled')),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(orders)
@@ -20,10 +23,15 @@ export default defineEventHandler(async (event) => {
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(comments)
-      .where(isNull(comments.parentCommentId)),
+      .where(
+        and(
+          isNull(comments.parentCommentId),
+          inArray(comments.status, ['pending', 'approved']),
+        ),
+      ),
     db
       .select({
-        total: sql<number>`coalesce(sum(${orders.finalPrice}), 0)::int`,
+        total: sql<string>`coalesce(sum(greatest(${orders.finalPrice} - ${orders.shippingFee}, 0)), 0)::bigint`,
       })
       .from(orders)
       .where(ne(orders.status, 'cancelled')),
@@ -32,7 +40,7 @@ export default defineEventHandler(async (event) => {
   ]);
 
   return {
-    totalRevenue: totalRevenueRow[0]?.total ?? 0,
+    totalRevenue: Number(totalRevenueRow[0]?.total ?? 0),
     totalOrders: totalOrdersRow[0]?.count ?? 0,
     pendingOrders: pendingOrdersRow[0]?.count ?? 0,
     totalComments: totalCommentsRow[0]?.count ?? 0,

@@ -1,16 +1,34 @@
 import { and, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 
+export interface StatusResolveOptions {
+  forceAdmin?: boolean;
+  forceUserPhone?: string;
+  ignoreAdmin?: boolean;
+  ignoreUser?: boolean;
+}
+
 export async function resolveGlobalStatusBarData(
   event: H3Event,
+  options: StatusResolveOptions = {},
 ): Promise<GlobalStatusBarData> {
   try {
-    const isAdmin = isAdminAuthenticated(event);
+    const isAdmin = options.forceAdmin
+      ? true
+      : options.ignoreAdmin
+        ? false
+        : await isAdminAuthenticated(event);
+
+    const userPhone = options.forceUserPhone
+      ? normalizePhone(options.forceUserPhone)
+      : options.ignoreUser
+        ? null
+        : getAuthenticatedUserPhone(event);
 
     if (isAdmin) {
       const startOfMonth = getCurrentJalaliMonthStartDate();
 
-      const [pendingOrdersRow, pendingCommentsRow, monthSalesRow] =
+      const [pendingOrdersRow, pendingCommentsRow, monthSalesRow, activeCustomerRow] =
         await Promise.all([
           db
             .select({ count: sql<number>`count(*)::int` })
@@ -22,7 +40,7 @@ export async function resolveGlobalStatusBarData(
             .where(eq(comments.status, 'pending')),
           db
             .select({
-              total: sql<number>`coalesce(sum(${orders.finalPrice}), 0)::int`,
+              total: sql<string>`coalesce(sum(greatest(${orders.finalPrice} - ${orders.shippingFee}, 0)), 0)::bigint`,
             })
             .from(orders)
             .where(
@@ -31,19 +49,24 @@ export async function resolveGlobalStatusBarData(
                 gte(orders.createdAt, startOfMonth),
               ),
             ),
+          userPhone
+            ? db.select().from(users).where(eq(users.phone, userPhone)).limit(1)
+            : Promise.resolve([]),
         ]);
 
       return {
         type: 'admin',
         data: {
-          monthSales: monthSalesRow[0]?.total ?? 0,
+          monthSales: Number(monthSalesRow[0]?.total ?? 0),
           pendingOrdersCount: pendingOrdersRow[0]?.count ?? 0,
           pendingCommentsCount: pendingCommentsRow[0]?.count ?? 0,
+          activeCustomer: activeCustomerRow[0]
+            ? toUserDto(activeCustomerRow[0])
+            : null,
         },
       };
     }
 
-    const userPhone = getAuthenticatedUserPhone(event);
     if (userPhone) {
       const [userRow] = await db
         .select()
@@ -73,7 +96,8 @@ export async function resolveGlobalStatusBarData(
     }
 
     return { type: 'none' };
-  } catch {
+  } catch (err) {
+    console.error('[AUTH] resolveGlobalStatusBarData failed:', err);
     return { type: 'none' };
   }
 }

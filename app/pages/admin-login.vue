@@ -41,10 +41,15 @@ async function handleSubmit() {
       setAuthStatus(res.authStatus);
     }
 
-    const callbackUrl =
+    const rawCallback =
       typeof route.query.callbackUrl === 'string'
         ? route.query.callbackUrl
-        : '/admin';
+        : '';
+    const isSafeInternalCallback =
+      rawCallback.startsWith('/') &&
+      !rawCallback.startsWith('//') &&
+      !rawCallback.includes('\\');
+    const callbackUrl = isSafeInternalCallback ? rawCallback : '/admin';
     await navigateTo(callbackUrl);
   } catch (err) {
     errorMsg.value = extractErrorMessage(
@@ -103,9 +108,10 @@ async function handleSubmit() {
           <input
             v-model="username"
             type="text"
+            autocomplete="username"
             required
             :disabled="isSubmitting"
-            placeholder="admin"
+            placeholder="نام کاربری"
             class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-right"
           />
         </div>
@@ -120,6 +126,7 @@ async function handleSubmit() {
           <input
             v-model="password"
             type="password"
+            autocomplete="current-password"
             dir="ltr"
             required
             :disabled="isSubmitting"

@@ -53,25 +53,43 @@ const roastDateRefine = (val?: string | null): boolean => {
   return parseJalaliString(clean) !== null;
 };
 
+const MAX_SAFE_PG_INT = 2_000_000_000;
+
 export const UpdateProductDetailsInputSchema = z.object({
   productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
-  pricePerKgArabica: z.number().int().min(1, 'قیمت هر کیلوگرم عربیکا باید بزرگتر از صفر باشد.'),
-  pricePerKgRobusta: z.number().int().min(1, 'قیمت هر کیلوگرم روبوستا باید بزرگتر از صفر باشد.'),
-  stockGrams: z.number().int().min(0, 'موجودی فیزیکی کل نمی‌تواند منفی باشد.'),
+  pricePerKgArabica: z
+    .number()
+    .int()
+    .min(1, 'قیمت هر کیلوگرم عربیکا باید بزرگتر از صفر باشد.')
+    .max(MAX_SAFE_PG_INT, 'قیمت عربیکا بیش از حد مجاز است.'),
+  pricePerKgRobusta: z
+    .number()
+    .int()
+    .min(1, 'قیمت هر کیلوگرم روبوستا باید بزرگتر از صفر باشد.')
+    .max(MAX_SAFE_PG_INT, 'قیمت روبوستا بیش از حد مجاز است.'),
+  stockGrams: z
+    .number()
+    .int()
+    .min(0, 'موجودی فیزیکی کل نمی‌تواند منفی باشد.')
+    .max(MAX_SAFE_PG_INT, 'موجودی انبار بیش از حد مجاز است.'),
+  expectedStockGrams: z.number().int().min(0).max(MAX_SAFE_PG_INT).optional(),
   tehranDeliveryFee: z
     .number()
     .int()
     .min(0, 'کرایه ارسال تهران نمی‌تواند منفی باشد.')
+    .max(MAX_SAFE_PG_INT, 'کرایه ارسال تهران بیش از حد مجاز است.')
     .optional(),
   otherCitiesDeliveryFee: z
     .number()
     .int()
     .min(0, 'کرایه ارسال شهرستان نمی‌تواند منفی باشد.')
+    .max(MAX_SAFE_PG_INT, 'کرایه ارسال شهرستان بیش از حد مجاز است.')
     .optional(),
   freeShippingMinWeightGrams: z
     .number()
     .int()
     .min(500, 'حداقل وزن ارسال رایگان باید حداقل ۵۰۰ گرم باشد.')
+    .max(MAX_SAFE_PG_INT)
     .nullable()
     .optional(),
   lastRoastDate: z

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const input = await readValidatedBody(
     event,
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
       validFromDate = new Date(
         `${parsedFrom.gy}-${String(parsedFrom.gm).padStart(2, '0')}-${String(
           parsedFrom.gd,
-        ).padStart(2, '0')}T00:00:00.000Z`,
+        ).padStart(2, '0')}T00:00:00.000+03:30`,
       );
     }
   }
@@ -49,72 +49,97 @@ export default defineEventHandler(async (event) => {
       validToDate = new Date(
         `${parsedTo.gy}-${String(parsedTo.gm).padStart(2, '0')}-${String(
           parsedTo.gd,
-        ).padStart(2, '0')}T23:59:59.999Z`,
+        ).padStart(2, '0')}T23:59:59.999+03:30`,
       );
     }
   }
 
-  const [existingCode] = await db
-    .select()
-    .from(coupons)
-    .where(eq(coupons.code, finalCode))
-    .limit(1);
+  const sanitizedMinWeight =
+    (input.type === 'conditional' || input.type === 'user_code') &&
+    input.minWeightGrams &&
+    input.minWeightGrams > 0
+      ? input.minWeightGrams
+      : null;
+  const sanitizedMaxDiscount =
+    input.discountType === 'percentage' &&
+    input.maxDiscountAmount &&
+    input.maxDiscountAmount > 0
+      ? input.maxDiscountAmount
+      : null;
+  const sanitizedAllowStacking =
+    input.type === 'user_code' ? input.allowStacking : false;
 
-  if (existingCode && !existingCode.deletedAt) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'این کد تخفیف قبلاً در سیستم ثبت شده است.',
-    });
-  }
+  let inserted: typeof coupons.$inferSelect | undefined;
+  try {
+    inserted = await db.transaction(async (tx) => {
+      if (input.productId) {
+        const [productExists] = await tx
+          .select({ id: products.id })
+          .from(products)
+          .where(eq(products.id, input.productId))
+          .limit(1);
+        if (!productExists) {
+          throw createError({
+            statusCode: 404,
+            statusMessage: 'کالای هدف انتخاب‌شده یافت نشد.',
+          });
+        }
+      }
 
-  const inserted = await db.transaction(async (tx) => {
-    if (existingCode && existingCode.deletedAt) {
-      await tx
-        .delete(couponUsages)
-        .where(eq(couponUsages.couponId, existingCode.id));
+      const [existingCode] = await tx
+        .select()
+        .from(coupons)
+        .where(eq(coupons.code, finalCode))
+        .limit(1)
+        .for('update');
 
-      const [revived] = await tx
-        .update(coupons)
-        .set({
+      if (existingCode && !existingCode.deletedAt) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'این کد تخفیف قبلاً در سیستم ثبت شده است.',
+        });
+      }
+
+      if (existingCode && existingCode.deletedAt) {
+        await tx
+          .update(coupons)
+          .set({ code: `${existingCode.code}__DEL_${Date.now()}` })
+          .where(eq(coupons.id, existingCode.id));
+      }
+
+      const [created] = await tx
+        .insert(coupons)
+        .values({
+          id: generateId('cp'),
+          code: finalCode,
           type: input.type,
           discountType: input.discountType,
           discountValue: input.discountValue,
           productId: input.productId || null,
-          minWeightGrams: input.minWeightGrams || null,
+          minWeightGrams: sanitizedMinWeight,
           validFrom: validFromDate,
           validTo: validToDate,
-          maxDiscountAmount: input.maxDiscountAmount || null,
+          maxDiscountAmount: sanitizedMaxDiscount,
           isActive: input.isActive,
-          allowStacking: input.allowStacking,
-          createdAt: new Date(),
-          deletedAt: null,
+          allowStacking: sanitizedAllowStacking,
         })
-        .where(eq(coupons.id, existingCode.id))
         .returning();
 
-      return revived;
+      return created;
+    });
+  } catch (err) {
+    const pgCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? (err as { code?: string }).code
+        : undefined;
+    if (pgCode === '23505') {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'این کد تخفیف قبلاً در سیستم ثبت شده است.',
+      });
     }
-
-    const [created] = await tx
-      .insert(coupons)
-      .values({
-        id: generateId('cp'),
-        code: finalCode,
-        type: input.type,
-        discountType: input.discountType,
-        discountValue: input.discountValue,
-        productId: input.productId || null,
-        minWeightGrams: input.minWeightGrams || null,
-        validFrom: validFromDate,
-        validTo: validToDate,
-        maxDiscountAmount: input.maxDiscountAmount || null,
-        isActive: input.isActive,
-        allowStacking: input.allowStacking,
-      })
-      .returning();
-
-    return created;
-  });
+    throw err;
+  }
 
   if (!inserted) {
     throw createError({

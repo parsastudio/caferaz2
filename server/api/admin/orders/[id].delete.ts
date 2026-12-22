@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const orderId = getRouterParam(event, 'id');
   if (!orderId) {
@@ -16,12 +16,20 @@ export default defineEventHandler(async (event) => {
       .select()
       .from(orders)
       .where(eq(orders.id, orderId))
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (!existingOrder) {
       throw createError({
         statusCode: 404,
         statusMessage: 'سفارش مورد نظر یافت نشد.',
+      });
+    }
+
+    if (existingOrder.status === 'completed') {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'حذف سفارش‌های تکمیل‌شده برای حفظ سوابق مالی مجاز نیست.',
       });
     }
 

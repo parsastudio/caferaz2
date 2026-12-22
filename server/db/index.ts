@@ -25,7 +25,7 @@ function getConnectionString(): string {
   return databaseUrl;
 }
 
-const pool =
+export const pool =
   globalForDb.pgPool ??
   new pg.Pool({
     connectionString: getConnectionString(),

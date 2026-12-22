@@ -19,8 +19,16 @@ export default defineEventHandler(async (event) => {
     resolveGlobalStatusBarData(event),
   ]);
 
+  if (!userRows[0]) {
+    clearUserSessionCookie(event);
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'حساب کاربری یافت نشد. لطفاً مجدداً وارد شوید.',
+    });
+  }
+
   return {
-    user: userRows[0] ? toUserDto(userRows[0]) : null,
+    user: toUserDto(userRows[0]),
     orders: mappedOrders,
     authStatus,
   };

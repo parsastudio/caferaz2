@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     };
   }
 
-  const isValidTiming = verifyFormToken(input.formToken, 1000);
+  const isValidTiming = verifyFormToken(input.formToken, 'otp_challenge', 1000);
   if (!isValidTiming) {
     throw createError({
       statusCode: 400,
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
   if (!otpResult.success) {
     throw createError({
-      statusCode: 429,
+      statusCode: otpResult.statusCode || 429,
       statusMessage: otpResult.error || 'خطا در ارسال کد تایید پیامکی.',
     });
   }

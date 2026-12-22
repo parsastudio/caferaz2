@@ -16,6 +16,7 @@ export const OrderStatusSchema = z.enum([
 
 export const DeliveryDestinationSchema = z.enum(['tehran', 'other']);
 export const PaymentMethodSchema = z.enum(['cod', 'online']);
+export const PaymentStatusSchema = z.enum(['cod', 'unpaid', 'paid']);
 export const CheckoutStepSchema = z.enum(['user_info', 'shipping', 'otp', 'success']);
 export const OtpPurposeSchema = z.enum(['login', 'checkout']);
 
@@ -55,70 +56,105 @@ export const CheckoutSessionDataSchema = z.object({
   roastInfo: RoastInfoSchema.nullable().optional(),
 });
 
-export const CheckoutFormValuesSchema = z.object({
-  firstName: NormalizedStringSchema.pipe(
-    z
-      .string()
-      .min(2, 'نام باید حداقل ۲ حرف باشد')
-      .max(50, 'نام بیش از حد طولانی است'),
-  ),
-  lastName: NormalizedStringSchema.pipe(
-    z
-      .string()
-      .min(2, 'نام خانوادگی باید حداقل ۲ حرف باشد')
-      .max(50, 'نام خانوادگی بیش از حد طولانی است'),
-  ),
-  phone: IranianPhoneSchema,
-  destination: DeliveryDestinationSchema.default('tehran'),
-  postalCode: NormalizedStringSchema.optional(),
-  paymentMethod: PaymentMethodSchema.default('cod'),
-  shippingAddress: NormalizedMultilineStringSchema.pipe(
-    z
-      .string()
-      .min(10, 'لطفاً آدرس دقیق خود را (حداقل ۱۰ کاراکتر) وارد کنید')
-      .max(500, 'آدرس بیش از حد طولانی است'),
-  ),
-  otp: z
-    .string()
-    .optional()
-    .refine((val) => !val || (val.length === 4 && /^[0-9]{4}$/.test(val)), {
-      message: 'کد تایید ۴ رقمی عددی را به درستی وارد کنید',
-    }),
-});
+const IRAN_POSTAL_CODE_REGEX = /^[0-9]{10}$/;
 
-export const CreateOrderPayloadSchema = z.object({
-  productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
-  items: z.array(OrderPackageItemInputSchema).min(1).optional(),
-  weightGrams: z
-    .number()
-    .int()
-    .min(500, 'حداقل وزن سفارش نیم کیلوگرم (۵۰۰ گرم) است.')
-    .max(50000),
-  quantity: z.number().int().min(1, 'تعداد بسته‌ها باید حداقل ۱ عدد باشد.').max(500),
-  blend: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب ترکیب دانه‌ها الزامی است.')),
-  grind: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب نوع آسیاب الزامی است.')),
-  customerName: NormalizedStringSchema.pipe(
-    z
+export const CheckoutFormValuesSchema = z
+  .object({
+    firstName: NormalizedStringSchema.pipe(
+      z
+        .string()
+        .min(2, 'نام باید حداقل ۲ حرف باشد')
+        .max(50, 'نام بیش از حد طولانی است'),
+    ),
+    lastName: NormalizedStringSchema.pipe(
+      z
+        .string()
+        .min(2, 'نام خانوادگی باید حداقل ۲ حرف باشد')
+        .max(50, 'نام خانوادگی بیش از حد طولانی است'),
+    ),
+    phone: IranianPhoneSchema,
+    destination: DeliveryDestinationSchema.default('tehran'),
+    postalCode: NormalizedStringSchema.optional(),
+    paymentMethod: PaymentMethodSchema.default('cod'),
+    shippingAddress: NormalizedMultilineStringSchema.pipe(
+      z
+        .string()
+        .min(10, 'لطفاً آدرس دقیق خود را (حداقل ۱۰ کاراکتر) وارد کنید')
+        .max(500, 'آدرس بیش از حد طولانی است'),
+    ),
+    otp: z
       .string()
-      .min(2, 'نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.')
-      .max(100, 'نام وارد شده بیش از حد طولانی است.'),
-  ),
-  customerPhone: IranianPhoneSchema,
-  customerAddress: NormalizedMultilineStringSchema.pipe(
-    z
-      .string()
-      .min(10, 'آدرس محل تحویل باید حداقل ۱۰ کاراکتر باشد.')
-      .max(500, 'آدرس وارد شده بیش از حد طولانی است.'),
-  ),
-  destination: DeliveryDestinationSchema.default('tehran'),
-  postalCode: NormalizedStringSchema.optional(),
-  paymentMethod: PaymentMethodSchema.default('cod'),
-  otp: z.preprocess(
-    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
-    OtpCodeSchema.optional(),
-  ),
-  appliedCouponCode: NormalizedStringSchema.nullable().optional(),
-});
+      .optional()
+      .refine((val) => !val || (val.length === 4 && /^[0-9]{4}$/.test(val)), {
+        message: 'کد تایید ۴ رقمی عددی را به درستی وارد کنید',
+      }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.destination === 'other') {
+      const code = (data.postalCode || '').trim();
+      if (!IRAN_POSTAL_CODE_REGEX.test(code)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'برای ارسال با پست پیشتاز، کد پستی دقیق ۱۰ رقمی الزامی است.',
+          path: ['postalCode'],
+        });
+      }
+    }
+  });
+
+export const CreateOrderPayloadSchema = z
+  .object({
+    productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
+    items: z
+      .array(OrderPackageItemInputSchema)
+      .min(1)
+      .max(20, 'حداکثر ۲۰ بسته متفاوت در هر سفارش مجاز است.')
+      .optional(),
+    weightGrams: z
+      .number()
+      .int()
+      .min(500, 'حداقل وزن سفارش نیم کیلوگرم (۵۰۰ گرم) است.')
+      .max(50000),
+    quantity: z.number().int().min(1, 'تعداد بسته‌ها باید حداقل ۱ عدد باشد.').max(500),
+    blend: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب ترکیب دانه‌ها الزامی است.')),
+    grind: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب نوع آسیاب الزامی است.')),
+    customerName: NormalizedStringSchema.pipe(
+      z
+        .string()
+        .min(2, 'نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.')
+        .max(120, 'نام وارد شده بیش از حد طولانی است.'),
+    ),
+    customerPhone: IranianPhoneSchema,
+    customerAddress: NormalizedMultilineStringSchema.pipe(
+      z
+        .string()
+        .min(10, 'آدرس محل تحویل باید حداقل ۱۰ کاراکتر باشد.')
+        .max(500, 'آدرس وارد شده بیش از حد طولانی است.'),
+    ),
+    destination: DeliveryDestinationSchema.default('tehran'),
+    postalCode: NormalizedStringSchema.optional(),
+    paymentMethod: PaymentMethodSchema.default('cod'),
+    otp: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+      OtpCodeSchema.optional(),
+    ),
+    appliedCouponCode: NormalizedStringSchema.nullable().optional(),
+    idempotencyKey: NormalizedStringSchema.pipe(z.string().max(128))
+      .nullable()
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.destination === 'other') {
+      const code = (data.postalCode || '').trim();
+      if (!IRAN_POSTAL_CODE_REGEX.test(code)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'برای ارسال با پست پیشتاز، کد پستی دقیق ۱۰ رقمی الزامی است.',
+          path: ['postalCode'],
+        });
+      }
+    }
+  });
 
 export const OrderDtoSchema = z.object({
   id: z.string(),
@@ -133,6 +169,7 @@ export const OrderDtoSchema = z.object({
   shippingFee: z.number().int().default(0),
   destination: DeliveryDestinationSchema.default('tehran'),
   paymentMethod: PaymentMethodSchema.default('cod'),
+  paymentStatus: PaymentStatusSchema.default('unpaid'),
   postalCode: z.string().nullable().optional(),
   customerName: z.string(),
   customerPhone: z.string(),
@@ -146,6 +183,7 @@ export type DeliveryDestination = z.infer<typeof DeliveryDestinationSchema>;
 export type OrderPackageItemInput = z.infer<typeof OrderPackageItemInputSchema>;
 export type CustomizerDraftPack = z.infer<typeof CustomizerDraftPackSchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
 export type CheckoutStep = z.infer<typeof CheckoutStepSchema>;
 export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;
 export type CheckoutSessionData = z.infer<typeof CheckoutSessionDataSchema>;

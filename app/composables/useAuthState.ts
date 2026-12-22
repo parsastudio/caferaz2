@@ -47,9 +47,13 @@ export function useAuthState() {
     }
   }
 
-  const currentUser = computed(() =>
-    authStatus.value.type === 'user' ? authStatus.value.data.user : null,
-  );
+  const currentUser = computed(() => {
+    if (authStatus.value.type === 'user') return authStatus.value.data.user;
+    if (authStatus.value.type === 'admin') {
+      return authStatus.value.data.activeCustomer ?? null;
+    }
+    return null;
+  });
 
   const isAdmin = computed(() => authStatus.value.type === 'admin');
 

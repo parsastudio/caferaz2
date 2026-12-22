@@ -39,6 +39,9 @@ const robustaRaw = ref<number>(
 const stockKg = ref<number>(
   (data.value?.product?.stockGrams || DEFAULT_STOCK_GRAMS) / 1000,
 );
+const expectedStockGrams = ref<number | undefined>(
+  data.value?.product?.stockGrams,
+);
 const tehranDeliveryFee = ref<number>(
   data.value?.product?.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
 );
@@ -127,6 +130,7 @@ async function handleSubmit() {
 
   isSubmitting.value = true;
   try {
+    const nextStockGrams = Math.round(stockKg.value * 1000);
     const res = await $fetch<{ success: boolean; message: string }>(
       '/api/admin/pricing',
       {
@@ -135,7 +139,8 @@ async function handleSubmit() {
           productId: data.value.product.id,
           pricePerKgArabica: arabicaRaw.value,
           pricePerKgRobusta: robustaRaw.value,
-          stockGrams: Math.round(stockKg.value * 1000),
+          stockGrams: nextStockGrams,
+          expectedStockGrams: expectedStockGrams.value,
           tehranDeliveryFee: tehranDeliveryFee.value,
           otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
           freeShippingMinWeightGrams: computedFreeMinGrams,
@@ -143,6 +148,8 @@ async function handleSubmit() {
         },
       },
     );
+
+    expectedStockGrams.value = nextStockGrams;
 
     if (mainProduct.value && mainProduct.value.id === data.value.product.id) {
       mainProduct.value = {
@@ -500,5 +507,14 @@ async function handleSubmit() {
         </p>
       </div>
     </SectionErrorBoundary>
+
+    <div
+      v-else
+      class="bg-stone-900/20 border border-dashed border-stone-850 rounded-2xl p-10 text-center space-y-2"
+    >
+      <p class="text-xs font-bold text-stone-400">
+        محصول فعالی برای تنظیم قیمت و موجودی یافت نشد.
+      </p>
+    </div>
   </div>
 </template>

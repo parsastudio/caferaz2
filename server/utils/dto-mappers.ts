@@ -63,6 +63,7 @@ export function formatOrderDisplayAddress(params: {
   rawAddress: string;
   destination: DeliveryDestination;
   paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
   postalCode?: string | null;
   shippingFee: number;
 }): string {
@@ -76,15 +77,20 @@ export function formatOrderDisplayAddress(params: {
       ? 'ارسال رایگان حجمی'
       : `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`;
 
+  const onlineLabel =
+    params.paymentStatus === 'paid'
+      ? 'پرداخت آنلاین (تسویه‌شده)'
+      : 'پرداخت آنلاین (در انتظار هماهنگی/تسویه)';
+
   if (params.destination === 'other') {
     const postalText = params.postalCode?.trim()
       ? ` | کد پستی: ${params.postalCode.trim()}`
       : '';
-    return `[سایر شهرها - پست پیشتاز (${shippingText}) | آنلاین] ${cleanAddress}${postalText}`;
+    return `[سایر شهرها - پست پیشتاز (${shippingText}) | ${onlineLabel}] ${cleanAddress}${postalText}`;
   }
 
   const payText =
-    params.paymentMethod === 'online' ? 'پرداخت آنلاین' : 'پرداخت در محل';
+    params.paymentMethod === 'online' ? onlineLabel : 'پرداخت در محل';
 
   return `[تحویل پیک تهران (${shippingText}) | ${payText}] ${cleanAddress}`;
 }
@@ -98,11 +104,18 @@ export function toOrderDto(
     orderRow.destination === 'other' ? 'other' : 'tehran';
   const paymentMethod: PaymentMethod =
     orderRow.paymentMethod === 'online' ? 'online' : 'cod';
+  const paymentStatus: PaymentStatus =
+    orderRow.paymentStatus === 'paid'
+      ? 'paid'
+      : orderRow.paymentStatus === 'cod'
+        ? 'cod'
+        : 'unpaid';
 
   const displayAddress = formatOrderDisplayAddress({
     rawAddress: orderRow.customerAddress,
     destination,
     paymentMethod,
+    paymentStatus,
     postalCode: orderRow.postalCode,
     shippingFee: orderRow.shippingFee,
   });
@@ -153,6 +166,7 @@ export function toOrderDto(
     shippingFee: orderRow.shippingFee,
     destination,
     paymentMethod,
+    paymentStatus,
     postalCode: orderRow.postalCode ?? null,
     customerName: orderRow.customerName,
     customerPhone: orderRow.customerPhone,

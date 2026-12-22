@@ -1,13 +1,17 @@
 import { z } from 'zod';
 
-export const BlendProfileSchema = z.object({
-  robusta: z.number().min(0).max(100),
-  arabica: z.number().min(0).max(100),
-  caffeine: z.number().min(0).max(100),
-  body: z.number().min(0).max(100),
-  aroma: z.number().min(0).max(100),
-  label: z.string(),
-});
+export const BlendProfileSchema = z
+  .object({
+    robusta: z.number().min(0).max(100),
+    arabica: z.number().min(0).max(100),
+    caffeine: z.number().min(0).max(100),
+    body: z.number().min(0).max(100),
+    aroma: z.number().min(0).max(100),
+    label: z.string(),
+  })
+  .refine((data) => Math.abs(data.arabica + data.robusta - 100) < 0.001, {
+    message: 'مجموع درصد عربیکا و روبوستا باید دقیقاً ۱۰۰ باشد.',
+  });
 
 export const SiteUspItemSchema = z.object({
   id: z.string(),
@@ -410,9 +414,25 @@ export const SiteContentSchema = z.object({
   error: SiteErrorContentSchema,
 });
 
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export const UpdateSingleContentKeySchema = z.object({
-  path: z.string().min(1, 'مسیر کلید محتوا الزامی است.'),
-  newValue: z.string(),
+  path: z
+    .string()
+    .min(1, 'مسیر کلید محتوا الزامی است.')
+    .max(200, 'مسیر کلید محتوا بیش از حد طولانی است.')
+    .refine(
+      (val) => {
+        const trimmed = val.trim();
+        if (!trimmed) return false;
+        const segments = trimmed.split('.');
+        return segments.every(
+          (seg) => seg.length > 0 && !FORBIDDEN_PATH_SEGMENTS.has(seg),
+        );
+      },
+      { message: 'مسیر کلید محتوا نامعتبر است.' },
+    ),
+  newValue: z.string().max(10_000, 'مقدار متن بیش از حد طولانی است.'),
   productId: z.string().optional(),
 });
 

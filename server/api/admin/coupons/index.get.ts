@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
   setHeader(event, 'Cache-Control', 'no-store');
 
   const [couponRows, productRows] = await Promise.all([

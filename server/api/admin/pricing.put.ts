@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  await requireAdminAuth(event);
 
   const input = await readValidatedBody(
     event,
@@ -10,6 +10,31 @@ export default defineEventHandler(async (event) => {
   );
 
   await db.transaction(async (tx) => {
+    const [existingProduct] = await tx
+      .select({ id: products.id, stockGrams: products.stockGrams })
+      .from(products)
+      .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
+      .limit(1)
+      .for('update');
+
+    if (!existingProduct) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'محصول مورد نظر در سیستم یافت نشد.',
+      });
+    }
+
+    if (
+      input.expectedStockGrams !== undefined &&
+      existingProduct.stockGrams !== input.expectedStockGrams
+    ) {
+      throw createError({
+        statusCode: 409,
+        statusMessage:
+          'موجودی انبار هم‌زمان توسط سفارش جدیدی تغییر کرده است. لطفاً صفحه را تازه‌سازی کنید و مجدداً ذخیره نمایید.',
+      });
+    }
+
     await tx
       .update(products)
       .set({ stockGrams: input.stockGrams })
