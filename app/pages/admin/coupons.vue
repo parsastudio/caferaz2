@@ -52,6 +52,19 @@ const formType = ref<CouponType>('user_code');
 const formDiscountType = ref<DiscountType>('percentage');
 const formDiscountValue = ref(10);
 const formProductId = ref(products.value[0]?.id ?? '');
+
+watch(
+  products,
+  (list) => {
+    if (
+      list.length > 0 &&
+      (!formProductId.value || !list.some((p) => p.id === formProductId.value))
+    ) {
+      formProductId.value = list[0]!.id;
+    }
+  },
+  { immediate: true },
+);
 const formMinWeightGrams = ref(0);
 const formValidFrom = ref('');
 const formValidTo = ref('');

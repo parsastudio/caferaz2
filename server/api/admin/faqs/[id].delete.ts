@@ -9,15 +9,18 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const current = await getFaqsFromDb();
-  const filtered = current.filter((f) => f.id !== id);
-  if (filtered.length === current.length) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: 'سوال متداول مورد نظر یافت نشد.',
-    });
-  }
-  await saveFaqsToDb(filtered);
+  await db.transaction(async (tx) => {
+    await lockOptionForUpdate('site_faq', tx);
+    const current = await getFaqsFromDb(tx);
+    const filtered = current.filter((f) => f.id !== id);
+    if (filtered.length === current.length) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'سوال متداول مورد نظر یافت نشد.',
+      });
+    }
+    await saveFaqsToDb(filtered, tx);
+  });
 
   return {
     success: true,

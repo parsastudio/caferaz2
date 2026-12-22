@@ -41,13 +41,28 @@ export default defineEventHandler(async (event) => {
       });
     }
 
+    if (targetProduct.deletedAt) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'کالای هدف حذف شده است.',
+      });
+    }
+
+    const cleanVal = newValue.trim();
+    if (!cleanVal) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'نام و توضیحات محصول نمی‌تواند خالی باشد.',
+      });
+    }
+
     await db
       .update(products)
       .set({
-        name: trimmedPath === 'product.name' ? newValue : targetProduct.name,
+        name: trimmedPath === 'product.name' ? cleanVal : targetProduct.name,
         description:
           trimmedPath === 'product.description'
-            ? newValue
+            ? cleanVal
             : targetProduct.description,
       })
       .where(eq(products.id, targetProduct.id));
@@ -58,24 +73,40 @@ export default defineEventHandler(async (event) => {
     };
   }
 
-  const currentContent = await getSiteContentFromDb();
-  const updatedRaw = setNestedValue(
-    currentContent,
-    trimmedPath,
-    newValue,
-  );
-  const merged = deepMergeSiteContent(currentContent, updatedRaw);
-  const validated = SiteContentSchema.safeParse(merged);
+  await db.transaction(async (tx) => {
+    const lockedRaw = await lockOptionForUpdate<unknown>('site_content', tx);
+    const currentContent = lockedRaw
+      ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, lockedRaw)
+      : DEFAULT_SITE_CONTENT;
 
-  if (!validated.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        'داده‌های ارسالی با ساختار استاندارد متون سایت مطابقت ندارند.',
-    });
-  }
+    let updatedRaw: Record<string, unknown>;
+    try {
+      updatedRaw = setNestedValue(currentContent, trimmedPath, newValue);
+    } catch (err) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          err instanceof Error ? err.message : 'مسیر یا مقدار ارسالی نامعتبر است.',
+      });
+    }
 
-  await saveSiteContentToDb(validated.data);
+    const merged = rawDeepMerge(
+      currentContent as unknown as Record<string, unknown>,
+      updatedRaw,
+    );
+    const validated = SiteContentSchema.safeParse(merged);
+
+    if (!validated.success) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          validated.error.issues[0]?.message ||
+          'داده‌های ارسالی با ساختار استاندارد متون سایت مطابقت ندارند.',
+      });
+    }
+
+    await saveSiteContentToDb(validated.data, tx);
+  });
 
   return {
     success: true,

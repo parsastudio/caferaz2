@@ -18,27 +18,30 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const current = await getFaqsFromDb();
-  const exists = current.some((f) => f.id === parsed.data.id);
+  await db.transaction(async (tx) => {
+    await lockOptionForUpdate('site_faq', tx);
+    const current = await getFaqsFromDb(tx);
+    const exists = current.some((f) => f.id === parsed.data.id);
 
-  if (!exists) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: 'سوال مورد نظر یافت نشد.',
-    });
-  }
+    if (!exists) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'سوال مورد نظر یافت نشد.',
+      });
+    }
 
-  const updated = current.map((f) =>
-    f.id === parsed.data.id
-      ? {
-          id: f.id,
-          question: parsed.data.question,
-          answer: parsed.data.answer,
-        }
-      : f,
-  );
+    const updated = current.map((f) =>
+      f.id === parsed.data.id
+        ? {
+            id: f.id,
+            question: parsed.data.question,
+            answer: parsed.data.answer,
+          }
+        : f,
+    );
 
-  await saveFaqsToDb(updated);
+    await saveFaqsToDb(updated, tx);
+  });
 
   return {
     success: true,

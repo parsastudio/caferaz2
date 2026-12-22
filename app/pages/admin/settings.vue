@@ -55,12 +55,20 @@ const allItems = computed<FlattenedContentItem[]>(() => {
 watch(
   allItems,
   (items) => {
-    const map: Record<string, string> = {};
+    const nextSaved: Record<string, string> = {};
+    const nextValues: Record<string, string> = { ...values.value };
     for (const item of items) {
-      map[item.path] = item.value;
+      const prevSaved = savedValues.value[item.path];
+      const prevVal = values.value[item.path];
+      const wasDirty =
+        prevSaved !== undefined && prevVal !== undefined && prevVal !== prevSaved;
+      nextSaved[item.path] = item.value;
+      if (!wasDirty) {
+        nextValues[item.path] = item.value;
+      }
     }
-    savedValues.value = { ...map };
-    values.value = { ...map };
+    savedValues.value = nextSaved;
+    values.value = nextValues;
   },
   { immediate: true },
 );
@@ -135,26 +143,40 @@ async function handleSaveItem(path: string) {
 
     savedValues.value[path] = valToSave;
 
-    if (path === 'product.name' && globalMainProduct.value) {
-      globalMainProduct.value = {
-        ...globalMainProduct.value,
-        name: valToSave,
-      };
-    } else if (path === 'product.description' && globalMainProduct.value) {
-      globalMainProduct.value = {
-        ...globalMainProduct.value,
-        description: valToSave,
-      };
+    if (path === 'product.name') {
+      if (data.value?.product) {
+        data.value.product.name = valToSave;
+      }
+      if (globalMainProduct.value) {
+        globalMainProduct.value = {
+          ...globalMainProduct.value,
+          name: valToSave,
+        };
+      }
+    } else if (path === 'product.description') {
+      if (data.value?.product) {
+        data.value.product.description = valToSave;
+      }
+      if (globalMainProduct.value) {
+        globalMainProduct.value = {
+          ...globalMainProduct.value,
+          description: valToSave,
+        };
+      }
     } else {
       const updatedNested = setNestedValue(
         globalSiteContent.value,
         path,
         valToSave,
       );
-      globalSiteContent.value = deepMergeSiteContent(
+      const merged = deepMergeSiteContent(
         globalSiteContent.value,
         updatedNested,
       );
+      globalSiteContent.value = merged;
+      if (data.value) {
+        data.value.siteContent = merged;
+      }
     }
 
     toast.success(res.message || 'تغییرات با موفقیت ذخیره شد.');

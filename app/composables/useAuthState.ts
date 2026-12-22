@@ -9,6 +9,31 @@ export function useAuthState() {
     authStatus.value = nextStatus;
   }
 
+  const toast = useToast();
+
+  function clearPrivateClientCaches() {
+    clearNuxtData([
+      'user-profile-orders',
+      'admin-orders-list',
+      'admin-comments-list',
+      'admin-coupons-list',
+      'admin-dashboard-summary',
+      'admin-pricing-data',
+      'admin-faqs-list',
+      'admin-settings-content',
+    ]);
+    const draftPacks = useState<CustomizerDraftPack[]>(
+      'caferaz_draft_packs',
+      () => [],
+    );
+    draftPacks.value = [];
+    const checkoutOpen = useState<boolean>(
+      'caferaz_checkout_modal_open',
+      () => false,
+    );
+    checkoutOpen.value = false;
+  }
+
   async function logoutUser() {
     if (isLoggingOut.value) return;
     isLoggingOut.value = true;
@@ -19,12 +44,11 @@ export function useAuthState() {
       }>('/api/auth/logout', {
         method: 'POST',
       });
-      if (res?.authStatus) {
-        authStatus.value = res.authStatus;
-      } else {
-        authStatus.value = { type: 'none' };
-      }
+      clearPrivateClientCaches();
+      authStatus.value = res?.authStatus ?? { type: 'none' };
       await navigateTo('/');
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'خطا در خروج از حساب کاربری.'));
     } finally {
       isLoggingOut.value = false;
     }
@@ -40,8 +64,11 @@ export function useAuthState() {
       }>('/api/admin/auth/logout', {
         method: 'POST',
       });
+      clearPrivateClientCaches();
       authStatus.value = res?.authStatus ?? { type: 'none' };
       await navigateTo('/');
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'خطا در خروج از پنل مدیریت.'));
     } finally {
       isLoggingOut.value = false;
     }

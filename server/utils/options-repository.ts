@@ -29,6 +29,20 @@ export async function getOption<T>(
   }
 }
 
+export async function lockOptionForUpdate<T>(
+  key: string,
+  tx: DbTransaction,
+): Promise<T | undefined> {
+  const [row] = await tx
+    .select()
+    .from(options)
+    .where(eq(options.key, key))
+    .limit(1)
+    .for('update');
+  if (!row) return undefined;
+  return row.value as T;
+}
+
 export async function setOption(
   key: string,
   value: unknown,
@@ -43,24 +57,36 @@ export async function setOption(
     });
 }
 
-export async function getSiteContentFromDb(): Promise<SiteContent> {
-  const raw = await getOption('site_content');
-  return raw ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, raw) : DEFAULT_SITE_CONTENT;
+export async function getSiteContentFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<SiteContent> {
+  const raw = await getOption('site_content', executor);
+  return raw
+    ? deepMergeSiteContent(DEFAULT_SITE_CONTENT, raw)
+    : DEFAULT_SITE_CONTENT;
 }
 
-export async function saveSiteContentToDb(content: SiteContent): Promise<void> {
-  await setOption('site_content', content);
+export async function saveSiteContentToDb(
+  content: SiteContent,
+  executor: DbClient | DbTransaction = db,
+): Promise<void> {
+  await setOption('site_content', content, executor);
 }
 
-export async function getFaqsFromDb(): Promise<FaqItem[]> {
-  const raw = await getOption('site_faq');
-  if (!raw) return DEFAULT_FAQS;
+export async function getFaqsFromDb(
+  executor: DbClient | DbTransaction = db,
+): Promise<FaqItem[]> {
+  const raw = await getOption('site_faq', executor);
+  if (raw === undefined) return DEFAULT_FAQS;
   const parsed = z.array(FaqItemSchema).safeParse(raw);
   return parsed.success ? parsed.data : DEFAULT_FAQS;
 }
 
-export async function saveFaqsToDb(faqs: FaqItem[]): Promise<void> {
-  await setOption('site_faq', faqs);
+export async function saveFaqsToDb(
+  faqs: FaqItem[],
+  executor: DbClient | DbTransaction = db,
+): Promise<void> {
+  await setOption('site_faq', faqs, executor);
 }
 
 export async function getTehranDeliveryFeeFromDb(

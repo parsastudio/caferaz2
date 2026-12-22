@@ -46,7 +46,7 @@ export const ProductSummaryOptionSchema = z.object({
 const roastDateRefine = (val?: string | null): boolean => {
   if (!val || val.trim() === '') return true;
   const clean = val.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(clean)) {
+  if (/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))?$/.test(clean)) {
     const d = new Date(clean);
     return !Number.isNaN(d.getTime());
   }

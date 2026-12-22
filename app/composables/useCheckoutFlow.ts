@@ -1,4 +1,5 @@
-let timerInterval: ReturnType<typeof setInterval> | null = null;
+const activeTimerHandles = new Map<string, ReturnType<typeof setInterval>>();
+let activeResetTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function getInitialCheckoutState() {
   return {
@@ -79,10 +80,13 @@ export function useCheckoutFlow() {
     otpTimer,
   } = toRefs(state.value);
 
+  const timerScopeKey = `checkout_${Math.random().toString(36).slice(2, 9)}`;
+
   function stopOtpTimer() {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
+    const handle = activeTimerHandles.get(timerScopeKey);
+    if (handle) {
+      clearInterval(handle);
+      activeTimerHandles.delete(timerScopeKey);
     }
   }
 
@@ -90,13 +94,14 @@ export function useCheckoutFlow() {
     stopOtpTimer();
     otpTimer.value = seconds;
     if (import.meta.client) {
-      timerInterval = setInterval(() => {
+      const handle = setInterval(() => {
         if (otpTimer.value > 0) {
           otpTimer.value -= 1;
         } else {
           stopOtpTimer();
         }
       }, 1000);
+      activeTimerHandles.set(timerScopeKey, handle);
     }
   }
 
@@ -114,15 +119,17 @@ export function useCheckoutFlow() {
     conditionalDiscountAmount.value = session?.conditionalDiscountAmount ?? 0;
   }
 
-  // اگر کاربر پس از اعمال کوپن شماره موبایل خود را تغییر داد، کوپن قبلی را باطل کن تا با محدودیت یکبار مصرف شماره جدید تداخل نکند
+  watch(couponCode, () => {
+    if (couponError.value) {
+      couponError.value = null;
+    }
+  });
+
+  // اگر کاربر پس از اعمال کوپن شماره موبایل خود را تغییر یا پاک کرد، کوپن قبلی را باطل کن
   watch(phone, (nextPhone) => {
-    if (appliedCoupon.value) {
+    if (appliedCoupon.value && lastValidatedCouponPhone.value) {
       const clean = normalizePhone(nextPhone);
-      if (
-        isValidIranianPhone(clean) &&
-        lastValidatedCouponPhone.value &&
-        clean !== lastValidatedCouponPhone.value
-      ) {
+      if (!isValidIranianPhone(clean) || clean !== lastValidatedCouponPhone.value) {
         syncPricesFromSession(checkoutSession.value);
       }
     }
@@ -131,6 +138,10 @@ export function useCheckoutFlow() {
   watch(
     [checkoutModalOpen, checkoutSession],
     ([isOpen, session]) => {
+      if (isOpen && activeResetTimeout) {
+        clearTimeout(activeResetTimeout);
+        activeResetTimeout = null;
+      }
       if (isOpen && session) {
         syncPricesFromSession(session);
         idempotencyKey.value =
@@ -533,8 +544,14 @@ export function useCheckoutFlow() {
   function closeAndResetModal() {
     checkoutModalOpen.value = false;
     stopOtpTimer();
-    setTimeout(() => {
-      Object.assign(state.value, getInitialCheckoutState());
+    if (activeResetTimeout) {
+      clearTimeout(activeResetTimeout);
+    }
+    activeResetTimeout = setTimeout(() => {
+      activeResetTimeout = null;
+      if (!checkoutModalOpen.value) {
+        Object.assign(state.value, getInitialCheckoutState());
+      }
     }, 250);
   }
 

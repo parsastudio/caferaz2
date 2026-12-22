@@ -30,7 +30,18 @@ export function normalizeMultilineTextInput(val: unknown): string {
 
 export function normalizePhone(phone: unknown): string {
   if (typeof phone !== 'string') return '';
-  return toEnglishDigits(phone.normalize('NFKC').trim()).replace(/[^0-9]/g, '');
+  let digits = toEnglishDigits(phone.normalize('NFKC').trim()).replace(
+    /[^0-9]/g,
+    '',
+  );
+  if (digits.startsWith('0098') && digits.length === 14) {
+    digits = `0${digits.slice(4)}`;
+  } else if (digits.startsWith('98') && digits.length === 12) {
+    digits = `0${digits.slice(2)}`;
+  } else if (digits.startsWith('9') && digits.length === 10) {
+    digits = `0${digits}`;
+  }
+  return digits;
 }
 
 export function isValidIranianPhone(phone: string | null | undefined): boolean {
@@ -45,7 +56,10 @@ export function sanitizeNumericString(val: string): string {
 
 export function formatPersianNumber(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '';
-  const num = typeof value === 'number' ? value : Number(toEnglishDigits(String(value)).replace(/,/g, ''));
+  const num =
+    typeof value === 'number'
+      ? value
+      : Number(toEnglishDigits(String(value)).replace(/[,٬\s]/g, ''));
   if (!Number.isNaN(num)) {
     return toPersianDigits(num.toLocaleString('en-US'));
   }

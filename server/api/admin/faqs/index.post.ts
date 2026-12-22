@@ -7,15 +7,17 @@ export default defineEventHandler(async (event) => {
     'اطلاعات سوال متداول معتبر نیست.',
   );
 
-  const current = await getFaqsFromDb();
   const newFaq: FaqItem = {
     id: generateId('faq'),
     question: input.question,
     answer: input.answer,
   };
 
-  const updated = [...current, newFaq];
-  await saveFaqsToDb(updated);
+  await db.transaction(async (tx) => {
+    await lockOptionForUpdate('site_faq', tx);
+    const current = await getFaqsFromDb(tx);
+    await saveFaqsToDb([...current, newFaq], tx);
+  });
 
   return {
     success: true,

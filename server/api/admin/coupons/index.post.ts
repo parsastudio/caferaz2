@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   let finalCode = input.code?.trim().toUpperCase();
 
   if (!finalCode) {
-    const randSuffix = Math.floor(100 + Math.random() * 900);
+    const randSuffix = crypto.randomBytes(3).toString('hex').toUpperCase();
     if (input.type === 'product_direct') {
       finalCode = `DIR-${input.discountValue}${
         input.discountType === 'percentage' ? 'PCT' : 'TM'

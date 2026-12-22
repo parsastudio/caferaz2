@@ -24,46 +24,51 @@ const { data, status, error, refresh } = await useFetch<{
   key: 'admin-pricing-data',
 });
 
-const initialDaysAgo = calculateDaysAgoFromGregorian(
-  data.value?.product?.lastRoastDate,
-);
-
-const arabicaRaw = ref<number>(
-  data.value?.product?.pricing?.pricePerKgArabica ||
-    DEFAULT_PRODUCT_PRICING.pricePerKgArabica,
-);
-const robustaRaw = ref<number>(
-  data.value?.product?.pricing?.pricePerKgRobusta ||
-    DEFAULT_PRODUCT_PRICING.pricePerKgRobusta,
-);
-const stockKg = ref<number>(
-  (data.value?.product?.stockGrams || DEFAULT_STOCK_GRAMS) / 1000,
-);
-const expectedStockGrams = ref<number | undefined>(
-  data.value?.product?.stockGrams,
-);
-const tehranDeliveryFee = ref<number>(
-  data.value?.product?.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
-);
-const otherCitiesDeliveryFee = ref<number>(
-  data.value?.product?.otherCitiesDeliveryFee ??
-    DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-);
-const isFreeShippingEnabled = ref<boolean>(
-  Boolean(
-    data.value?.product?.freeShippingMinWeightGrams &&
-      data.value.product.freeShippingMinWeightGrams >= 500,
-  ),
-);
-const freeShippingMinKg = ref<number>(
-  data.value?.product?.freeShippingMinWeightGrams
-    ? data.value.product.freeShippingMinWeightGrams / 1000
-    : 3,
-);
-const roastDaysAgo = ref<number | ''>(
-  initialDaysAgo !== null && initialDaysAgo >= 0 ? initialDaysAgo : '',
-);
+const arabicaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgArabica);
+const robustaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgRobusta);
+const stockKg = ref<number>(DEFAULT_STOCK_GRAMS / 1000);
+const expectedStockGrams = ref<number | undefined>(undefined);
+const tehranDeliveryFee = ref<number>(DEFAULT_TEHRAN_DELIVERY_FEE);
+const otherCitiesDeliveryFee = ref<number>(DEFAULT_OTHER_CITIES_DELIVERY_FEE);
+const isFreeShippingEnabled = ref<boolean>(false);
+const freeShippingMinKg = ref<number>(3);
+const roastDaysAgo = ref<number | ''>('');
 const isSubmitting = ref(false);
+
+function syncFormFromProduct(product: ProductDto) {
+  arabicaRaw.value =
+    product.pricing?.pricePerKgArabica ??
+    DEFAULT_PRODUCT_PRICING.pricePerKgArabica;
+  robustaRaw.value =
+    product.pricing?.pricePerKgRobusta ??
+    DEFAULT_PRODUCT_PRICING.pricePerKgRobusta;
+  stockKg.value = Number((product.stockGrams / 1000).toFixed(3));
+  expectedStockGrams.value = product.stockGrams;
+  tehranDeliveryFee.value =
+    product.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE;
+  otherCitiesDeliveryFee.value =
+    product.otherCitiesDeliveryFee ?? DEFAULT_OTHER_CITIES_DELIVERY_FEE;
+  isFreeShippingEnabled.value = Boolean(
+    product.freeShippingMinWeightGrams &&
+      product.freeShippingMinWeightGrams >= 500,
+  );
+  freeShippingMinKg.value = product.freeShippingMinWeightGrams
+    ? Number((product.freeShippingMinWeightGrams / 1000).toFixed(3))
+    : 3;
+  const days = calculateDaysAgoFromGregorian(product.lastRoastDate);
+  roastDaysAgo.value =
+    days !== null && days >= 0 && days <= 3650 ? days : '';
+}
+
+watch(
+  () => data.value?.product,
+  (product) => {
+    if (product) {
+      syncFormFromProduct(product);
+    }
+  },
+  { immediate: true },
+);
 
 const roastPresets = [
   { label: 'امروز', days: 0 },
@@ -104,10 +109,27 @@ function parseNumberInput(event: Event): number {
   return clean === '' ? 0 : parseInt(clean, 10);
 }
 
+function parseDecimalInput(event: Event): number {
+  const target = event.target as HTMLInputElement;
+  const normalized = toEnglishDigits(target.value)
+    .replace(/[,٬\s]/g, '')
+    .replace(/[٫/]/g, '.')
+    .replace(/[^0-9.]/g, '');
+  const parts = normalized.split('.');
+  const clean =
+    parts.length > 1 ? `${parts[0]}.${parts.slice(1).join('')}` : normalized;
+  const parsed = parseFloat(clean);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
 function handleRoastDaysInput(event: Event) {
   const target = event.target as HTMLInputElement;
   const clean = sanitizeNumericString(target.value);
-  roastDaysAgo.value = clean === '' ? '' : parseInt(clean, 10);
+  if (clean === '') {
+    roastDaysAgo.value = '';
+    return;
+  }
+  roastDaysAgo.value = Math.min(3650, Math.max(0, parseInt(clean, 10)));
 }
 
 async function handleSubmit() {
@@ -124,8 +146,13 @@ async function handleSubmit() {
     return;
   }
 
+  if (isFreeShippingEnabled.value && freeShippingMinKg.value < 0.5) {
+    toast.error('حداقل وزن ارسال رایگان باید حداقل ۰.۵ کیلوگرم (۵۰۰ گرم) باشد.');
+    return;
+  }
+
   const computedFreeMinGrams = isFreeShippingEnabled.value
-    ? Math.max(500, Math.round(freeShippingMinKg.value * 1000))
+    ? Math.round(freeShippingMinKg.value * 1000)
     : null;
 
   isSubmitting.value = true;
@@ -266,10 +293,10 @@ async function handleSubmit() {
               </label>
               <input
                 type="text"
-                inputmode="numeric"
-                :value="formatPersianNumber(stockKg)"
+                inputmode="decimal"
+                :value="toPersianDigits(stockKg)"
                 class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
-                @input="stockKg = parseNumberInput($event)"
+                @input="stockKg = parseDecimalInput($event)"
               />
             </div>
 
@@ -364,15 +391,10 @@ async function handleSubmit() {
                     <span class="text-[11px] text-stone-400">حداقل وزن:</span>
                     <input
                       type="text"
-                      inputmode="numeric"
+                      inputmode="decimal"
                       :value="toPersianDigits(freeShippingMinKg)"
-                      class="w-14 text-center bg-stone-950 border border-stone-800 focus:border-gold-500 rounded-lg py-1 text-xs text-gold-400 outline-none font-black font-sans"
-                      @input="
-                        freeShippingMinKg = Math.max(
-                          1,
-                          parseNumberInput($event),
-                        )
-                      "
+                      class="w-16 text-center bg-stone-950 border border-stone-800 focus:border-gold-500 rounded-lg py-1 text-xs text-gold-400 outline-none font-black font-sans"
+                      @input="freeShippingMinKg = parseDecimalInput($event)"
                     />
                     <span class="text-[11px] text-stone-300 font-bold">
                       کیلوگرم

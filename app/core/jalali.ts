@@ -109,30 +109,33 @@ export function jalaaliMonthLength(jy: number, jm: number): number {
   return 29;
 }
 
+function extractTehranDateParts(date: Date): {
+  gy: number;
+  gm: number;
+  gd: number;
+} | null {
+  if (Number.isNaN(date.getTime())) return null;
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+  const parts = formatted.split('-').map((p) => parseInt(p, 10));
+  const gy = parts[0];
+  const gm = parts[1];
+  const gd = parts[2];
+  if (!gy || !gm || !gd) return null;
+  return { gy, gm, gd };
+}
+
 export function toJalaali(
   gy: number,
   gm: number,
   gd: number,
 ): { jy: number; jm: number; jd: number } {
-  try {
-    const d = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
-    const formatter = new Intl.DateTimeFormat('en-US-u-ca-persian', {
-      timeZone: 'Asia/Tehran',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    });
-    const parts = formatter.formatToParts(d);
-    const jy = parseInt(parts.find((p) => p.type === 'year')?.value || '0', 10);
-    const jm = parseInt(parts.find((p) => p.type === 'month')?.value || '0', 10);
-    const jd = parseInt(parts.find((p) => p.type === 'day')?.value || '0', 10);
-    if (jy > 0 && jm >= 1 && jm <= 12 && jd >= 1 && jd <= 31) {
-      return { jy, jm, jd };
-    }
-  } catch {
-    // Fallback to deterministic arithmetic conversion
-  }
-  return d2j(g2d(gy, gm, gd));
+  const safeYear = Math.min(3500, Math.max(600, gy));
+  return d2j(g2d(safeYear, gm, gd));
 }
 
 export function toGregorian(
@@ -192,9 +195,10 @@ export function formatGregorianToJalaliString(gregorianStr: string | null | unde
   }
 
   const d = new Date(clean);
-  if (Number.isNaN(d.getTime())) return clean;
+  const tehranParts = extractTehranDateParts(d);
+  if (!tehranParts) return clean;
 
-  const res = toJalaali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+  const res = toJalaali(tehranParts.gy, tehranParts.gm, tehranParts.gd);
   return formatJalaliParts(res.jy, res.jm, res.jd);
 }
 
@@ -240,7 +244,7 @@ export function calculateGregorianDateFromDaysAgo(
   daysAgo: number,
   todayGregorianStr?: string,
 ): string {
-  const safeDaysAgo = Math.max(0, Math.floor(daysAgo));
+  const safeDaysAgo = Math.min(3650, Math.max(0, Math.floor(daysAgo)));
   const tehranToday = todayGregorianStr || getTehranTodayString();
   const parts = tehranToday.split('-').map((p) => parseInt(p, 10));
   const gy = parts[0] || 2026;
@@ -259,11 +263,11 @@ export function calculateDaysAgoFromGregorian(
   const clean = toEnglishDigits(dateStr.trim());
 
   let targetDate: Date | null = null;
-  const matchIso = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (matchIso) {
-    const y = parseInt(matchIso[1]!, 10);
-    const m = parseInt(matchIso[2]!, 10);
-    const d = parseInt(matchIso[3]!, 10);
+  const matchDateOnly = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (matchDateOnly) {
+    const y = parseInt(matchDateOnly[1]!, 10);
+    const m = parseInt(matchDateOnly[2]!, 10);
+    const d = parseInt(matchDateOnly[3]!, 10);
     if (y > 1700) {
       targetDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
     } else {
@@ -276,16 +280,10 @@ export function calculateDaysAgoFromGregorian(
     }
   } else {
     const parsed = new Date(clean);
-    if (!Number.isNaN(parsed.getTime())) {
+    const tehranParts = extractTehranDateParts(parsed);
+    if (tehranParts) {
       targetDate = new Date(
-        Date.UTC(
-          parsed.getUTCFullYear(),
-          parsed.getUTCMonth(),
-          parsed.getUTCDate(),
-          12,
-          0,
-          0,
-        ),
+        Date.UTC(tehranParts.gy, tehranParts.gm - 1, tehranParts.gd, 12, 0, 0),
       );
     }
   }
@@ -331,11 +329,7 @@ export function getRoastDateDisplayInfo(
   const status = getRoastStatusByDaysAgo(daysAgo);
   if (!status.isValid) return null;
 
-  const clean = toEnglishDigits(roastDateStr.trim());
-  const formattedDate =
-    clean.startsWith('14') || clean.startsWith('13')
-      ? clean
-      : formatGregorianToJalaliString(clean);
+  const formattedDate = formatGregorianToJalaliString(roastDateStr);
 
   return {
     isFresh: true,

@@ -18,7 +18,11 @@ export default defineEventHandler(async (event) => {
   );
 
   const [parentRow] = await db
-    .select({ id: comments.id, productId: comments.productId })
+    .select({
+      id: comments.id,
+      productId: comments.productId,
+      parentCommentId: comments.parentCommentId,
+    })
     .from(comments)
     .where(eq(comments.id, parentId))
     .limit(1);
@@ -30,6 +34,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const effectiveParentId = parentRow.parentCommentId ?? parentRow.id;
   const targetProductId = parentRow.productId ?? input.productId;
   const [inserted] = await db
     .insert(comments)
@@ -42,7 +47,7 @@ export default defineEventHandler(async (event) => {
       rating: null,
       commentText: input.commentText,
       status: 'approved',
-      parentCommentId: parentRow.id,
+      parentCommentId: effectiveParentId,
     })
     .returning();
 

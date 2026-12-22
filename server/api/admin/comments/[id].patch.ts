@@ -22,6 +22,36 @@ export default defineEventHandler(async (event) => {
       });
     }
 
+    if (parsedStatus.data === 'approved') {
+      const [targetComment] = await db
+        .select({ parentCommentId: comments.parentCommentId })
+        .from(comments)
+        .where(eq(comments.id, commentId))
+        .limit(1);
+
+      if (!targetComment) {
+        throw createError({
+          statusCode: 404,
+          statusMessage: 'دیدگاه مورد نظر یافت نشد.',
+        });
+      }
+
+      if (targetComment.parentCommentId) {
+        const [parentRow] = await db
+          .select({ status: comments.status })
+          .from(comments)
+          .where(eq(comments.id, targetComment.parentCommentId))
+          .limit(1);
+        if (!parentRow || parentRow.status !== 'approved') {
+          throw createError({
+            statusCode: 400,
+            statusMessage:
+              'ابتدا باید دیدگاه والد را تایید و منتشر کنید تا پاسخ آن قابل انتشار باشد.',
+          });
+        }
+      }
+    }
+
     const [updated] = await db
       .update(comments)
       .set({ status: parsedStatus.data })

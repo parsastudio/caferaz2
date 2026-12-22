@@ -1,6 +1,9 @@
 import type { CommentDto, RawCommentRecord } from '../domain/comment.schema';
 
-export function buildCommentTree(comments: RawCommentRecord[]): CommentDto[] {
+export function buildCommentTree(
+  comments: RawCommentRecord[],
+  options: { keepOrphans?: boolean } = {},
+): CommentDto[] {
   const commentMap = new Map<string, CommentDto>();
 
   comments.forEach((c) => {
@@ -29,11 +32,11 @@ export function buildCommentTree(comments: RawCommentRecord[]): CommentDto[] {
     const mapped = commentMap.get(c.id);
     if (!mapped) return;
 
-    if (c.parentCommentId && commentMap.has(c.parentCommentId)) {
+    if (c.parentCommentId) {
       const parent = commentMap.get(c.parentCommentId);
       if (parent) {
         parent.replies.push(mapped);
-      } else {
+      } else if (options.keepOrphans) {
         rootComments.push(mapped);
       }
     } else {
@@ -105,7 +108,8 @@ export function replaceCommentInTree(
     if (node.id === targetId) {
       return {
         ...replacement,
-        replies: replacement.replies ?? node.replies,
+        replies:
+          replacement.replies.length > 0 ? replacement.replies : node.replies,
       };
     }
     if (node.replies.length > 0) {

@@ -46,12 +46,14 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  let effectiveParentId: string | null = null;
   if (input.parentId) {
     const [parentRow] = await db
       .select({
         id: comments.id,
         productId: comments.productId,
         status: comments.status,
+        parentCommentId: comments.parentCommentId,
       })
       .from(comments)
       .where(eq(comments.id, input.parentId))
@@ -67,6 +69,8 @@ export default defineEventHandler(async (event) => {
         statusMessage: 'دیدگاه والد معتبر نیست یا هنوز تایید نشده است.',
       });
     }
+
+    effectiveParentId = parentRow.parentCommentId ?? parentRow.id;
   }
 
   const status = isAdmin ? 'approved' : 'pending';
@@ -95,7 +99,7 @@ export default defineEventHandler(async (event) => {
       rating: input.parentId ? null : (input.rating ?? 5),
       commentText: input.commentText,
       status,
-      parentCommentId: input.parentId ?? null,
+      parentCommentId: effectiveParentId,
     })
     .returning();
 

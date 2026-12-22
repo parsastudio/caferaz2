@@ -25,13 +25,9 @@ export function useFormToken(stateKey = 'caferaz_shared_form_token') {
       return tokenState.value.token;
     }
 
-    try {
-      const res = await $fetch<{ token: string }>('/api/auth/form-token');
-      setToken(res.token);
-      return res.token;
-    } catch {
-      return '';
-    }
+    const res = await $fetch<{ token: string }>('/api/auth/form-token');
+    setToken(res.token);
+    return res.token;
   }
 
   return {

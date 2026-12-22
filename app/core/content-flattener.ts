@@ -14,6 +14,50 @@ function isPlainObject(item: unknown): item is Record<string, unknown> {
   );
 }
 
+function clonePlainValue<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => clonePlainValue(item)) as unknown as T;
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime()) as unknown as T;
+  }
+  if (isPlainObject(value)) {
+    const copy: Record<string, unknown> = {};
+    for (const key of Object.keys(value)) {
+      copy[key] = clonePlainValue(value[key]);
+    }
+    return copy as T;
+  }
+  return value;
+}
+
+export function rawDeepMerge(
+  base: Record<string, unknown>,
+  override: unknown,
+): Record<string, unknown> {
+  if (!isPlainObject(override)) {
+    return clonePlainValue(base);
+  }
+
+  const result = clonePlainValue(base);
+
+  for (const key of Object.keys(override)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
+    const baseVal = result[key];
+    const overrideVal = override[key];
+
+    if (Array.isArray(overrideVal)) {
+      result[key] = clonePlainValue(overrideVal);
+    } else if (isPlainObject(baseVal) && isPlainObject(overrideVal)) {
+      result[key] = rawDeepMerge(baseVal, overrideVal);
+    } else if (overrideVal !== undefined && overrideVal !== null) {
+      result[key] = clonePlainValue(overrideVal);
+    }
+  }
+
+  return result;
+}
+
 export function deepMergeSiteContent(
   fallback: SiteContent,
   override?: unknown,
@@ -22,25 +66,11 @@ export function deepMergeSiteContent(
     return fallback;
   }
 
-  const result: Record<string, unknown> = { ...fallback };
-
-  for (const key of Object.keys(override)) {
-    const fallbackVal = result[key];
-    const overrideVal = override[key];
-
-    if (Array.isArray(overrideVal)) {
-      result[key] = overrideVal;
-    } else if (isPlainObject(fallbackVal) && isPlainObject(overrideVal)) {
-      result[key] = {
-        ...fallbackVal,
-        ...overrideVal,
-      };
-    } else if (overrideVal !== undefined && overrideVal !== null) {
-      result[key] = overrideVal;
-    }
-  }
-
-  const parsed = SiteContentSchema.safeParse(result);
+  const merged = rawDeepMerge(
+    fallback as unknown as Record<string, unknown>,
+    override,
+  );
+  const parsed = SiteContentSchema.safeParse(merged);
   return parsed.success ? parsed.data : fallback;
 }
 
@@ -101,7 +131,7 @@ export function setNestedValue(
     throw new Error('مسیر کلید نامعتبر یا غیرمجاز است.');
   }
 
-  const root = structuredClone(obj) as Record<string, unknown>;
+  const root = clonePlainValue(obj) as Record<string, unknown>;
   let current: Record<string, unknown> = root;
 
   for (let i = 0; i < keys.length - 1; i += 1) {
@@ -115,10 +145,26 @@ export function setNestedValue(
       current[key] === null ||
       typeof current[key] !== 'object'
     ) {
-      current[key] = isNextKeyIndex ? [] : {};
+      if (isNextKeyIndex) {
+        const idx = parseInt(nextKey, 10);
+        if (idx > 100) {
+          throw new Error('اندیس آرایه خارج از محدوده مجاز است.');
+        }
+        current[key] = [];
+      } else {
+        current[key] = {};
+      }
     }
 
-    current = current[key] as Record<string, unknown>;
+    const nextContainer = current[key];
+    if (Array.isArray(nextContainer) && isNextKeyIndex) {
+      const idx = parseInt(nextKey, 10);
+      if (idx > nextContainer.length) {
+        throw new Error('ایجاد شکاف در آرایه مجاز نیست.');
+      }
+    }
+
+    current = nextContainer as Record<string, unknown>;
   }
 
   const lastKey = keys[keys.length - 1]!;
@@ -127,10 +173,22 @@ export function setNestedValue(
     : undefined;
 
   if (typeof targetOldVal === 'number') {
+    if (typeof value === 'string' && value.trim() === '') {
+      throw new Error('مقدار عددی نمی‌تواند خالی باشد.');
+    }
     const num = Number(value);
-    current[lastKey] = Number.isNaN(num) ? value : num;
+    if (!Number.isFinite(num)) {
+      throw new Error('مقدار واردشده باید یک عدد معتبر باشد.');
+    }
+    current[lastKey] = num;
   } else if (typeof targetOldVal === 'boolean') {
-    current[lastKey] = value === 'true' || value === true;
+    if (value === true || value === 'true') {
+      current[lastKey] = true;
+    } else if (value === false || value === 'false') {
+      current[lastKey] = false;
+    } else {
+      throw new Error('مقدار منطقی فقط می‌تواند true یا false باشد.');
+    }
   } else {
     current[lastKey] = value;
   }

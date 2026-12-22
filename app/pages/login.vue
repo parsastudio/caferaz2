@@ -30,12 +30,19 @@ const { data: tokenData } = await useFetch<{ token: string }>(
   '/api/auth/form-token',
   {
     key: 'login-form-token',
+    getCachedData: () => undefined,
   },
 );
 
-if (tokenData.value?.token) {
-  setToken(tokenData.value.token);
-}
+watch(
+  tokenData,
+  (val) => {
+    if (val?.token) {
+      setToken(val.token);
+    }
+  },
+  { immediate: true },
+);
 
 function handlePhoneInput(event: Event) {
   const target = event.target as HTMLInputElement;

@@ -21,6 +21,6 @@ export default defineEventHandler(async (event) => {
 
   return {
     productId: mainProduct.id,
-    comments: buildCommentTree(rows),
+    comments: buildCommentTree(rows, { keepOrphans: true }),
   };
 });
