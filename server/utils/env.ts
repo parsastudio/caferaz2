@@ -1,7 +1,14 @@
 export function resolveServerConfig() {
   const envTrustProxy = process.env.TRUST_PROXY === 'true';
+  const envMaxUploadMb = Number(process.env.MAX_UPLOAD_MB);
+  const fallbackMaxUploadMb =
+    Number.isFinite(envMaxUploadMb) && envMaxUploadMb >= 1 && envMaxUploadMb <= 20
+      ? Math.floor(envMaxUploadMb)
+      : 5;
+
   try {
     const config = useRuntimeConfig();
+    const cfgMaxUploadMb = Number(config.maxUploadMb);
     return {
       databaseUrl: config.databaseUrl || process.env.DATABASE_URL || '',
       sessionSecret: config.sessionSecret || process.env.SESSION_SECRET || '',
@@ -16,6 +23,13 @@ export function resolveServerConfig() {
       )
         .trim()
         .toLowerCase(),
+      uploadDir: (config.uploadDir || process.env.UPLOAD_DIR || '').trim(),
+      maxUploadMb:
+        Number.isFinite(cfgMaxUploadMb) &&
+        cfgMaxUploadMb >= 1 &&
+        cfgMaxUploadMb <= 20
+          ? Math.floor(cfgMaxUploadMb)
+          : fallbackMaxUploadMb,
     };
   } catch {
     return {
@@ -26,6 +40,8 @@ export function resolveServerConfig() {
       smsSender: process.env.SMS_SENDER || '',
       smsPatternCode: process.env.SMS_PATTERN_CODE || '',
       smsProvider: (process.env.SMS_PROVIDER || 'kavenegar').trim().toLowerCase(),
+      uploadDir: (process.env.UPLOAD_DIR || '').trim(),
+      maxUploadMb: fallbackMaxUploadMb,
     };
   }
 }

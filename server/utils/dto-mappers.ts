@@ -5,6 +5,7 @@ type DbWeightOptionRow = typeof espressoWeightOptions.$inferSelect;
 type DbBlendOptionRow = typeof espressoBlendOptions.$inferSelect;
 type DbGrindOptionRow = typeof espressoGrindOptions.$inferSelect;
 type DbCatalogItemRow = typeof catalogItems.$inferSelect;
+type DbMediaAssetRow = typeof mediaAssets.$inferSelect;
 type DbCouponRow = typeof coupons.$inferSelect;
 type DbOrderRow = typeof orders.$inferSelect;
 type DbOrderItemRow = typeof orderItems.$inferSelect;
@@ -88,6 +89,19 @@ export function toCatalogItemDto(row: DbCatalogItemRow): CatalogItemDto {
     sortOrder: row.sortOrder,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function toMediaAssetDto(row: DbMediaAssetRow): MediaAssetDto {
+  return {
+    id: row.id,
+    filename: row.filename,
+    url: `/media/${row.filename}`,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    width: row.width,
+    height: row.height,
+    createdAt: row.createdAt.toISOString(),
   };
 }
 

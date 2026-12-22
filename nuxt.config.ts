@@ -57,6 +57,8 @@ export default defineNuxtConfig({
     smsSender: '',
     smsPatternCode: '',
     smsProvider: 'kavenegar',
+    uploadDir: '',
+    maxUploadMb: 5,
     public: {
       siteUrl: 'https://caferaz.ir',
     },
