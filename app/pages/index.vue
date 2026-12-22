@@ -232,14 +232,14 @@ useSeoMeta({
   ogTitle: () => mainProduct.value?.name || 'کافه راز | خرید قهوه فله اسپرسو',
   ogDescription: () => productDescription.value,
   ogImage: () => `${siteBaseUrl.value}/landing-page-main-pic.webp`,
-  ogType: 'product',
+  ogType: 'website',
   twitterCard: 'summary_large_image',
 });
 
 useHead({
   link: computed(() => [{ rel: 'canonical', href: siteBaseUrl.value }]),
   script: computed(() => {
-    const scripts: { type: string; innerHTML: string }[] = [];
+    const scripts: { type: 'application/ld+json'; innerHTML: string }[] = [];
     if (jsonLdString.value) {
       scripts.push({
         type: 'application/ld+json',

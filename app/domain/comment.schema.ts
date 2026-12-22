@@ -58,7 +58,7 @@ export type CommentDto = BaseCommentNode & {
 };
 
 export const CommentDtoSchema: z.ZodType<CommentDto> = BaseCommentNodeSchema.extend({
-  replies: z.lazy(() => z.array(CommentDtoSchema)).default([]),
+  replies: z.lazy(() => z.array(CommentDtoSchema)),
 });
 
 export const RawCommentRecordSchema = z.object({

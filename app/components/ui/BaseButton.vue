@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import type { ClassValue } from 'clsx';
+
 interface Props {
   variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link';
   size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-sm';
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
-  class?: string;
+  class?: ClassValue;
 }
 
 const props = withDefaults(defineProps<Props>(), {

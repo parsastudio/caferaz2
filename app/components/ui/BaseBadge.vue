@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import type { ClassValue } from 'clsx';
+
 interface Props {
   variant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost';
-  class?: string;
+  class?: ClassValue;
 }
 
 const props = withDefaults(defineProps<Props>(), {

@@ -8,7 +8,7 @@ export default withNuxt({
       {
         html: {
           void: 'always',
-          normal: 'never',
+          normal: 'any',
           component: 'always',
         },
         svg: 'always',
