@@ -29,3 +29,11 @@ export function invalidateCatalogCache(key?: string): void {
   }
   cache.clear();
 }
+
+export function invalidateCatalogCachePrefix(prefix: string): void {
+  for (const key of cache.keys()) {
+    if (key.startsWith(prefix)) {
+      cache.delete(key);
+    }
+  }
+}

@@ -38,20 +38,25 @@ export async function validateUserCouponForOrder(params: {
     });
   }
 
-  if (couponRow.productId && couponRow.productId !== params.productId) {
+  if (
+    couponRow.scope === 'espresso' &&
+    couponRow.productId &&
+    couponRow.productId !== params.productId
+  ) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'این کد تخفیف برای محصول انتخابی شما معتبر نیست.',
+      statusMessage: 'این کد تخفیف فقط برای قهوه اسپرسو فله معتبر است.',
     });
   }
 
   if (
     couponRow.minWeightGrams &&
+    couponRow.minWeightGrams > 0 &&
     params.totalWeightGrams < couponRow.minWeightGrams
   ) {
     throw createError({
       statusCode: 400,
-      statusMessage: `حداقل وزن خرید برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
+      statusMessage: `حداقل وزن قهوه فله برای استفاده از این کد تخفیف ${formatPersianNumber(couponRow.minWeightGrams)} گرم است.`,
     });
   }
 

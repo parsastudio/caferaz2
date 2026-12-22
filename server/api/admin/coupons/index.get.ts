@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const limit = Math.min(500, Math.max(1, Number(query.limit) || 100));
   const offset = Math.max(0, Number(query.offset) || 0);
 
-  const [couponRows, totalRow, productRows] = await Promise.all([
+  const [couponRows, totalRow, productRows, sections] = await Promise.all([
     db
       .select()
       .from(coupons)
@@ -25,11 +25,13 @@ export default defineEventHandler(async (event) => {
       .from(products)
       .where(and(isNull(products.deletedAt), eq(products.isActive, true)))
       .orderBy(asc(products.createdAt)),
+    getStoreSectionsFromDb(false),
   ]);
 
   return {
     coupons: couponRows.map(toAdminCouponDto),
     total: totalRow[0]?.count ?? couponRows.length,
     products: productRows,
+    sections,
   };
 });

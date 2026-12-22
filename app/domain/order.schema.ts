@@ -56,6 +56,40 @@ export const OrderItemDtoSchema = z.object({
   lineTotal: z.number().int().min(0).default(0),
 });
 
+export const CartOrderLineCustomBlendSchema = z.object({
+  itemType: z.literal('custom_blend'),
+  productId: z.string().min(1, 'شناسه محصول اسپرسو نامعتبر است.'),
+  blendOptionId: z.string().min(1).optional(),
+  grindOptionId: z.string().min(1).optional(),
+  weightGrams: z
+    .number()
+    .int()
+    .min(100, 'حداقل وزن بسته قهوه ۱۰۰ گرم است.')
+    .max(50000),
+  quantity: z
+    .number()
+    .int()
+    .min(1, 'تعداد بسته باید حداقل ۱ عدد باشد.')
+    .max(500),
+  blend: NormalizedStringSchema.pipe(z.string().min(1)).optional(),
+  grind: NormalizedStringSchema.pipe(z.string().min(1)).optional(),
+});
+
+export const CartOrderLineStandardSkuSchema = z.object({
+  itemType: z.literal('standard_sku'),
+  catalogItemId: z.string().min(1, 'شناسه محصول بسته‌ای نامعتبر است.'),
+  quantity: z
+    .number()
+    .int()
+    .min(1, 'تعداد سفارش باید حداقل ۱ عدد باشد.')
+    .max(500),
+});
+
+export const CartOrderLineInputSchema = z.discriminatedUnion('itemType', [
+  CartOrderLineCustomBlendSchema,
+  CartOrderLineStandardSkuSchema,
+]);
+
 export const CustomizerDraftPackSchema = OrderPackageItemInputSchema.extend({
   id: z.string(),
 });
@@ -124,7 +158,12 @@ export const CheckoutFormValuesSchema = z
 
 export const CreateOrderPayloadSchema = z
   .object({
-    productId: z.string().min(1, 'شناسه کالا نامعتبر است.'),
+    cartItems: z
+      .array(CartOrderLineInputSchema)
+      .min(1, 'سبد خرید نمی‌تواند خالی باشد.')
+      .max(40, 'حداکثر ۴۰ ردیف متفاوت در هر سفارش مجاز است.')
+      .optional(),
+    productId: z.string().min(1, 'شناسه کالا نامعتبر است.').optional(),
     items: z
       .array(OrderPackageItemInputSchema)
       .min(1)
@@ -133,11 +172,17 @@ export const CreateOrderPayloadSchema = z
     weightGrams: z
       .number()
       .int()
-      .min(500, 'حداقل وزن سفارش نیم کیلوگرم (۵۰۰ گرم) است.')
-      .max(50000),
-    quantity: z.number().int().min(1, 'تعداد بسته‌ها باید حداقل ۱ عدد باشد.').max(500),
-    blend: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب ترکیب دانه‌ها الزامی است.')),
-    grind: NormalizedStringSchema.pipe(z.string().min(1, 'انتخاب نوع آسیاب الزامی است.')),
+      .min(100, 'حداقل وزن سفارش ۱۰۰ گرم است.')
+      .max(50000)
+      .optional(),
+    quantity: z
+      .number()
+      .int()
+      .min(1, 'تعداد بسته‌ها باید حداقل ۱ عدد باشد.')
+      .max(500)
+      .optional(),
+    blend: NormalizedStringSchema.pipe(z.string().min(1)).optional(),
+    grind: NormalizedStringSchema.pipe(z.string().min(1)).optional(),
     customerName: NormalizedStringSchema.pipe(
       z
         .string()
@@ -203,6 +248,7 @@ export type OrderItemType = z.infer<typeof OrderItemTypeSchema>;
 export type DeliveryDestination = z.infer<typeof DeliveryDestinationSchema>;
 export type OrderPackageItemInput = z.infer<typeof OrderPackageItemInputSchema>;
 export type OrderItemDto = z.infer<typeof OrderItemDtoSchema>;
+export type CartOrderLineInput = z.infer<typeof CartOrderLineInputSchema>;
 export type CustomizerDraftPack = z.infer<typeof CustomizerDraftPackSchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;

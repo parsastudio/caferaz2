@@ -22,57 +22,10 @@ export default defineEventHandler(
         ? normalizePhone(input.phone)
         : null;
 
-    const normalizedItems =
-      input.items && input.items.length > 0
-        ? input.items
-        : [
-            {
-              weightGrams: input.weightGrams,
-              quantity: input.quantity,
-              blend: input.blend,
-            },
-          ];
-    const totalWeightGrams = normalizedItems.reduce(
-      (sum, item) => sum + item.weightGrams * item.quantity,
-      0,
-    );
+    const incomingLines = normalizeLegacyOrV2CartLines(input);
     const serverTodayStr = getTehranTodayString();
 
-    const couponRow = await validateUserCouponForOrder({
-      executor: db,
-      code: cleanCode,
-      productId: input.productId,
-      totalWeightGrams,
-      phone: cleanPhone,
-      serverTodayStr,
-      checkUsage: true,
-    });
-
-    const [productRow] = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(
-        and(
-          eq(products.id, input.productId),
-          isNull(products.deletedAt),
-          eq(products.isActive, true),
-        ),
-      )
-      .limit(1);
-
-    if (!productRow) {
-      throw createError({
-        statusCode: 404,
-        statusMessage: 'محصول مورد نظر یافت نشد.',
-      });
-    }
-
-    const [pricingRows, siteContent, activeCouponsRows] = await Promise.all([
-      db
-        .select()
-        .from(pricing)
-        .where(eq(pricing.productId, productRow.id))
-        .limit(1),
+    const [siteContent, activeCouponsRows] = await Promise.all([
       getSiteContentFromDb(),
       db
         .select()
@@ -80,43 +33,43 @@ export default defineEventHandler(
         .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true))),
     ]);
 
-    const pricingRow = pricingRows[0];
-    if (!pricingRow) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: 'اطلاعات قیمت‌گذاری محصول یافت نشد.',
-      });
-    }
+    const resolvedCart = await resolveCartLinesForServer({
+      executor: db,
+      lines: incomingLines,
+      siteContent,
+      requireGrind: false,
+    });
 
-    for (const item of normalizedItems) {
-      if (!findBlendProfile(item.blend, siteContent.product.blends)) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'ترکیب دانه انتخاب‌شده نامعتبر است.',
-        });
-      }
-    }
+    const couponRow = await validateUserCouponForOrder({
+      executor: db,
+      code: cleanCode,
+      productId: resolvedCart.primaryProductId ?? '',
+      totalWeightGrams: resolvedCart.totalEspressoWeightGrams,
+      phone: cleanPhone,
+      serverTodayStr,
+      checkUsage: true,
+    });
 
     const pricingBreakdown = calculateCartPriceMetrics({
-      pricing: {
-        pricePerKgArabica: pricingRow.pricePerKgArabica,
-        pricePerKgRobusta: pricingRow.pricePerKgRobusta,
-      },
-      lines: normalizedItems.map((item) => {
-        const profile = findBlendProfile(
-          item.blend,
-          siteContent.product.blends,
-        )!;
-        const pct = normalizeBlendPercentages(profile.arabica, profile.robusta);
-        return {
-          itemType: 'custom_blend' as const,
-          productId: input.productId,
-          weightGrams: item.weightGrams,
-          quantity: item.quantity,
-          arabicaPct: pct.arabicaPct,
-          robustaPct: pct.robustaPct,
-        };
-      }),
+      pricing: resolvedCart.primaryPricing,
+      lines: resolvedCart.lines.map((line) =>
+        line.itemType === 'custom_blend'
+          ? {
+              itemType: 'custom_blend' as const,
+              sectionId: line.sectionId,
+              productId: line.productId,
+              weightGrams: line.weightGrams,
+              quantity: line.quantity,
+              arabicaPct: line.arabicaPct,
+              robustaPct: line.robustaPct,
+            }
+          : {
+              itemType: 'standard_sku' as const,
+              sectionId: line.sectionId,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+            },
+      ),
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
       serverTodayStr,
@@ -126,7 +79,7 @@ export default defineEventHandler(
       throw createError({
         statusCode: 400,
         statusMessage:
-          'امکان اعمال این کد روی سبد خرید شما وجود ندارد (یا تخفیف مستقیم فروشگاه بیشتر است).',
+          'امکان اعمال این کد روی سبد خرید شما وجود ندارد (ممکن است شرط مبلغ/وزن/بخش رعایت نشده باشد یا تخفیف مستقیم فروشگاه بیشتر باشد).',
       });
     }
 

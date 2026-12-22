@@ -136,16 +136,37 @@ export const ValidateCouponItemSchema = z.object({
   grind: z.string().optional(),
 });
 
+export const ValidateCouponCartLineSchema = z.discriminatedUnion('itemType', [
+  z.object({
+    itemType: z.literal('custom_blend'),
+    productId: z.string().min(1),
+    blendOptionId: z.string().min(1).optional(),
+    weightGrams: z.number().int().min(100).max(50_000),
+    quantity: z.number().int().min(1).max(500),
+    blend: z.string().min(1).optional(),
+  }),
+  z.object({
+    itemType: z.literal('standard_sku'),
+    catalogItemId: z.string().min(1),
+    quantity: z.number().int().min(1).max(500),
+  }),
+]);
+
 export const ValidateCouponInputSchema = z.object({
   code: NormalizedStringSchema.pipe(
     z.string().min(1, 'کد تخفیف نمی‌تواند خالی باشد.').max(40),
   ),
   phone: OptionalIranianPhoneSchema.nullable().optional(),
-  productId: z.string().min(1, 'شناسه کالا الزامی است.'),
-  items: z.array(ValidateCouponItemSchema).min(1).max(20, 'حداکثر ۲۰ بسته در هر سفارش مجاز است.').optional(),
-  weightGrams: z.number().int().min(500, 'وزن انتخابی نامعتبر است.').max(50_000),
-  quantity: z.number().int().min(1, 'تعداد نامعتبر است.').max(500),
-  blend: z.string().min(1, 'ترکیب دانه‌ها الزامی است.'),
+  cartItems: z.array(ValidateCouponCartLineSchema).min(1).max(40).optional(),
+  productId: z.string().min(1).optional(),
+  items: z
+    .array(ValidateCouponItemSchema)
+    .min(1)
+    .max(20, 'حداکثر ۲۰ بسته در هر سفارش مجاز است.')
+    .optional(),
+  weightGrams: z.number().int().min(100).max(50_000).optional(),
+  quantity: z.number().int().min(1).max(500).optional(),
+  blend: z.string().min(1).optional(),
 });
 
 export const ValidatedCouponResultSchema = z.object({

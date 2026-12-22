@@ -93,6 +93,8 @@ export default defineEventHandler(async (event) => {
     }
   });
 
+  invalidateEspressoCache(input.productId);
+
   return {
     success: true,
     message:

@@ -75,135 +75,147 @@ export default defineEventHandler(async (event) => {
   }
 
   const siteContent = await getSiteContentFromDb();
-  const normalizedItems =
-    payload.items && payload.items.length > 0
-      ? payload.items
-      : [
-          {
-            weightGrams: payload.weightGrams,
-            quantity: payload.quantity,
-            blend: payload.blend,
-            grind: payload.grind,
-          },
-        ];
-
-  const allowedGrinds = new Set(siteContent.product.grinds.map((g) => g.value));
-  for (const item of normalizedItems) {
-    if (!findBlendProfile(item.blend, siteContent.product.blends)) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'ترکیب دانه انتخاب‌شده نامعتبر است.',
-      });
-    }
-    if (!allowedGrinds.has(item.grind)) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'نوع آسیاب انتخاب‌شده نامعتبر است.',
-      });
-    }
-  }
-
-  const totalWeightNeeded = normalizedItems.reduce(
-    (sum, item) => sum + item.weightGrams * item.quantity,
-    0,
-  );
-  const pricedLineInputs = normalizedItems.map((item) => {
-    const profile = findBlendProfile(item.blend, siteContent.product.blends)!;
-    const pct = normalizeBlendPercentages(profile.arabica, profile.robusta);
-    return {
-      item,
-      arabicaPct: pct.arabicaPct,
-      robustaPct: pct.robustaPct,
-    };
-  });
-  const totalBeanNeed = aggregateBeanRequirements(
-    pricedLineInputs.map((entry) => ({
-      weightGrams: entry.item.weightGrams,
-      quantity: entry.item.quantity,
-      arabicaPct: entry.arabicaPct,
-      robustaPct: entry.robustaPct,
-    })),
-  );
+  const incomingLines = normalizeLegacyOrV2CartLines(payload);
   const serverTodayStr = getTehranTodayString();
 
-  // اجرای کل فرآیند کسر موجودی، بررسی کوپن و ثبت سفارش در یک تراکنش اتمیک (اصول قرمز ۳ و ۴)
+  // اجرای کل فرآیند بررسی بخش‌ها، کسر اتمیک Deadlock-Safe موجودی، کوپن و ثبت سفارش در یک تراکنش
   const createdOrderDto = await db.transaction(async (tx) => {
-    // ۱. کسر اتمیک موجودی تفکیک‌شده عربیکا و روبوستا با شرط گارد در WHERE
-    const updatedProducts = await tx
-      .update(products)
-      .set({
-        stockArabicaGrams: sql`${products.stockArabicaGrams} - ${totalBeanNeed.arabicaGrams}`,
-        stockRobustaGrams: sql`${products.stockRobustaGrams} - ${totalBeanNeed.robustaGrams}`,
-      })
-      .where(
-        and(
-          eq(products.id, payload.productId),
-          isNull(products.deletedAt),
-          eq(products.isActive, true),
-          gte(products.stockArabicaGrams, totalBeanNeed.arabicaGrams),
-          gte(products.stockRobustaGrams, totalBeanNeed.robustaGrams),
-        ),
-      )
-      .returning();
+    const resolvedCart = await resolveCartLinesForServer({
+      executor: tx,
+      lines: incomingLines,
+      siteContent,
+      requireGrind: true,
+    });
 
-    const productRow = updatedProducts[0];
-    if (!productRow) {
-      throw createError({
-        statusCode: 400,
-        statusMessage:
-          'موجودی فیزیکی انبار برای ثبت این مقدار سفارش کافی نیست یا محصول غیرفعال شده است.',
-      });
+    // ۱. تجمیع نیاز موجودی تمام آیتم‌ها
+    const beansByProduct = new Map<
+      string,
+      { arabicaGrams: number; robustaGrams: number }
+    >();
+    const qtyByCatalogItem = new Map<string, { qty: number; trackStock: boolean; title: string }>();
+
+    for (const line of resolvedCart.lines) {
+      if (line.itemType === 'custom_blend') {
+        const req = calculateBlendBeanRequirements(
+          line.weightGrams,
+          line.quantity,
+          line.arabicaPct,
+          line.robustaPct,
+        );
+        const cur = beansByProduct.get(line.productId) ?? {
+          arabicaGrams: 0,
+          robustaGrams: 0,
+        };
+        beansByProduct.set(line.productId, {
+          arabicaGrams: cur.arabicaGrams + req.arabicaGrams,
+          robustaGrams: cur.robustaGrams + req.robustaGrams,
+        });
+      } else {
+        const cur = qtyByCatalogItem.get(line.catalogItemId);
+        qtyByCatalogItem.set(line.catalogItemId, {
+          qty: (cur?.qty ?? 0) + line.quantity,
+          trackStock: line.trackStock,
+          title: line.itemTitle,
+        });
+      }
     }
 
-    const [pricingRow] = await tx
-      .select()
-      .from(pricing)
-      .where(eq(pricing.productId, productRow.id))
-      .limit(1);
+    // ۲. کسر اتمیک به ترتیب مرتب‌شده شناسه‌ها (Deadlock-Safe)
+    const sortedProductIds = Array.from(beansByProduct.keys()).sort();
+    for (const productId of sortedProductIds) {
+      const need = beansByProduct.get(productId)!;
+      const updated = await tx
+        .update(products)
+        .set({
+          stockArabicaGrams: sql`${products.stockArabicaGrams} - ${need.arabicaGrams}`,
+          stockRobustaGrams: sql`${products.stockRobustaGrams} - ${need.robustaGrams}`,
+        })
+        .where(
+          and(
+            eq(products.id, productId),
+            isNull(products.deletedAt),
+            eq(products.isActive, true),
+            gte(products.stockArabicaGrams, need.arabicaGrams),
+            gte(products.stockRobustaGrams, need.robustaGrams),
+          ),
+        )
+        .returning({ id: products.id });
 
-    if (!pricingRow) {
-      throw createError({
-        statusCode: 500,
-        statusMessage:
-          'اطلاعات قیمت‌گذاری محصول در سیستم یافت نشد. لطفاً با پشتیبانی تماس بگیرید.',
-      });
+      if (updated.length === 0) {
+        throw createError({
+          statusCode: 400,
+          statusMessage:
+            'موجودی فیزیکی دانه عربیکا یا روبوستا برای ثبت این سفارش کافی نیست.',
+        });
+      }
     }
 
-    // ۲. بررسی دقیق کوپن در صورت ارسال
+    const sortedCatalogIds = Array.from(qtyByCatalogItem.keys()).sort();
+    for (const catalogItemId of sortedCatalogIds) {
+      const entry = qtyByCatalogItem.get(catalogItemId)!;
+      if (!entry.trackStock) continue;
+
+      const updated = await tx
+        .update(catalogItems)
+        .set({
+          stockCount: sql`${catalogItems.stockCount} - ${entry.qty}`,
+        })
+        .where(
+          and(
+            eq(catalogItems.id, catalogItemId),
+            isNull(catalogItems.deletedAt),
+            eq(catalogItems.isActive, true),
+            gte(catalogItems.stockCount, entry.qty),
+          ),
+        )
+        .returning({ id: catalogItems.id });
+
+      if (updated.length === 0) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: `موجودی محصول «${entry.title}» برای تعداد انتخاب‌شده کافی نیست.`,
+        });
+      }
+    }
+
+    // ۳. بررسی دقیق کوپن در صورت ارسال
     const matchedCoupon = payload.appliedCouponCode
       ? await validateUserCouponForOrder({
           executor: tx,
           code: payload.appliedCouponCode,
-          productId: payload.productId,
-          totalWeightGrams: totalWeightNeeded,
+          productId: resolvedCart.primaryProductId ?? '',
+          totalWeightGrams: resolvedCart.totalEspressoWeightGrams,
           serverTodayStr,
         })
       : null;
 
-    // ۳. محاسبه مجدد قیمت روی سرور (Server-Side Truth - اصل قرمز ۳)
+    // ۴. محاسبه مجدد قیمت روی سرور (Server-Side Truth)
     const activeCouponsRows = await tx
       .select()
       .from(coupons)
       .where(and(isNull(coupons.deletedAt), eq(coupons.isActive, true)));
 
-    const activeAdminCoupons = activeCouponsRows.map(toAdminCouponDto);
-    const pricingObj = {
-      pricePerKgArabica: pricingRow.pricePerKgArabica,
-      pricePerKgRobusta: pricingRow.pricePerKgRobusta,
-    };
-
     const pricingBreakdown = calculateCartPriceMetrics({
-      pricing: pricingObj,
-      lines: pricedLineInputs.map((entry) => ({
-        itemType: 'custom_blend' as const,
-        sectionId: productRow.sectionId,
-        productId: payload.productId,
-        weightGrams: entry.item.weightGrams,
-        quantity: entry.item.quantity,
-        arabicaPct: entry.arabicaPct,
-        robustaPct: entry.robustaPct,
-      })),
-      activeCoupons: activeAdminCoupons,
+      pricing: resolvedCart.primaryPricing,
+      lines: resolvedCart.lines.map((line) =>
+        line.itemType === 'custom_blend'
+          ? {
+              itemType: 'custom_blend' as const,
+              sectionId: line.sectionId,
+              productId: line.productId,
+              weightGrams: line.weightGrams,
+              quantity: line.quantity,
+              arabicaPct: line.arabicaPct,
+              robustaPct: line.robustaPct,
+            }
+          : {
+              itemType: 'standard_sku' as const,
+              sectionId: line.sectionId,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+            },
+      ),
+      activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: payload.appliedCouponCode,
       serverTodayStr,
     });
@@ -317,40 +329,52 @@ export default defineEventHandler(async (event) => {
       })
       .returning();
 
-    const lineBases = pricedLineInputs.map(
-      (entry) =>
-        calculateCustomBlendLinePrice({
-          pricing: pricingObj,
-          weightGrams: entry.item.weightGrams,
-          quantity: entry.item.quantity,
-          arabicaPct: entry.arabicaPct,
-          robustaPct: entry.robustaPct,
-        }).lineBasePrice,
-    );
+    const lineBases = resolvedCart.lines.map((line) => line.lineBasePrice);
     const allocatedLineTotals = allocateFinalPriceAcrossLines(
       lineBases,
       pricingBreakdown.finalPrice,
     );
 
-    const itemValues = pricedLineInputs.map((entry, idx) => {
+    const itemValues = resolvedCart.lines.map((line, idx) => {
       const lineTotal = allocatedLineTotals[idx] ?? 0;
-      const unitPrice = Math.max(0, Math.round(lineTotal / entry.item.quantity));
+      const unitPrice = Math.max(0, Math.round(lineTotal / line.quantity));
+
+      if (line.itemType === 'standard_sku') {
+        return {
+          id: generateId('item'),
+          orderId: secureOrderId,
+          itemType: 'standard_sku' as const,
+          sectionId: line.sectionId,
+          productId: null,
+          catalogItemId: line.catalogItemId,
+          itemTitle: line.itemTitle,
+          unitLabel: line.unitLabel,
+          weightGrams: null,
+          quantity: line.quantity,
+          blend: null,
+          grind: null,
+          arabicaPctSnapshot: null,
+          robustaPctSnapshot: null,
+          unitPrice,
+          lineTotal,
+        };
+      }
 
       return {
         id: generateId('item'),
         orderId: secureOrderId,
         itemType: 'custom_blend' as const,
-        sectionId: productRow.sectionId,
-        productId: payload.productId,
+        sectionId: line.sectionId,
+        productId: line.productId,
         catalogItemId: null,
-        itemTitle: productRow.name,
-        unitLabel: `${formatPersianNumber(entry.item.weightGrams)} گرم`,
-        weightGrams: entry.item.weightGrams,
-        quantity: entry.item.quantity,
-        blend: entry.item.blend,
-        grind: entry.item.grind,
-        arabicaPctSnapshot: entry.arabicaPct,
-        robustaPctSnapshot: entry.robustaPct,
+        itemTitle: line.itemTitle,
+        unitLabel: line.unitLabel,
+        weightGrams: line.weightGrams,
+        quantity: line.quantity,
+        blend: line.blend,
+        grind: line.grind,
+        arabicaPctSnapshot: line.arabicaPct,
+        robustaPctSnapshot: line.robustaPct,
         unitPrice,
         lineTotal,
       };

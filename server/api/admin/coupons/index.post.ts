@@ -87,6 +87,20 @@ export default defineEventHandler(async (event) => {
         }
       }
 
+      if (input.scope === 'section' && input.sectionId) {
+        const [sectionExists] = await tx
+          .select({ id: storeSections.id })
+          .from(storeSections)
+          .where(eq(storeSections.id, input.sectionId))
+          .limit(1);
+        if (!sectionExists) {
+          throw createError({
+            statusCode: 404,
+            statusMessage: 'بخش هدف انتخاب‌شده یافت نشد.',
+          });
+        }
+      }
+
       const [existingCode] = await tx
         .select()
         .from(coupons)
