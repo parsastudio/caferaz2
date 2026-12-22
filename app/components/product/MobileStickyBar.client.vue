@@ -74,7 +74,7 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
           {{
             isOutOfStock
               ? productCopy.mobileOutOfStockButton
-              : productCopy.mobileQuickOrderButton
+              : 'افزودن به سبد'
           }}
         </BaseButton>
       </div>

@@ -5,11 +5,22 @@ interface Props {
   productName: string;
   heroCopy: SiteHeroContent;
   ratingLabel?: string | null;
+  imageUrl?: string | null;
 }
 
-defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  ratingLabel: null,
+  imageUrl: null,
+});
 
 const imgError = ref(false);
+
+watch(
+  () => props.imageUrl,
+  () => {
+    imgError.value = false;
+  },
+);
 </script>
 
 <template>
@@ -27,7 +38,7 @@ const imgError = ref(false);
 
       <img
         v-if="!imgError"
-        src="/landing-page-main-pic.webp"
+        :src="props.imageUrl || '/landing-page-main-pic.webp'"
         :alt="productName"
         width="800"
         height="800"

@@ -27,7 +27,7 @@ const isHomePage = computed(() => route.path === '/');
 
 <template>
   <div
-    class="w-full bg-stone-900/95 border-b border-gold-500/25 text-stone-200 py-3 px-4 sticky top-0 z-40 backdrop-blur-md transition-all duration-300 shadow-lg shadow-black/20"
+    class="w-full bg-stone-900/95 border-b border-gold-500/25 text-stone-200 py-2.5 px-4 relative z-30 transition-all duration-300"
     dir="rtl"
   >
     <div

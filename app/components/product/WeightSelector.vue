@@ -2,13 +2,17 @@
 import { Check } from 'lucide-vue-next';
 
 interface Props {
+  weights: EspressoWeightOptionDto[];
   selectedWeight: number;
   isCustomWeight: boolean;
   customWeightVal: number;
+  allowCustomWeight: boolean;
+  minCustomWeightGrams: number;
+  maxCustomWeightGrams: number;
   productCopy: SiteProductContent;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   selectPreset: [weight: number];
@@ -17,17 +21,12 @@ const emit = defineEmits<{
   blurCustom: [];
 }>();
 
-const presetWeights = [
-  { value: 500, label: 'نیم کیلو (۵۰۰ گرم)' },
-  { value: 1000, label: '۱ کیلوگرم' },
-  { value: 2000, label: '۲ کیلوگرم' },
-  { value: 5000, label: '۵ کیلوگرم' },
-];
-
 function handleCustomInput(event: Event) {
   const target = event.target as HTMLInputElement;
   const clean = sanitizeNumericString(target.value);
-  const numericVal = clean ? Math.min(parseInt(clean, 10), 50000) : 0;
+  const numericVal = clean
+    ? Math.min(parseInt(clean, 10), props.maxCustomWeightGrams)
+    : 0;
   target.value = numericVal === 0 ? '' : String(numericVal);
   emit('updateCustom', numericVal);
 }
@@ -48,26 +47,27 @@ function handleCustomInput(event: Event) {
 
     <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5">
       <button
-        v-for="w in presetWeights"
-        :key="w.value"
+        v-for="w in props.weights"
+        :key="w.id"
         type="button"
-        :aria-pressed="!isCustomWeight && selectedWeight === w.value"
+        :aria-pressed="!isCustomWeight && selectedWeight === w.weightGrams"
         :class="[
           'p-2.5 sm:px-4 sm:py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 cursor-pointer',
-          !isCustomWeight && selectedWeight === w.value
+          !isCustomWeight && selectedWeight === w.weightGrams
             ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
             : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-400 hover:text-stone-200',
         ]"
-        @click="emit('selectPreset', w.value)"
+        @click="emit('selectPreset', w.weightGrams)"
       >
         <span>{{ w.label }}</span>
         <Check
-          v-if="!isCustomWeight && selectedWeight === w.value"
+          v-if="!isCustomWeight && selectedWeight === w.weightGrams"
           class="w-3.5 h-3.5 text-gold-500 shrink-0"
         />
       </button>
 
       <button
+        v-if="props.allowCustomWeight"
         type="button"
         :aria-pressed="isCustomWeight"
         :class="[
@@ -88,11 +88,11 @@ function handleCustomInput(event: Event) {
 
     <Transition name="fade">
       <div
-        v-if="isCustomWeight"
+        v-if="props.allowCustomWeight && isCustomWeight"
         class="mt-2.5 p-3.5 bg-stone-900/30 rounded-xl border border-stone-800/80 space-y-2"
       >
         <label for="custom-weight-input" class="text-xs font-bold text-stone-400 block">
-          {{ productCopy.customWeightInputLabel }}
+          وزن مورد نظر خود را به گرم (حداقل {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم) وارد کنید:
         </label>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <input
@@ -108,14 +108,14 @@ function handleCustomInput(event: Event) {
             {{ productCopy.customWeightUnit }}
           </span>
           <span
-            v-if="customWeightVal >= 500"
+            v-if="customWeightVal >= props.minCustomWeightGrams"
             class="text-xs text-stone-500 mr-auto font-sans"
           >
             ({{ productCopy.customWeightEquiv }}
             {{ toPersianDigits((customWeightVal / 1000).toFixed(2).replace('.', '٫')) }} کیلوگرم)
           </span>
           <span v-else class="text-xs text-amber-400 mr-auto font-bold">
-            حداقل وزن مجاز ۵۰۰ گرم است
+            حداقل وزن مجاز {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم است
           </span>
         </div>
       </div>

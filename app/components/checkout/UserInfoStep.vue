@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { User, Phone, KeyRound } from 'lucide-vue-next';
+import type { DetailedCartLine } from '~/composables/useCart';
 
 interface Props {
   finalPrice: number;
@@ -7,14 +8,8 @@ interface Props {
   isCheckingPhone: boolean;
   fieldErrors: Record<string, string>;
   checkoutCopy: SiteCheckoutContent;
-  summaryData: {
-    items?: OrderPackageItemInput[];
-    blend: string;
-    grind: string;
-    weightGrams: number;
-    quantity: number;
-    roastInfo?: RoastInfo | null;
-  };
+  summaryLines: DetailedCartLine[];
+  roastInfo?: RoastInfo | null;
 }
 
 defineProps<Props>();
@@ -39,12 +34,8 @@ function handlePhoneInput(event: Event) {
 <template>
   <form class="space-y-4" @submit.prevent="emit('submit')">
     <OrderSummaryCard
-      :items="summaryData.items"
-      :blend="summaryData.blend"
-      :grind="summaryData.grind"
-      :weight-grams="summaryData.weightGrams"
-      :quantity="summaryData.quantity"
-      :roast-info="summaryData.roastInfo"
+      :lines="summaryLines"
+      :roast-info="roastInfo"
       :checkout-copy="checkoutCopy"
     />
 

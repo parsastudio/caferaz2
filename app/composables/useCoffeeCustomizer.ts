@@ -1,59 +1,160 @@
 export function useCoffeeCustomizer(
   product: Ref<ProductDto | null>,
+  espressoConfig: Ref<EspressoConfigDto | null>,
   activeCoupons: Ref<PublicCouponDto[]>,
   serverTodayStr: Ref<string>,
 ) {
   const { siteContent } = useSiteData();
-  const toast = useToast();
+  const { espressoBeanUsage, addCustomBlend, openDrawer } = useCart();
+
+  const availableWeights = computed<EspressoWeightOptionDto[]>(() => {
+    const dbWeights = espressoConfig.value?.weights ?? [];
+    if (dbWeights.length > 0) return dbWeights;
+    return [
+      { id: 'fb_500', productId: '', weightGrams: 500, label: 'نیم کیلو (۵۰۰ گرم)', isActive: true, sortOrder: 0 },
+      { id: 'fb_1000', productId: '', weightGrams: 1000, label: '۱ کیلوگرم', isActive: true, sortOrder: 1 },
+      { id: 'fb_2000', productId: '', weightGrams: 2000, label: '۲ کیلوگرم', isActive: true, sortOrder: 2 },
+      { id: 'fb_5000', productId: '', weightGrams: 5000, label: '۵ کیلوگرم', isActive: true, sortOrder: 3 },
+    ];
+  });
+
+  const availableBlends = computed<EspressoBlendOptionDto[]>(() => {
+    const dbBlends = espressoConfig.value?.blends ?? [];
+    if (dbBlends.length > 0) return dbBlends;
+    return siteContent.value.product.blends.map((b, idx) => ({
+      id: `fb_b_${idx}`,
+      productId: '',
+      title: b.value,
+      description: b.desc,
+      arabicaPct: Math.round(b.profile.arabica),
+      robustaPct: 100 - Math.round(b.profile.arabica),
+      caffeine: Math.round(b.profile.caffeine),
+      body: Math.round(b.profile.body),
+      aroma: Math.round(b.profile.aroma),
+      tasteNote: b.profile.label,
+      isActive: true,
+      sortOrder: idx,
+    }));
+  });
+
+  const availableGrinds = computed<EspressoGrindOptionDto[]>(() => {
+    const dbGrinds = espressoConfig.value?.grinds ?? [];
+    if (dbGrinds.length > 0) return dbGrinds;
+    return siteContent.value.product.grinds.map((g, idx) => ({
+      id: `fb_g_${idx}`,
+      productId: '',
+      title: g.value,
+      description: g.desc,
+      isActive: true,
+      sortOrder: idx,
+    }));
+  });
+
+  const allowCustomWeight = computed(
+    () =>
+      espressoConfig.value?.allowCustomWeight ??
+      product.value?.allowCustomWeight ??
+      true,
+  );
+  const minCustomWeightGrams = computed(
+    () =>
+      espressoConfig.value?.minCustomWeightGrams ??
+      product.value?.minCustomWeightGrams ??
+      DEFAULT_MIN_CUSTOM_WEIGHT_GRAMS,
+  );
+  const maxCustomWeightGrams = computed(
+    () =>
+      espressoConfig.value?.maxCustomWeightGrams ??
+      product.value?.maxCustomWeightGrams ??
+      DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS,
+  );
 
   const selectedWeight = useState<number>('caferaz_sel_weight', () => 500);
   const isCustomWeight = useState<boolean>('caferaz_sel_is_custom', () => false);
   const customWeightVal = useState<number>('caferaz_sel_custom_val', () => 500);
   const selectedBlend = useState<string>(
     'caferaz_sel_blend',
-    () => STATIC_BLENDS[0]?.value ?? '۵۰٪ روبوستا / ۵۰٪ عربیکا',
+    () => availableBlends.value[0]?.title ?? '۵۰٪ روبوستا / ۵۰٪ عربیکا',
   );
   const selectedGrind = useState<string>(
     'caferaz_sel_grind',
-    () => STATIC_GRINDS[0]?.value ?? 'دانه کامل (آسیاب نشده)',
+    () => availableGrinds.value[0]?.title ?? 'دانه کامل (آسیاب نشده)',
   );
   const quantity = useState<number>('caferaz_sel_qty', () => 1);
-  const { checkoutModalOpen, checkoutSession, draftPacks } = useCheckoutState();
 
-  const blendProfile = computed(() =>
-    getBlendProfile(selectedBlend.value, siteContent.value.product.blends),
+  watch(
+    [availableWeights, availableBlends, availableGrinds],
+    ([weights, blends, grinds]) => {
+      if (
+        !isCustomWeight.value &&
+        weights.length > 0 &&
+        !weights.some((w) => w.weightGrams === selectedWeight.value)
+      ) {
+        selectedWeight.value = weights[0]!.weightGrams;
+      }
+      if (!allowCustomWeight.value && isCustomWeight.value) {
+        isCustomWeight.value = false;
+        selectedWeight.value = weights[0]?.weightGrams ?? 500;
+      }
+      if (
+        blends.length > 0 &&
+        !blends.some((b) => b.title === selectedBlend.value)
+      ) {
+        selectedBlend.value = blends[0]!.title;
+      }
+      if (
+        grinds.length > 0 &&
+        !grinds.some((g) => g.title === selectedGrind.value)
+      ) {
+        selectedGrind.value = grinds[0]!.title;
+      }
+    },
+    { immediate: true },
   );
+
+  const activeBlendOption = computed<EspressoBlendOptionDto | null>(
+    () =>
+      availableBlends.value.find((b) => b.title === selectedBlend.value) ??
+      availableBlends.value[0] ??
+      null,
+  );
+
+  const activeGrindOption = computed<EspressoGrindOptionDto | null>(
+    () =>
+      availableGrinds.value.find((g) => g.title === selectedGrind.value) ??
+      availableGrinds.value[0] ??
+      null,
+  );
+
+  const blendProfile = computed<BlendProfile>(() => {
+    const opt = activeBlendOption.value;
+    if (!opt) {
+      return {
+        robusta: 50,
+        arabica: 50,
+        caffeine: 60,
+        body: 60,
+        aroma: 65,
+        label: 'بالانس متعادل',
+      };
+    }
+    return {
+      robusta: opt.robustaPct,
+      arabica: opt.arabicaPct,
+      caffeine: opt.caffeine,
+      body: opt.body,
+      aroma: opt.aroma,
+      label: opt.tasteNote || opt.title,
+    };
+  });
 
   const computedWeight = computed(() =>
     isCustomWeight.value
-      ? Math.max(500, customWeightVal.value || 500)
-      : Math.max(500, selectedWeight.value),
-  );
-
-  const allSelectedItems = computed<OrderPackageItemInput[]>(() => [
-    ...draftPacks.value.map((p) => ({
-      weightGrams: p.weightGrams,
-      quantity: p.quantity,
-      blend: p.blend,
-      grind: p.grind,
-    })),
-    {
-      weightGrams: computedWeight.value,
-      quantity: quantity.value,
-      blend: selectedBlend.value,
-      grind: selectedGrind.value,
-    },
-  ]);
-
-  const totalCombinedWeightGrams = computed(() =>
-    allSelectedItems.value.reduce(
-      (sum, item) => sum + item.weightGrams * item.quantity,
-      0,
-    ),
-  );
-
-  const totalPackagesCount = computed(() =>
-    allSelectedItems.value.reduce((sum, item) => sum + item.quantity, 0),
+      ? Math.min(
+          maxCustomWeightGrams.value,
+          Math.max(minCustomWeightGrams.value, customWeightVal.value || minCustomWeightGrams.value),
+        )
+      : Math.max(100, selectedWeight.value),
   );
 
   const priceMetrics = computed(() => {
@@ -69,85 +170,53 @@ export function useCoffeeCustomizer(
 
     return calculateCartPriceMetrics({
       pricing: product.value.pricing,
-      lines: allSelectedItems.value.map((item) => {
-        const profile = getBlendProfile(
-          item.blend,
-          siteContent.value.product.blends,
-        );
-        return {
-          itemType: 'custom_blend' as const,
-          sectionId: product.value!.sectionId ?? null,
-          productId: product.value!.id,
-          weightGrams: item.weightGrams,
-          quantity: item.quantity,
-          arabicaPct: profile.arabica,
-          robustaPct: profile.robusta,
-        };
-      }),
+      lines: [
+        {
+          itemType: 'custom_blend',
+          sectionId: product.value.sectionId ?? null,
+          productId: product.value.id,
+          weightGrams: computedWeight.value,
+          quantity: quantity.value,
+          arabicaPct: blendProfile.value.arabica,
+          robustaPct: blendProfile.value.robusta,
+        },
+      ],
       activeCoupons: activeCoupons.value,
       serverTodayStr: serverTodayStr.value,
     });
   });
 
-  const draftBeanUsage = computed(() =>
-    aggregateBeanRequirements(
-      draftPacks.value.map((p) => {
-        const profile = getBlendProfile(
-          p.blend,
-          siteContent.value.product.blends,
-        );
-        return {
-          weightGrams: p.weightGrams,
-          quantity: p.quantity,
-          arabicaPct: profile.arabica,
-          robustaPct: profile.robusta,
-        };
-      }),
-    ),
-  );
-
-  const availableArabicaForCurrent = computed(() =>
+  const availableArabicaForSelection = computed(() =>
     Math.max(
       0,
       (product.value?.stockArabicaGrams ?? DEFAULT_STOCK_ARABICA_GRAMS) -
-        draftBeanUsage.value.arabicaGrams,
+        espressoBeanUsage.value.arabicaGrams,
     ),
   );
 
-  const availableRobustaForCurrent = computed(() =>
+  const availableRobustaForSelection = computed(() =>
     Math.max(
       0,
       (product.value?.stockRobustaGrams ?? DEFAULT_STOCK_ROBUSTA_GRAMS) -
-        draftBeanUsage.value.robustaGrams,
+        espressoBeanUsage.value.robustaGrams,
     ),
   );
 
   const remainingStockCount = computed(() =>
     calculateMaxPacksForBlend({
-      stockArabicaGrams: availableArabicaForCurrent.value,
-      stockRobustaGrams: availableRobustaForCurrent.value,
+      stockArabicaGrams: availableArabicaForSelection.value,
+      stockRobustaGrams: availableRobustaForSelection.value,
       weightGrams: computedWeight.value,
       arabicaPct: blendProfile.value.arabica,
       robustaPct: blendProfile.value.robusta,
     }),
   );
 
-  const isOutOfStock = computed(() => {
-    const arabicaStock =
-      product.value?.stockArabicaGrams ?? DEFAULT_STOCK_ARABICA_GRAMS;
-    const robustaStock =
-      product.value?.stockRobustaGrams ?? DEFAULT_STOCK_ROBUSTA_GRAMS;
-    if (draftPacks.value.length > 0 && remainingStockCount.value <= 0) {
-      return (
-        draftBeanUsage.value.arabicaGrams > arabicaStock ||
-        draftBeanUsage.value.robustaGrams > robustaStock
-      );
-    }
-    return (
+  const isOutOfStock = computed(
+    () =>
       quantity.value > remainingStockCount.value ||
-      remainingStockCount.value <= 0
-    );
-  });
+      remainingStockCount.value <= 0,
+  );
 
   const roastInfo = computed(() =>
     getRoastDateDisplayInfo(
@@ -163,147 +232,71 @@ export function useCoffeeCustomizer(
   }
 
   function enableCustomWeight() {
+    if (!allowCustomWeight.value) return;
     isCustomWeight.value = true;
-    if (customWeightVal.value < 500) {
-      customWeightVal.value = 500;
+    if (customWeightVal.value < minCustomWeightGrams.value) {
+      customWeightVal.value = minCustomWeightGrams.value;
     }
     quantity.value = 1;
   }
 
   function updateCustomWeight(val: number) {
-    const clamped = Math.min(Math.max(0, val), 50000);
-    customWeightVal.value = clamped;
+    customWeightVal.value = Math.min(Math.max(0, val), maxCustomWeightGrams.value);
   }
 
   function normalizeCustomWeightOnBlur() {
-    if (customWeightVal.value < 500) {
-      customWeightVal.value = 500;
+    if (customWeightVal.value < minCustomWeightGrams.value) {
+      customWeightVal.value = minCustomWeightGrams.value;
     }
   }
 
-  function addCurrentAsDraftPack() {
-    if (isOutOfStock.value) return;
-
-    const existingIdx = draftPacks.value.findIndex(
-      (p) =>
-        p.weightGrams === computedWeight.value &&
-        p.blend === selectedBlend.value &&
-        p.grind === selectedGrind.value,
-    );
-
-    if (existingIdx !== -1) {
-      const target = draftPacks.value[existingIdx]!;
-      draftPacks.value = draftPacks.value.map((p, idx) =>
-        idx === existingIdx ? { ...p, quantity: target.quantity + quantity.value } : p,
-      );
-    } else {
-      draftPacks.value = [
-        ...draftPacks.value,
-        {
-          id: `pack_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          weightGrams: computedWeight.value,
-          quantity: quantity.value,
-          blend: selectedBlend.value,
-          grind: selectedGrind.value,
-        },
-      ];
-    }
-
-    quantity.value = 1;
-    toast.success('بسته به سفارش اضافه شد. اکنون می‌توانید بسته بعدی را تنظیم کنید.');
-  }
-
-  function removeDraftPack(id: string) {
-    draftPacks.value = draftPacks.value.filter((p) => p.id !== id);
-  }
-
-  function openCheckoutModal() {
+  function addSelectionToCart() {
     if (!product.value || isOutOfStock.value) return;
+    const blendOpt = activeBlendOption.value;
+    const grindOpt = activeGrindOption.value;
 
-    const itemsToCheckout =
-      draftPacks.value.length > 0 && remainingStockCount.value <= 0
-        ? draftPacks.value.map((p) => ({
-            weightGrams: p.weightGrams,
-            quantity: p.quantity,
-            blend: p.blend,
-            grind: p.grind,
-          }))
-        : allSelectedItems.value;
-
-    const checkoutWeight = itemsToCheckout.reduce(
-      (sum, item) => sum + item.weightGrams * item.quantity,
-      0,
-    );
-    const checkoutQty = itemsToCheckout.reduce(
-      (sum, item) => sum + item.quantity,
-      0,
-    );
-    const checkoutMetrics = calculateCartPriceMetrics({
-      pricing: product.value.pricing,
-      lines: itemsToCheckout.map((item) => {
-        const profile = getBlendProfile(
-          item.blend,
-          siteContent.value.product.blends,
-        );
-        return {
-          itemType: 'custom_blend' as const,
-          sectionId: product.value!.sectionId ?? null,
-          productId: product.value!.id,
-          weightGrams: item.weightGrams,
-          quantity: item.quantity,
-          arabicaPct: profile.arabica,
-          robustaPct: profile.robusta,
-        };
-      }),
-      activeCoupons: activeCoupons.value,
-      serverTodayStr: serverTodayStr.value,
+    addCustomBlend({
+      sectionId: product.value.sectionId ?? null,
+      productId: product.value.id,
+      blendOptionId:
+        blendOpt && !blendOpt.id.startsWith('fb_') ? blendOpt.id : undefined,
+      grindOptionId:
+        grindOpt && !grindOpt.id.startsWith('fb_') ? grindOpt.id : undefined,
+      weightGrams: computedWeight.value,
+      quantity: quantity.value,
+      blend: blendOpt?.title ?? selectedBlend.value,
+      grind: grindOpt?.title ?? selectedGrind.value,
+      arabicaPct: Math.round(blendProfile.value.arabica),
+      robustaPct: 100 - Math.round(blendProfile.value.arabica),
     });
 
-    checkoutSession.value = {
-      productId: product.value.id,
-      items: itemsToCheckout,
-      selectedWeight: checkoutWeight,
-      selectedBlend: selectedBlend.value,
-      selectedGrind: selectedGrind.value,
-      quantity: checkoutQty,
-      finalPrice: checkoutMetrics.finalPrice,
-      basePrice: checkoutMetrics.basePrice,
-      directDiscountAmount: checkoutMetrics.directDiscountAmount,
-      conditionalDiscountAmount: checkoutMetrics.conditionalDiscountAmount,
-      tehranDeliveryFee:
-        product.value.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
-      otherCitiesDeliveryFee:
-        product.value.otherCitiesDeliveryFee ?? DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-      roastInfo: roastInfo.value,
-    };
-    checkoutModalOpen.value = true;
+    quantity.value = 1;
+    openDrawer();
   }
 
   return {
+    availableWeights,
+    availableBlends,
+    availableGrinds,
+    allowCustomWeight,
+    minCustomWeightGrams,
+    maxCustomWeightGrams,
     selectedWeight,
     isCustomWeight,
     customWeightVal,
     selectedBlend,
     selectedGrind,
     quantity,
-    draftPacks,
-    allSelectedItems,
-    totalCombinedWeightGrams,
-    totalPackagesCount,
     blendProfile,
     computedWeight,
     priceMetrics,
     remainingStockCount,
     isOutOfStock,
     roastInfo,
-    checkoutModalOpen,
-    checkoutSession,
     selectPresetWeight,
     enableCustomWeight,
     updateCustomWeight,
     normalizeCustomWeightOnBlur,
-    addCurrentAsDraftPack,
-    removeDraftPack,
-    openCheckoutModal,
+    addSelectionToCart,
   };
 }

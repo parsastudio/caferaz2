@@ -26,11 +26,6 @@ export function useAuthState() {
       'admin-faqs-list',
       'admin-settings-content',
     ]);
-    const draftPacks = useState<CustomizerDraftPack[]>(
-      'caferaz_draft_packs',
-      () => [],
-    );
-    draftPacks.value = [];
     const checkoutOpen = useState<boolean>(
       'caferaz_checkout_modal_open',
       () => false,

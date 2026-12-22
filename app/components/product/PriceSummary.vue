@@ -97,11 +97,7 @@ const discountPercent = computed(() =>
       @click="emit('checkout')"
     >
       <ShoppingBag class="w-5 h-5 ml-2" />
-      {{
-        isOutOfStock
-          ? productCopy.outOfStockButton
-          : productCopy.orderCheckoutButton
-      }}
+      {{ isOutOfStock ? productCopy.outOfStockButton : 'افزودن به سبد خرید' }}
     </BaseButton>
   </div>
 </template>

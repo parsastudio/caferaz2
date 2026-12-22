@@ -2,11 +2,12 @@
 import { Percent, Zap, Coffee, Sparkles } from 'lucide-vue-next';
 
 interface Props {
+  blends: EspressoBlendOptionDto[];
   blendProfile: BlendProfile;
   productCopy: SiteProductContent;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const selectedBlend = defineModel<string>('selectedBlend', { required: true });
 </script>
@@ -24,24 +25,24 @@ const selectedBlend = defineModel<string>('selectedBlend', { required: true });
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
       <button
-        v-for="blend in productCopy.blends"
-        :key="blend.value"
+        v-for="blend in props.blends"
+        :key="blend.id"
         type="button"
-        :aria-pressed="selectedBlend === blend.value"
+        :aria-pressed="selectedBlend === blend.title"
         :class="[
           'p-3.5 rounded-xl border text-right transition-all duration-200 flex flex-col justify-between gap-1 cursor-pointer relative overflow-hidden',
-          selectedBlend === blend.value
+          selectedBlend === blend.title
             ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
             : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-300',
         ]"
-        @click="selectedBlend = blend.value"
+        @click="selectedBlend = blend.title"
       >
-        <span class="text-xs font-bold block z-10">{{ blend.value }}</span>
+        <span class="text-xs font-bold block z-10">{{ blend.title }}</span>
         <span class="text-[11px] text-stone-500 leading-normal z-10">
-          {{ blend.desc }}
+          {{ blend.description }}
         </span>
         <span
-          v-if="selectedBlend === blend.value"
+          v-if="selectedBlend === blend.title"
           class="absolute inset-0 bg-gold-500/5 pointer-events-none transition-opacity duration-200"
         />
       </button>

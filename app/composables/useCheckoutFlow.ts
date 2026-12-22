@@ -1,3 +1,5 @@
+import type { DetailedCartLine } from './useCart';
+
 const activeTimerHandles = new Map<string, ReturnType<typeof setInterval>>();
 let activeResetTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -37,11 +39,17 @@ function getInitialCheckoutState() {
 
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
-  const { mainProduct, siteContent } = useSiteData();
+  const { mainProduct, shippingConfig, catalogItemsById, serverTodayStr } =
+    useSiteData();
+  const {
+    detailedLines,
+    priceMetrics: cartPriceMetrics,
+    toApiCartItems,
+    clearCart,
+  } = useCart();
   const { ensureFormToken } = useFormToken('caferaz_checkout_form_token');
   const toast = useToast();
-
-  const { checkoutModalOpen, checkoutSession, draftPacks } = useCheckoutState();
+  const { checkoutModalOpen } = useCheckoutState();
 
   const state = useState('caferaz_checkout_state', getInitialCheckoutState);
   const {
@@ -105,14 +113,15 @@ export function useCheckoutFlow() {
     stopOtpTimer();
   });
 
-  function syncPricesFromSession(session: CheckoutSessionData | null) {
+  function syncPricesFromCart() {
     appliedCoupon.value = null;
     couponCode.value = '';
     couponError.value = null;
     lastValidatedCouponPhone.value = '';
-    checkoutFinalPrice.value = session?.finalPrice ?? 0;
-    directDiscountAmount.value = session?.directDiscountAmount ?? 0;
-    conditionalDiscountAmount.value = session?.conditionalDiscountAmount ?? 0;
+    checkoutFinalPrice.value = cartPriceMetrics.value.finalPrice;
+    directDiscountAmount.value = cartPriceMetrics.value.directDiscountAmount;
+    conditionalDiscountAmount.value =
+      cartPriceMetrics.value.conditionalDiscountAmount;
   }
 
   watch(couponCode, () => {
@@ -121,27 +130,30 @@ export function useCheckoutFlow() {
     }
   });
 
-  // اگر کاربر پس از اعمال کوپن شماره موبایل خود را تغییر یا پاک کرد، کوپن قبلی را باطل کن
   watch(phone, (nextPhone) => {
     if (appliedCoupon.value && lastValidatedCouponPhone.value) {
       const clean = normalizePhone(nextPhone);
-      if (!isValidIranianPhone(clean) || clean !== lastValidatedCouponPhone.value) {
-        syncPricesFromSession(checkoutSession.value);
+      if (
+        !isValidIranianPhone(clean) ||
+        clean !== lastValidatedCouponPhone.value
+      ) {
+        syncPricesFromCart();
       }
     }
   });
 
   watch(
-    [checkoutModalOpen, checkoutSession],
-    ([isOpen, session]) => {
+    checkoutModalOpen,
+    (isOpen) => {
       if (isOpen && activeResetTimeout) {
         clearTimeout(activeResetTimeout);
         activeResetTimeout = null;
       }
-      if (isOpen && session) {
-        syncPricesFromSession(session);
+      if (isOpen) {
+        syncPricesFromCart();
         idempotencyKey.value =
-          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          typeof crypto !== 'undefined' &&
+          typeof crypto.randomUUID === 'function'
             ? crypto.randomUUID()
             : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         errorMessage.value = null;
@@ -165,34 +177,31 @@ export function useCheckoutFlow() {
     { immediate: true },
   );
 
-  const basePrice = computed(() => checkoutSession.value?.basePrice ?? 0);
+  const summaryLines = computed<DetailedCartLine[]>(() => detailedLines.value);
+  const basePrice = computed(() => cartPriceMetrics.value.basePrice);
   const tehranDeliveryFee = computed(
-    () => checkoutSession.value?.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
+    () =>
+      shippingConfig.value.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
   );
   const otherCitiesDeliveryFee = computed(
     () =>
-      checkoutSession.value?.otherCitiesDeliveryFee ??
+      shippingConfig.value.otherCitiesDeliveryFee ??
       DEFAULT_OTHER_CITIES_DELIVERY_FEE,
   );
-
-  const totalOrderWeightGrams = computed(() => {
-    const items = checkoutSession.value?.items;
-    if (items && items.length > 0) {
-      return items.reduce((sum, it) => sum + it.weightGrams * it.quantity, 0);
-    }
-    return checkoutSession.value?.selectedWeight ?? 500;
-  });
-
-  const shippingCalculation = computed(() =>
-    calculateOrderShippingFee({
-      destination: destination.value,
-      tehranDeliveryFee: tehranDeliveryFee.value,
-      otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
-    }),
+  const roastInfo = computed(() =>
+    getRoastDateDisplayInfo(
+      mainProduct.value?.lastRoastDate,
+      serverTodayStr.value,
+    ),
   );
 
   const currentShippingFee = computed(
-    () => shippingCalculation.value.shippingFee,
+    () =>
+      calculateOrderShippingFee({
+        destination: destination.value,
+        tehranDeliveryFee: tehranDeliveryFee.value,
+        otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
+      }).shippingFee,
   );
 
   const payableFinalPrice = computed(
@@ -205,12 +214,13 @@ export function useCheckoutFlow() {
   }
 
   function handleRemoveCoupon() {
-    syncPricesFromSession(checkoutSession.value);
+    syncPricesFromCart();
   }
 
   async function handleApplyCoupon() {
     const cleanCode = couponCode.value.trim().toUpperCase();
-    if (!cleanCode || !checkoutSession.value || isApplyingCoupon.value) return;
+    const apiItems = toApiCartItems();
+    if (!cleanCode || apiItems.length === 0 || isApplyingCoupon.value) return;
 
     isApplyingCoupon.value = true;
     couponError.value = null;
@@ -221,11 +231,7 @@ export function useCheckoutFlow() {
         body: {
           code: cleanCode,
           phone: normalizePhone(phone.value) || null,
-          productId: checkoutSession.value.productId,
-          items: checkoutSession.value.items,
-          weightGrams: checkoutSession.value.selectedWeight,
-          quantity: checkoutSession.value.quantity,
-          blend: checkoutSession.value.selectedBlend,
+          cartItems: apiItems,
         },
       });
 
@@ -305,7 +311,6 @@ export function useCheckoutFlow() {
 
         if (checkRes.registered) {
           otpPurpose.value = 'login';
-
           const sent = await sendOtpChallenge(cleanPhone);
           if (sent) {
             step.value = 'otp';
@@ -332,7 +337,6 @@ export function useCheckoutFlow() {
     if (lastName.value.trim().length < 2) {
       errors.lastName = 'نام خانوادگی باید حداقل ۲ حرف باشد.';
     }
-
     if (Object.keys(errors).length > 0) {
       fieldErrors.value = errors;
       return;
@@ -343,7 +347,9 @@ export function useCheckoutFlow() {
   }
 
   async function executeOrderSubmission(otpCode?: string) {
-    if (!checkoutSession.value || isSubmitting.value) return;
+    const apiItems = toApiCartItems();
+    if (apiItems.length === 0 || isSubmitting.value) return;
+
     isSubmitting.value = true;
     errorMessage.value = null;
 
@@ -351,6 +357,8 @@ export function useCheckoutFlow() {
     const fullName =
       `${firstName.value.trim()} ${lastName.value.trim()}`.trim() ||
       'کاربر کافه راز';
+
+    const submittedLines = [...detailedLines.value];
 
     try {
       const res = await $fetch<{
@@ -360,12 +368,7 @@ export function useCheckoutFlow() {
       }>('/api/orders', {
         method: 'POST',
         body: {
-          productId: checkoutSession.value.productId,
-          items: checkoutSession.value.items,
-          weightGrams: checkoutSession.value.selectedWeight,
-          quantity: checkoutSession.value.quantity,
-          blend: checkoutSession.value.selectedBlend,
-          grind: checkoutSession.value.selectedGrind,
+          cartItems: apiItems,
           customerName: fullName,
           customerPhone: cleanPhone,
           customerAddress: shippingAddress.value.trim(),
@@ -382,36 +385,53 @@ export function useCheckoutFlow() {
         setAuthStatus(res.authStatus);
       }
 
-      draftPacks.value = [];
-
-      if (mainProduct.value && checkoutSession.value) {
-        const deducted = aggregateBeanRequirements(
-          checkoutSession.value.items.map((item) => {
-            const profile = getBlendProfile(
-              item.blend,
-              siteContent.value.product.blends,
-            );
-            return {
-              weightGrams: item.weightGrams,
-              quantity: item.quantity,
-              arabicaPct: profile.arabica,
-              robustaPct: profile.robusta,
-            };
-          }),
+      // به‌روزرسانی خوش‌بینانه موجودی محلی
+      if (mainProduct.value) {
+        const deductedBeans = aggregateBeanRequirements(
+          submittedLines
+            .filter((l) => l.itemType === 'custom_blend')
+            .map((l) => ({
+              weightGrams: l.weightGrams,
+              quantity: l.quantity,
+              arabicaPct: l.arabicaPct ?? 50,
+              robustaPct: l.robustaPct ?? 50,
+            })),
         );
-        mainProduct.value = {
-          ...mainProduct.value,
-          stockArabicaGrams: Math.max(
-            0,
-            mainProduct.value.stockArabicaGrams - deducted.arabicaGrams,
-          ),
-          stockRobustaGrams: Math.max(
-            0,
-            mainProduct.value.stockRobustaGrams - deducted.robustaGrams,
-          ),
-        };
+        if (
+          deductedBeans.arabicaGrams > 0 ||
+          deductedBeans.robustaGrams > 0
+        ) {
+          mainProduct.value = {
+            ...mainProduct.value,
+            stockArabicaGrams: Math.max(
+              0,
+              mainProduct.value.stockArabicaGrams - deductedBeans.arabicaGrams,
+            ),
+            stockRobustaGrams: Math.max(
+              0,
+              mainProduct.value.stockRobustaGrams - deductedBeans.robustaGrams,
+            ),
+          };
+        }
       }
 
+      const nextCatalogMap = { ...catalogItemsById.value };
+      for (const line of submittedLines) {
+        if (
+          line.itemType === 'standard_sku' &&
+          line.catalogItemId &&
+          nextCatalogMap[line.catalogItemId]?.trackStock
+        ) {
+          const prev = nextCatalogMap[line.catalogItemId]!;
+          nextCatalogMap[line.catalogItemId] = {
+            ...prev,
+            stockCount: Math.max(0, prev.stockCount - line.quantity),
+          };
+        }
+      }
+      catalogItemsById.value = nextCatalogMap;
+
+      clearCart();
       confirmedOrder.value = res.order;
       trackingCode.value = res.order.id;
       stopOtpTimer();
@@ -432,9 +452,10 @@ export function useCheckoutFlow() {
     fieldErrors.value = {};
 
     const errors: Record<string, string> = {};
-    const parsedAddr = CheckoutFormValuesSchema.innerType().shape.shippingAddress.safeParse(
-      shippingAddress.value,
-    );
+    const parsedAddr =
+      CheckoutFormValuesSchema.innerType().shape.shippingAddress.safeParse(
+        shippingAddress.value,
+      );
     if (!parsedAddr.success) {
       errors.shippingAddress =
         parsedAddr.error.issues[0]?.message ||
@@ -567,7 +588,6 @@ export function useCheckoutFlow() {
 
   return {
     checkoutModalOpen,
-    checkoutSession,
     step,
     isLoginMode,
     isLoggedInUser,
@@ -590,6 +610,8 @@ export function useCheckoutFlow() {
     appliedCoupon,
     couponError,
     isApplyingCoupon,
+    summaryLines,
+    roastInfo,
     basePrice,
     checkoutFinalPrice,
     directDiscountAmount,
@@ -597,7 +619,6 @@ export function useCheckoutFlow() {
     tehranDeliveryFee,
     otherCitiesDeliveryFee,
     currentShippingFee,
-    totalOrderWeightGrams,
     payableFinalPrice,
     otpTimer,
     setDestination,

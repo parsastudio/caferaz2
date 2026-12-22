@@ -3,10 +3,12 @@ import { Phone, MapPin, ShieldCheck, Award, Coffee } from 'lucide-vue-next';
 
 interface Props {
   content?: SiteLayoutContent;
+  activeSections?: StoreSectionDto[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   content: () => DEFAULT_SITE_CONTENT.layout,
+  activeSections: () => [],
 });
 
 const phones = computed(() =>
@@ -54,6 +56,16 @@ const currentYear = computed(() => {
         <p class="text-xs text-stone-400 leading-relaxed max-w-sm">
           {{ content.footerAbout }}
         </p>
+        <div v-if="props.activeSections.length > 0" class="flex flex-wrap gap-2 pt-1">
+          <NuxtLink
+            v-for="sec in props.activeSections"
+            :key="sec.id"
+            :to="sec.slug === 'espresso' ? '/' : `/${sec.slug}`"
+            class="px-3 py-1 rounded-lg text-[11px] font-bold bg-stone-900/70 hover:bg-stone-850 border border-stone-850 hover:border-gold-500/30 text-stone-300 hover:text-gold-400 transition-colors"
+          >
+            {{ sec.title }}
+          </NuxtLink>
+        </div>
         <div class="flex items-center gap-2.5 pt-1">
           <a
             :href="content.eitaa || 'https://eitaa.com/cafe_raz'"

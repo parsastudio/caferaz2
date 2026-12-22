@@ -1,9 +1,10 @@
 <script setup lang="ts">
 interface Props {
+  grinds: EspressoGrindOptionDto[];
   productCopy: SiteProductContent;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const selectedGrind = defineModel<string>('selectedGrind', { required: true });
 </script>
@@ -20,22 +21,22 @@ const selectedGrind = defineModel<string>('selectedGrind', { required: true });
     </label>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
       <button
-        v-for="grind in productCopy.grinds"
-        :key="grind.value"
+        v-for="grind in props.grinds"
+        :key="grind.id"
         type="button"
         :class="[
           'p-3 rounded-xl border text-right transition-all duration-150 flex flex-col justify-between gap-1 cursor-pointer',
-          selectedGrind === grind.value
+          selectedGrind === grind.title
             ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
             : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-300',
         ]"
-        @click="selectedGrind = grind.value"
+        @click="selectedGrind = grind.title"
       >
         <span class="text-xs font-bold block leading-relaxed">
-          {{ grind.value }}
+          {{ grind.title }}
         </span>
         <span class="text-[10px] text-stone-500 leading-normal">
-          {{ grind.desc }}
+          {{ grind.description }}
         </span>
       </button>
     </div>

@@ -5,7 +5,7 @@ interface Props {
   firstName: string;
   lastName: string;
   phone: string;
-  items?: OrderPackageItemInput[];
+  items?: OrderItemDto[];
   selectedWeight: number;
   quantity: number;
   finalPrice: number;
@@ -115,15 +115,17 @@ async function copyTrackingCode() {
         <div class="text-left text-stone-200 font-sans">
           {{ toPersianDigits(totalPacks) }} {{ checkoutCopy.packageCountUnit }}
         </div>
-        <div v-if="items.length > 1" class="col-span-2 space-y-1 pt-1 border-t border-stone-850/70">
+        <div v-if="items.length > 0" class="col-span-2 space-y-1 pt-1 border-t border-stone-850/70">
           <div
             v-for="(item, idx) in items"
-            :key="`${item.blend}-${item.grind}-${idx}`"
+            :key="`${item.itemTitle}-${idx}`"
             class="flex justify-between gap-2 text-[10px] text-stone-400"
           >
-            <span class="truncate">{{ item.blend }} • {{ item.grind }}</span>
+            <span class="truncate">
+              {{ item.itemType === 'standard_sku' ? item.itemTitle : `${item.blend} • ${item.grind}` }}
+            </span>
             <span class="shrink-0 font-sans">
-              {{ formatPersianNumber(item.weightGrams) }}g × {{ toPersianDigits(item.quantity) }}
+              {{ item.unitLabel || (item.weightGrams ? `${formatPersianNumber(item.weightGrams)}g` : '') }} × {{ toPersianDigits(item.quantity) }}
             </span>
           </div>
         </div>

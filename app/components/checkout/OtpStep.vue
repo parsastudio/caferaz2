@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Smartphone, Loader2 } from 'lucide-vue-next';
+import type { DetailedCartLine } from '~/composables/useCart';
 
 interface Props {
   phone: string;
@@ -8,14 +9,8 @@ interface Props {
   finalPrice: number;
   fieldErrors: Record<string, string>;
   checkoutCopy: SiteCheckoutContent;
-  summaryData: {
-    items?: OrderPackageItemInput[];
-    blend: string;
-    grind: string;
-    weightGrams: number;
-    quantity: number;
-    roastInfo?: RoastInfo | null;
-  };
+  summaryLines: DetailedCartLine[];
+  roastInfo?: RoastInfo | null;
 }
 
 const props = defineProps<Props>();
@@ -59,12 +54,8 @@ function formatTime(seconds: number): string {
     @submit.prevent="emit('submit')"
   >
     <OrderSummaryCard
-      :items="summaryData.items"
-      :blend="summaryData.blend"
-      :grind="summaryData.grind"
-      :weight-grams="summaryData.weightGrams"
-      :quantity="summaryData.quantity"
-      :roast-info="summaryData.roastInfo"
+      :lines="summaryLines"
+      :roast-info="roastInfo"
       :checkout-copy="checkoutCopy"
     />
 

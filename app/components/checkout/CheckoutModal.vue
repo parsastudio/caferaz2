@@ -5,7 +5,6 @@ const { siteContent } = useSiteData();
 
 const {
   checkoutModalOpen,
-  checkoutSession,
   step,
   isLoginMode,
   isLoggedInUser,
@@ -28,6 +27,8 @@ const {
   appliedCoupon,
   couponError,
   isApplyingCoupon,
+  summaryLines,
+  roastInfo,
   basePrice,
   checkoutFinalPrice,
   directDiscountAmount,
@@ -51,14 +52,15 @@ const {
 
 const checkoutCopy = computed(() => siteContent.value.checkout);
 
-const summaryData = computed(() => ({
-  items: checkoutSession.value?.items ?? [],
-  blend: checkoutSession.value?.selectedBlend ?? '',
-  grind: checkoutSession.value?.selectedGrind ?? '',
-  weightGrams: checkoutSession.value?.selectedWeight ?? 500,
-  quantity: checkoutSession.value?.quantity ?? 1,
-  roastInfo: checkoutSession.value?.roastInfo ?? null,
-}));
+const totalOrderWeight = computed(() =>
+  (confirmedOrder.value?.items ?? []).reduce(
+    (sum, it) => sum + (it.weightGrams ?? 0) * it.quantity,
+    0,
+  ),
+);
+const totalOrderCount = computed(() =>
+  (confirmedOrder.value?.items ?? []).reduce((sum, it) => sum + it.quantity, 0),
+);
 
 async function handleViewProfile() {
   closeAndResetModal();
@@ -74,7 +76,6 @@ async function handleViewProfile() {
     content-class="p-0 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col"
     @close="closeAndResetModal"
   >
-    <!-- هدر مودال تسویه حساب -->
     <div
       class="px-5 py-3.5 sm:px-6 sm:py-4 border-b border-stone-800/80 bg-stone-950/40 flex items-center justify-between shrink-0"
     >
@@ -124,7 +125,6 @@ async function handleViewProfile() {
       </button>
     </div>
 
-    <!-- بدنه اسکرول‌پذیر مراحل -->
     <div class="flex-1 overflow-y-auto p-4 sm:p-6 overflow-x-hidden">
       <Transition name="slide-rtl" mode="out-in">
         <UserInfoStep
@@ -139,7 +139,8 @@ async function handleViewProfile() {
           :is-checking-phone="isCheckingPhone"
           :field-errors="fieldErrors"
           :checkout-copy="checkoutCopy"
-          :summary-data="summaryData"
+          :summary-lines="summaryLines"
+          :roast-info="roastInfo"
           @toggle-login-mode="toggleLoginMode"
           @close="closeAndResetModal"
           @submit="handleUserInfoSubmit"
@@ -184,7 +185,8 @@ async function handleViewProfile() {
           :final-price="payableFinalPrice"
           :field-errors="fieldErrors"
           :checkout-copy="checkoutCopy"
-          :summary-data="summaryData"
+          :summary-lines="summaryLines"
+          :roast-info="roastInfo"
           @resend="handleResendOtp"
           @back="handleBackStep"
           @submit="handleOtpSubmit"
@@ -196,9 +198,9 @@ async function handleViewProfile() {
           :first-name="firstName"
           :last-name="lastName"
           :phone="phone"
-          :items="confirmedOrder?.items ?? summaryData.items"
-          :selected-weight="summaryData.weightGrams"
-          :quantity="summaryData.quantity"
+          :items="confirmedOrder?.items ?? []"
+          :selected-weight="totalOrderWeight"
+          :quantity="totalOrderCount"
           :final-price="confirmedOrder?.finalPrice ?? payableFinalPrice"
           :tracking-code="confirmedOrder?.id ?? trackingCode"
           :payment-method="confirmedOrder?.paymentMethod ?? paymentMethod"
@@ -206,7 +208,7 @@ async function handleViewProfile() {
           :destination="confirmedOrder?.destination ?? destination"
           :shipping-fee="confirmedOrder?.shippingFee ?? currentShippingFee"
           :checkout-copy="checkoutCopy"
-          :roast-info="summaryData.roastInfo"
+          :roast-info="roastInfo"
           @close="closeAndResetModal"
           @view-profile="handleViewProfile"
         />

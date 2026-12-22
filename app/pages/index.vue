@@ -7,6 +7,9 @@ const {
   siteContent,
   faqs,
   mainProduct,
+  activeSections,
+  espressoConfig,
+  featuredItems,
   activeCoupons,
   comments,
   serverTodayStr,
@@ -15,6 +18,11 @@ const {
   replaceOptimisticComment,
   removeOptimisticComment,
 } = useSiteData();
+const {
+  addStandardSku,
+  getSkuQuantityInCart,
+  updateItemQuantity,
+} = useCart();
 
 const { data, status, error, refresh } = await useFetch<BootstrapPayload>(
   '/api/bootstrap',
@@ -35,14 +43,18 @@ watch(
 );
 
 const {
+  availableWeights,
+  availableBlends,
+  availableGrinds,
+  allowCustomWeight,
+  minCustomWeightGrams,
+  maxCustomWeightGrams,
   selectedWeight,
   isCustomWeight,
   customWeightVal,
   selectedBlend,
   selectedGrind,
   quantity,
-  draftPacks,
-  totalCombinedWeightGrams,
   blendProfile,
   priceMetrics,
   remainingStockCount,
@@ -52,10 +64,28 @@ const {
   enableCustomWeight,
   updateCustomWeight,
   normalizeCustomWeightOnBlur,
-  addCurrentAsDraftPack,
-  removeDraftPack,
-  openCheckoutModal,
-} = useCoffeeCustomizer(mainProduct, activeCoupons, serverTodayStr);
+  addSelectionToCart,
+} = useCoffeeCustomizer(
+  mainProduct,
+  espressoConfig,
+  activeCoupons,
+  serverTodayStr,
+);
+
+const espressoCoverImage = computed(
+  () =>
+    activeSections.value.find((s) => s.slug === 'espresso')?.coverImageUrl ??
+    '/landing-page-main-pic.webp',
+);
+
+function handleIncrementFeatured(item: CatalogItemDto) {
+  addStandardSku(item, 1);
+}
+
+function handleDecrementFeatured(item: CatalogItemDto) {
+  const current = getSkuQuantityInCart(item.id);
+  updateItemQuantity(`sku:${item.id}`, current - 1);
+}
 
 const isCommentModalOpen = ref(false);
 const replyParentId = ref<string | null>(null);
@@ -330,6 +360,7 @@ useHead({
                 :product-name="mainProduct.name"
                 :hero-copy="siteContent.hero"
                 :rating-label="ratingStats.label"
+                :image-url="espressoCoverImage"
               />
             </div>
 
@@ -361,9 +392,13 @@ useHead({
               </div>
 
               <WeightSelector
+                :weights="availableWeights"
                 :selected-weight="selectedWeight"
                 :is-custom-weight="isCustomWeight"
                 :custom-weight-val="customWeightVal"
+                :allow-custom-weight="allowCustomWeight"
+                :min-custom-weight-grams="minCustomWeightGrams"
+                :max-custom-weight-grams="maxCustomWeightGrams"
                 :product-copy="siteContent.product"
                 @select-preset="selectPresetWeight"
                 @enable-custom="enableCustomWeight"
@@ -373,12 +408,14 @@ useHead({
 
               <BlendSelector
                 v-model:selected-blend="selectedBlend"
+                :blends="availableBlends"
                 :blend-profile="blendProfile"
                 :product-copy="siteContent.product"
               />
 
               <GrindSelector
                 v-model:selected-grind="selectedGrind"
+                :grinds="availableGrinds"
                 :product-copy="siteContent.product"
               />
 
@@ -386,9 +423,6 @@ useHead({
                 v-model:quantity="quantity"
                 :remaining-stock-count="remainingStockCount"
                 :product-copy="siteContent.product"
-                :draft-packs="draftPacks"
-                @add-different-pack="addCurrentAsDraftPack"
-                @remove-draft-pack="removeDraftPack"
               />
 
               <PriceSummary
@@ -397,7 +431,7 @@ useHead({
                 :is-out-of-stock="isOutOfStock"
                 :product-copy="siteContent.product"
                 :roast-info="roastInfo"
-                @checkout="openCheckoutModal"
+                @checkout="addSelectionToCart"
               />
             </div>
           </div>
@@ -431,11 +465,20 @@ useHead({
           :final-price="priceMetrics.finalPrice"
           :is-out-of-stock="isOutOfStock"
           :product-copy="siteContent.product"
-          @checkout="openCheckoutModal"
+          @checkout="addSelectionToCart"
         />
-
-        <CheckoutModal />
       </div>
+
+      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-4">
+        <CrossSellShowcase
+          :sections="activeSections"
+          :featured-items="featuredItems"
+          :get-quantity="getSkuQuantityInCart"
+          @add="(item) => addStandardSku(item, 1)"
+          @increment="handleIncrementFeatured"
+          @decrement="handleDecrementFeatured"
+        />
+      </SectionErrorBoundary>
 
       <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-6">
         <WhyCafeRaz :content="siteContent.whyUs" />
