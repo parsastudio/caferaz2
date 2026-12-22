@@ -6,10 +6,15 @@ export const DEFAULT_PRODUCT_PRICING = {
   pricePerKgRobusta: 1800000,
 } as const;
 
-export const DEFAULT_STOCK_GRAMS = 150000;
-export const DEFAULT_TEHRAN_DELIVERY_FEE = 100000;
-export const DEFAULT_OTHER_CITIES_DELIVERY_FEE = 200000;
-export const DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS: number | null = 3000;
+import {
+  DEFAULT_TEHRAN_DELIVERY_FEE,
+  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+} from './shipping.schema';
+
+export const DEFAULT_STOCK_ARABICA_GRAMS = 75000;
+export const DEFAULT_STOCK_ROBUSTA_GRAMS = 75000;
+export const DEFAULT_MIN_CUSTOM_WEIGHT_GRAMS = 500;
+export const DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS = 25000;
 
 export const ProductPricingSchema = z.object({
   pricePerKgArabica: z.number().int().min(1),
@@ -18,9 +23,22 @@ export const ProductPricingSchema = z.object({
 
 export const ProductDtoSchema = z.object({
   id: z.string(),
+  sectionId: z.string().nullable().optional(),
   name: z.string(),
   description: z.string(),
-  stockGrams: z.number().int().min(0),
+  stockArabicaGrams: z.number().int().min(0),
+  stockRobustaGrams: z.number().int().min(0),
+  allowCustomWeight: z.boolean().default(true),
+  minCustomWeightGrams: z
+    .number()
+    .int()
+    .min(100)
+    .default(DEFAULT_MIN_CUSTOM_WEIGHT_GRAMS),
+  maxCustomWeightGrams: z
+    .number()
+    .int()
+    .min(100)
+    .default(DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS),
   pricing: ProductPricingSchema.nullable(),
   tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
   otherCitiesDeliveryFee: z
@@ -28,13 +46,6 @@ export const ProductDtoSchema = z.object({
     .int()
     .min(0)
     .default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
-  freeShippingMinWeightGrams: z
-    .number()
-    .int()
-    .min(500)
-    .nullable()
-    .optional()
-    .default(DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS),
   lastRoastDate: z.string().nullable().optional(),
 });
 
@@ -67,12 +78,31 @@ export const UpdateProductDetailsInputSchema = z.object({
     .int()
     .min(1, 'قیمت هر کیلوگرم روبوستا باید بزرگتر از صفر باشد.')
     .max(MAX_SAFE_PG_INT, 'قیمت روبوستا بیش از حد مجاز است.'),
-  stockGrams: z
+  stockArabicaGrams: z
     .number()
     .int()
-    .min(0, 'موجودی فیزیکی کل نمی‌تواند منفی باشد.')
+    .min(0, 'موجودی دانه عربیکا نمی‌تواند منفی باشد.')
     .max(MAX_SAFE_PG_INT, 'موجودی انبار بیش از حد مجاز است.'),
-  expectedStockGrams: z.number().int().min(0).max(MAX_SAFE_PG_INT).optional(),
+  stockRobustaGrams: z
+    .number()
+    .int()
+    .min(0, 'موجودی دانه روبوستا نمی‌تواند منفی باشد.')
+    .max(MAX_SAFE_PG_INT, 'موجودی انبار بیش از حد مجاز است.'),
+  expectedStockArabicaGrams: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_SAFE_PG_INT)
+    .optional(),
+  expectedStockRobustaGrams: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_SAFE_PG_INT)
+    .optional(),
+  allowCustomWeight: z.boolean().optional(),
+  minCustomWeightGrams: z.number().int().min(100).max(50000).optional(),
+  maxCustomWeightGrams: z.number().int().min(100).max(50000).optional(),
   tehranDeliveryFee: z
     .number()
     .int()
@@ -85,13 +115,6 @@ export const UpdateProductDetailsInputSchema = z.object({
     .min(0, 'کرایه ارسال شهرستان نمی‌تواند منفی باشد.')
     .max(MAX_SAFE_PG_INT, 'کرایه ارسال شهرستان بیش از حد مجاز است.')
     .optional(),
-  freeShippingMinWeightGrams: z
-    .number()
-    .int()
-    .min(500, 'حداقل وزن ارسال رایگان باید حداقل ۵۰۰ گرم باشد.')
-    .max(MAX_SAFE_PG_INT)
-    .nullable()
-    .optional(),
   lastRoastDate: z
     .string()
     .nullable()
@@ -99,7 +122,16 @@ export const UpdateProductDetailsInputSchema = z.object({
     .refine(roastDateRefine, {
       message: 'فرمت تاریخ آخرین رست نامعتبر است.',
     }),
-});
+}).refine(
+  (data) =>
+    data.minCustomWeightGrams === undefined ||
+    data.maxCustomWeightGrams === undefined ||
+    data.minCustomWeightGrams <= data.maxCustomWeightGrams,
+  {
+    message: 'حداقل وزن دلخواه نمی‌تواند بیشتر از حداکثر وزن دلخواه باشد.',
+    path: ['minCustomWeightGrams'],
+  },
+);
 
 export type ProductPricing = z.infer<typeof ProductPricingSchema>;
 export type ProductDto = z.infer<typeof ProductDtoSchema>;

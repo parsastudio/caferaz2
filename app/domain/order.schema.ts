@@ -9,7 +9,7 @@ import {
 import {
   DEFAULT_TEHRAN_DELIVERY_FEE,
   DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-} from './product.schema';
+} from './shipping.schema';
 
 export const OrderStatusSchema = z.enum([
   'unreviewed',
@@ -18,6 +18,7 @@ export const OrderStatusSchema = z.enum([
   'cancelled',
 ]);
 
+export const OrderItemTypeSchema = z.enum(['custom_blend', 'standard_sku']);
 export const DeliveryDestinationSchema = z.enum(['tehran', 'other']);
 export const PaymentMethodSchema = z.enum(['cod', 'online']);
 export const PaymentStatusSchema = z.enum(['cod', 'unpaid', 'paid']);
@@ -28,7 +29,7 @@ export const OrderPackageItemInputSchema = z.object({
   weightGrams: z
     .number()
     .int()
-    .min(500, 'حداقل وزن هر بسته قهوه نیم کیلوگرم (۵۰۰ گرم) است.')
+    .min(100, 'حداقل وزن هر بسته قهوه ۱۰۰ گرم است.')
     .max(50000),
   quantity: z.number().int().min(1, 'تعداد بسته باید حداقل ۱ عدد باشد.').max(500),
   blend: NormalizedStringSchema.pipe(
@@ -39,6 +40,22 @@ export const OrderPackageItemInputSchema = z.object({
   ),
 });
 
+export const OrderItemDtoSchema = z.object({
+  itemType: OrderItemTypeSchema.default('custom_blend'),
+  sectionId: z.string().nullable().optional(),
+  catalogItemId: z.string().nullable().optional(),
+  itemTitle: z.string().default(''),
+  unitLabel: z.string().nullable().optional(),
+  weightGrams: z.number().int().default(0),
+  quantity: z.number().int().min(1),
+  blend: z.string().default(''),
+  grind: z.string().default(''),
+  arabicaPctSnapshot: z.number().int().min(0).max(100).nullable().optional(),
+  robustaPctSnapshot: z.number().int().min(0).max(100).nullable().optional(),
+  unitPrice: z.number().int().min(0).default(0),
+  lineTotal: z.number().int().min(0).default(0),
+});
+
 export const CustomizerDraftPackSchema = OrderPackageItemInputSchema.extend({
   id: z.string(),
 });
@@ -46,7 +63,7 @@ export const CustomizerDraftPackSchema = OrderPackageItemInputSchema.extend({
 export const CheckoutSessionDataSchema = z.object({
   productId: z.string(),
   items: z.array(OrderPackageItemInputSchema).min(1),
-  selectedWeight: z.number().int().min(500),
+  selectedWeight: z.number().int().min(100),
   selectedBlend: z.string(),
   selectedGrind: z.string(),
   quantity: z.number().int().min(1),
@@ -56,7 +73,6 @@ export const CheckoutSessionDataSchema = z.object({
   conditionalDiscountAmount: z.number().int().min(0),
   tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
   otherCitiesDeliveryFee: z.number().int().min(0).default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
-  freeShippingMinWeightGrams: z.number().int().min(500).nullable().optional(),
   roastInfo: RoastInfoSchema.nullable().optional(),
 });
 
@@ -163,7 +179,7 @@ export const CreateOrderPayloadSchema = z
 export const OrderDtoSchema = z.object({
   id: z.string(),
   productId: z.string(),
-  items: z.array(OrderPackageItemInputSchema).default([]),
+  items: z.array(OrderItemDtoSchema).default([]),
   weightGrams: z.number().int(),
   quantity: z.number().int(),
   blend: z.string().optional(),
@@ -183,8 +199,10 @@ export const OrderDtoSchema = z.object({
 });
 
 export type OrderStatus = z.infer<typeof OrderStatusSchema>;
+export type OrderItemType = z.infer<typeof OrderItemTypeSchema>;
 export type DeliveryDestination = z.infer<typeof DeliveryDestinationSchema>;
 export type OrderPackageItemInput = z.infer<typeof OrderPackageItemInputSchema>;
+export type OrderItemDto = z.infer<typeof OrderItemDtoSchema>;
 export type CustomizerDraftPack = z.infer<typeof CustomizerDraftPackSchema>;
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;

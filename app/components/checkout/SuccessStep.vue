@@ -144,12 +144,8 @@ async function copyTrackingCode() {
         <div class="text-left text-stone-200 font-sans text-[11px]">
           {{
             destination === 'other'
-              ? shippingFee === 0
-                ? `${checkoutCopy.destinationOtherSubPrefix} (${checkoutCopy.freeShippingByWeightBadge})`
-                : `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
-              : shippingFee === 0
-                ? `${checkoutCopy.destinationTehranSubPrefix} (${checkoutCopy.freeShippingByWeightBadge})`
-                : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
+              ? `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
+              : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
           }}
         </div>
         <div>

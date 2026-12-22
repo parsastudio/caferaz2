@@ -37,7 +37,7 @@ function getInitialCheckoutState() {
 
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
-  const { mainProduct } = useSiteData();
+  const { mainProduct, siteContent } = useSiteData();
   const { ensureFormToken } = useFormToken('caferaz_checkout_form_token');
   const toast = useToast();
 
@@ -174,9 +174,6 @@ export function useCheckoutFlow() {
       checkoutSession.value?.otherCitiesDeliveryFee ??
       DEFAULT_OTHER_CITIES_DELIVERY_FEE,
   );
-  const freeShippingMinWeightGrams = computed(
-    () => checkoutSession.value?.freeShippingMinWeightGrams ?? null,
-  );
 
   const totalOrderWeightGrams = computed(() => {
     const items = checkoutSession.value?.items;
@@ -189,18 +186,13 @@ export function useCheckoutFlow() {
   const shippingCalculation = computed(() =>
     calculateOrderShippingFee({
       destination: destination.value,
-      totalWeightGrams: totalOrderWeightGrams.value,
       tehranDeliveryFee: tehranDeliveryFee.value,
       otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
-      freeShippingMinWeightGrams: freeShippingMinWeightGrams.value,
     }),
   );
 
   const currentShippingFee = computed(
     () => shippingCalculation.value.shippingFee,
-  );
-  const isFreeShippingByWeight = computed(
-    () => shippingCalculation.value.isFreeByWeight,
   );
 
   const payableFinalPrice = computed(
@@ -392,11 +384,31 @@ export function useCheckoutFlow() {
 
       draftPacks.value = [];
 
-      if (mainProduct.value) {
-        const deducted = totalOrderWeightGrams.value;
+      if (mainProduct.value && checkoutSession.value) {
+        const deducted = aggregateBeanRequirements(
+          checkoutSession.value.items.map((item) => {
+            const profile = getBlendProfile(
+              item.blend,
+              siteContent.value.product.blends,
+            );
+            return {
+              weightGrams: item.weightGrams,
+              quantity: item.quantity,
+              arabicaPct: profile.arabica,
+              robustaPct: profile.robusta,
+            };
+          }),
+        );
         mainProduct.value = {
           ...mainProduct.value,
-          stockGrams: Math.max(0, mainProduct.value.stockGrams - deducted),
+          stockArabicaGrams: Math.max(
+            0,
+            mainProduct.value.stockArabicaGrams - deducted.arabicaGrams,
+          ),
+          stockRobustaGrams: Math.max(
+            0,
+            mainProduct.value.stockRobustaGrams - deducted.robustaGrams,
+          ),
         };
       }
 
@@ -584,9 +596,7 @@ export function useCheckoutFlow() {
     conditionalDiscountAmount,
     tehranDeliveryFee,
     otherCitiesDeliveryFee,
-    freeShippingMinWeightGrams,
     currentShippingFee,
-    isFreeShippingByWeight,
     totalOrderWeightGrams,
     payableFinalPrice,
     otpTimer,

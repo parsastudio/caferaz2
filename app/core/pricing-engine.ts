@@ -5,16 +5,28 @@ import {
 } from '../domain/content.schema';
 import {
   DEFAULT_PRODUCT_PRICING,
-  DEFAULT_STOCK_GRAMS,
   type ProductPricing,
 } from '../domain/product.schema';
 import type {
   AdminCouponDto,
   AdvancedPriceMetrics,
+  CouponScope,
   EvaluableCoupon,
 } from '../domain/coupon.schema';
 import type { DeliveryDestination } from '../domain/order.schema';
 import { getTehranTodayString } from './jalali';
+import { normalizeBlendPercentages } from './espresso-stock';
+
+export interface PricedCartLineInput {
+  itemType: 'custom_blend' | 'standard_sku';
+  sectionId?: string | null;
+  productId?: string | null;
+  weightGrams?: number | null;
+  quantity: number;
+  arabicaPct?: number | null;
+  robustaPct?: number | null;
+  unitPrice?: number | null;
+}
 
 export function findBlendProfile(
   selectedBlend: string,
@@ -41,13 +53,27 @@ export function getBlendProfile(
   );
 }
 
-export function calculateRemainingStock(
-  stockGrams: number | undefined,
-  weightGrams: number,
-): number {
-  const safeWeight = Math.max(1, weightGrams);
-  const stock = stockGrams !== undefined ? stockGrams : DEFAULT_STOCK_GRAMS;
-  return Math.floor(stock / safeWeight);
+export function calculateCustomBlendLinePrice(params: {
+  pricing: ProductPricing | null;
+  weightGrams: number;
+  quantity: number;
+  arabicaPct: number;
+  robustaPct?: number;
+}): { unitPrice: number; lineBasePrice: number } {
+  const pricing = params.pricing ?? DEFAULT_PRODUCT_PRICING;
+  const pct = normalizeBlendPercentages(params.arabicaPct, params.robustaPct);
+  const pricePerKg =
+    pricing.pricePerKgArabica * (pct.arabicaPct / 100) +
+    pricing.pricePerKgRobusta * (pct.robustaPct / 100);
+  const safeQty = Math.max(1, Math.floor(params.quantity));
+  const safeWeight = Math.max(0, Math.floor(params.weightGrams));
+  const lineBasePrice = Math.max(
+    0,
+    Math.round((pricePerKg * safeWeight * safeQty) / 1000),
+  );
+  const unitPrice = Math.max(0, Math.round(lineBasePrice / safeQty));
+
+  return { unitPrice, lineBasePrice };
 }
 
 function isCouponDeleted(coupon: EvaluableCoupon): boolean {
@@ -86,82 +112,155 @@ export function isCouponDateWithinRange(
 }
 
 export function calculateCouponDiscountValue(
-  coupon: Pick<EvaluableCoupon, 'discountType' | 'discountValue' | 'maxDiscountAmount'>,
-  basePrice: number,
+  coupon: Pick<
+    EvaluableCoupon,
+    'discountType' | 'discountValue' | 'maxDiscountAmount'
+  >,
+  eligibleBase: number,
 ): number {
-  if (basePrice <= 0) return 0;
+  if (eligibleBase <= 0) return 0;
   if (coupon.discountType === 'percentage') {
     const safePct = Math.min(100, Math.max(0, coupon.discountValue));
-    const calculated = Math.round((basePrice * safePct) / 100);
+    const calculated = Math.round((eligibleBase * safePct) / 100);
     const capped = coupon.maxDiscountAmount
       ? Math.min(calculated, coupon.maxDiscountAmount)
       : calculated;
-    return Math.min(capped, basePrice);
+    return Math.min(capped, eligibleBase);
   }
-  return Math.min(Math.max(0, coupon.discountValue), basePrice);
+  return Math.min(Math.max(0, coupon.discountValue), eligibleBase);
 }
 
-export function calculateMultiItemPriceMetrics(params: {
-  productId: string;
+function resolveCouponScope(coupon: EvaluableCoupon): CouponScope {
+  if (coupon.scope) return coupon.scope;
+  if (coupon.sectionId) return 'section';
+  if (coupon.productId) return 'espresso';
+  return 'all';
+}
+
+export function calculateCartPriceMetrics(params: {
   pricing: ProductPricing | null;
-  items: ReadonlyArray<{
-    weightGrams: number;
-    quantity: number;
-    blend: string;
-  }>;
-  blendsList?: SiteBlendItem[];
+  lines: ReadonlyArray<PricedCartLineInput>;
   activeCoupons: EvaluableCoupon[];
   appliedUserCouponCode?: string | null;
   serverTodayStr?: string;
 }): AdvancedPriceMetrics {
-  const pricing = params.pricing ?? DEFAULT_PRODUCT_PRICING;
+  let totalBasePrice = 0;
+  let totalEspressoBase = 0;
+  let totalEspressoWeightGrams = 0;
+  const espressoBaseByProduct = new Map<string, number>();
+  const espressoWeightByProduct = new Map<string, number>();
+  const baseBySection = new Map<string, number>();
 
-  let totalWeightGrams = 0;
-  let basePrice = 0;
+  for (const line of params.lines) {
+    const safeQty = Math.max(0, Math.floor(line.quantity));
+    if (safeQty === 0) continue;
 
-  for (const item of params.items) {
-    const profile = getBlendProfile(item.blend, params.blendsList);
-    const arabicaRatio = profile.arabica / 100;
-    const robustaRatio = profile.robusta / 100;
-    const pricePerKg =
-      pricing.pricePerKgArabica * arabicaRatio +
-      pricing.pricePerKgRobusta * robustaRatio;
+    let lineBase = 0;
+    if (line.itemType === 'custom_blend') {
+      const weight = Math.max(0, Math.floor(line.weightGrams ?? 0));
+      const { lineBasePrice } = calculateCustomBlendLinePrice({
+        pricing: params.pricing,
+        weightGrams: weight,
+        quantity: safeQty,
+        arabicaPct: line.arabicaPct ?? 50,
+        robustaPct: line.robustaPct ?? undefined,
+      });
+      lineBase = lineBasePrice;
+      const lineWeight = weight * safeQty;
+      totalEspressoBase += lineBase;
+      totalEspressoWeightGrams += lineWeight;
 
-    const itemWeight = item.weightGrams * item.quantity;
-    totalWeightGrams += itemWeight;
-    basePrice += Math.round((pricePerKg * itemWeight) / 1000);
+      if (line.productId) {
+        espressoBaseByProduct.set(
+          line.productId,
+          (espressoBaseByProduct.get(line.productId) ?? 0) + lineBase,
+        );
+        espressoWeightByProduct.set(
+          line.productId,
+          (espressoWeightByProduct.get(line.productId) ?? 0) + lineWeight,
+        );
+      }
+    } else {
+      const unit = Math.max(0, Math.round(line.unitPrice ?? 0));
+      lineBase = unit * safeQty;
+    }
+
+    totalBasePrice += lineBase;
+    if (line.sectionId) {
+      baseBySection.set(
+        line.sectionId,
+        (baseBySection.get(line.sectionId) ?? 0) + lineBase,
+      );
+    }
   }
 
   const targetDateStr = params.serverTodayStr ?? getTehranTodayString();
 
+  const evaluateEligibleBase = (coupon: EvaluableCoupon): number => {
+    if (!coupon.isActive || isCouponDeleted(coupon)) return 0;
+    if (!isCouponDateWithinRange(coupon, targetDateStr)) return 0;
+
+    const scope = resolveCouponScope(coupon);
+    let eligibleBase = 0;
+    let eligibleEspressoWeight = totalEspressoWeightGrams;
+
+    if (scope === 'all') {
+      eligibleBase = coupon.productId
+        ? (espressoBaseByProduct.get(coupon.productId) ?? 0)
+        : totalBasePrice;
+      if (coupon.productId) {
+        eligibleEspressoWeight =
+          espressoWeightByProduct.get(coupon.productId) ?? 0;
+      }
+    } else if (scope === 'espresso') {
+      eligibleBase = coupon.productId
+        ? (espressoBaseByProduct.get(coupon.productId) ?? 0)
+        : totalEspressoBase;
+      eligibleEspressoWeight = coupon.productId
+        ? (espressoWeightByProduct.get(coupon.productId) ?? 0)
+        : totalEspressoWeightGrams;
+    } else if (scope === 'section') {
+      eligibleBase = coupon.sectionId
+        ? (baseBySection.get(coupon.sectionId) ?? 0)
+        : 0;
+    }
+
+    if (eligibleBase <= 0) return 0;
+
+    if (
+      coupon.minWeightGrams &&
+      coupon.minWeightGrams > 0 &&
+      eligibleEspressoWeight < coupon.minWeightGrams
+    ) {
+      return 0;
+    }
+
+    if (
+      coupon.minOrderAmount &&
+      coupon.minOrderAmount > 0 &&
+      eligibleBase < coupon.minOrderAmount
+    ) {
+      return 0;
+    }
+
+    return eligibleBase;
+  };
+
   const directDiscount = params.activeCoupons
-    .filter(
-      (c) =>
-        c.isActive &&
-        !isCouponDeleted(c) &&
-        c.type === 'product_direct' &&
-        (!c.productId || c.productId === params.productId) &&
-        isCouponDateWithinRange(c, targetDateStr),
-    )
-    .reduce(
-      (max, c) => Math.max(max, calculateCouponDiscountValue(c, basePrice)),
-      0,
-    );
+    .filter((c) => c.type === 'product_direct')
+    .reduce((max, c) => {
+      const base = evaluateEligibleBase(c);
+      if (base <= 0) return max;
+      return Math.max(max, calculateCouponDiscountValue(c, base));
+    }, 0);
 
   const conditionalDiscount = params.activeCoupons
-    .filter(
-      (c) =>
-        c.isActive &&
-        !isCouponDeleted(c) &&
-        c.type === 'conditional' &&
-        (!c.productId || c.productId === params.productId) &&
-        (!c.minWeightGrams || totalWeightGrams >= c.minWeightGrams) &&
-        isCouponDateWithinRange(c, targetDateStr),
-    )
-    .reduce(
-      (max, c) => Math.max(max, calculateCouponDiscountValue(c, basePrice)),
-      0,
-    );
+    .filter((c) => c.type === 'conditional')
+    .reduce((max, c) => {
+      const base = evaluateEligibleBase(c);
+      if (base <= 0) return max;
+      return Math.max(max, calculateCouponDiscountValue(c, base));
+    }, 0);
 
   let userCouponDiscount = 0;
   let allowsStacking = false;
@@ -170,20 +269,17 @@ export function calculateMultiItemPriceMetrics(params: {
     const searchCode = params.appliedUserCouponCode.trim().toUpperCase();
     const matchedCoupon = params.activeCoupons.find(
       (c): c is AdminCouponDto =>
-        c.isActive &&
-        !isCouponDeleted(c) &&
         c.type === 'user_code' &&
         'code' in c &&
         c.code.toUpperCase() === searchCode &&
-        (!c.productId || c.productId === params.productId) &&
-        (!c.minWeightGrams || totalWeightGrams >= c.minWeightGrams) &&
-        isCouponDateWithinRange(c, targetDateStr),
+        evaluateEligibleBase(c) > 0,
     );
 
     if (matchedCoupon) {
+      const eligibleBase = evaluateEligibleBase(matchedCoupon);
       userCouponDiscount = calculateCouponDiscountValue(
         matchedCoupon,
-        basePrice,
+        eligibleBase,
       );
       allowsStacking = Boolean(matchedCoupon.allowStacking);
     }
@@ -199,7 +295,10 @@ export function calculateMultiItemPriceMetrics(params: {
     } else {
       finalConditional = conditionalDiscount;
     }
-    const remaining = Math.max(0, basePrice - finalDirect - finalConditional);
+    const remaining = Math.max(
+      0,
+      totalBasePrice - finalDirect - finalConditional,
+    );
     finalUser = Math.min(userCouponDiscount, remaining);
   } else {
     const highestDiscount = Math.max(
@@ -225,12 +324,12 @@ export function calculateMultiItemPriceMetrics(params: {
 
   const totalDiscount = Math.min(
     finalDirect + finalConditional + finalUser,
-    basePrice,
+    totalBasePrice,
   );
-  const finalPrice = Math.max(0, basePrice - totalDiscount);
+  const finalPrice = Math.max(0, totalBasePrice - totalDiscount);
 
   return {
-    basePrice,
+    basePrice: totalBasePrice,
     directDiscountAmount: finalDirect,
     conditionalDiscountAmount: finalConditional,
     userCouponDiscountAmount: finalUser,
@@ -238,28 +337,40 @@ export function calculateMultiItemPriceMetrics(params: {
   };
 }
 
-export function calculateOrderShippingFee(params: {
-  destination: DeliveryDestination;
-  totalWeightGrams: number;
-  tehranDeliveryFee: number;
-  otherCitiesDeliveryFee: number;
-  freeShippingMinWeightGrams?: number | null;
-}): { shippingFee: number; isFreeByWeight: boolean } {
-  if (
-    params.freeShippingMinWeightGrams &&
-    params.freeShippingMinWeightGrams > 0 &&
-    params.totalWeightGrams >= params.freeShippingMinWeightGrams
-  ) {
-    return { shippingFee: 0, isFreeByWeight: true };
+export function allocateFinalPriceAcrossLines(
+  lineBasePrices: ReadonlyArray<number>,
+  targetFinalPrice: number,
+): number[] {
+  const safeTarget = Math.max(0, Math.round(targetFinalPrice));
+  const baseSum = lineBasePrices.reduce((sum, val) => sum + Math.max(0, val), 0);
+
+  if (lineBasePrices.length === 0) return [];
+  if (baseSum <= 0) {
+    return lineBasePrices.map(() => 0);
   }
 
+  let allocated = 0;
+  return lineBasePrices.map((lineBase, idx) => {
+    const isLast = idx === lineBasePrices.length - 1;
+    const share = isLast
+      ? Math.max(0, safeTarget - allocated)
+      : Math.round((safeTarget * Math.max(0, lineBase)) / baseSum);
+    allocated += share;
+    return Math.max(0, share);
+  });
+}
+
+export function calculateOrderShippingFee(params: {
+  destination: DeliveryDestination;
+  tehranDeliveryFee: number;
+  otherCitiesDeliveryFee: number;
+}): { shippingFee: number } {
   const fee =
     params.destination === 'other'
       ? params.otherCitiesDeliveryFee
       : params.tehranDeliveryFee;
 
   return {
-    shippingFee: Math.max(0, fee),
-    isFreeByWeight: false,
+    shippingFee: Math.max(0, Math.floor(fee)),
   };
 }

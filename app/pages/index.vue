@@ -190,7 +190,9 @@ const jsonLdString = computed(() => {
       highPrice: Math.max(arabica, robusta) * 10,
       offerCount: String(siteContent.value.product.blends.length),
       availability:
-        mainProduct.value.stockGrams > 0
+        mainProduct.value.stockArabicaGrams +
+          mainProduct.value.stockRobustaGrams >
+        0
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
     },
@@ -395,10 +397,6 @@ useHead({
                 :is-out-of-stock="isOutOfStock"
                 :product-copy="siteContent.product"
                 :roast-info="roastInfo"
-                :total-weight-grams="totalCombinedWeightGrams"
-                :free-shipping-min-weight-grams="
-                  mainProduct.freeShippingMinWeightGrams
-                "
                 @checkout="openCheckoutModal"
               />
             </div>

@@ -7,14 +7,10 @@ interface Props {
   isOutOfStock: boolean;
   productCopy: SiteProductContent;
   roastInfo?: RoastInfo | null;
-  totalWeightGrams?: number;
-  freeShippingMinWeightGrams?: number | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   roastInfo: null,
-  totalWeightGrams: 500,
-  freeShippingMinWeightGrams: null,
 });
 
 const emit = defineEmits<{
@@ -22,22 +18,6 @@ const emit = defineEmits<{
 }>();
 
 const hasDiscount = computed(() => props.finalPrice < props.basePrice);
-
-const shippingHintText = computed(() => {
-  if (
-    props.freeShippingMinWeightGrams &&
-    props.freeShippingMinWeightGrams > 0
-  ) {
-    if (props.totalWeightGrams >= props.freeShippingMinWeightGrams) {
-      return props.productCopy.freeShippingUnlockedText;
-    }
-    const minKg = (props.freeShippingMinWeightGrams / 1000)
-      .toFixed(1)
-      .replace(/\.0$/, '');
-    return `${props.productCopy.freeShippingThresholdPrefix} ${toPersianDigits(minKg)} ${props.productCopy.freeShippingThresholdSuffix}`;
-  }
-  return props.productCopy.freeShippingSubLabel;
-});
 const discountPercent = computed(() =>
   hasDiscount.value && props.basePrice > 0
     ? Math.round(((props.basePrice - props.finalPrice) / props.basePrice) * 100)
@@ -61,16 +41,8 @@ const discountPercent = computed(() =>
           <Sparkles class="w-3.5 h-3.5 text-gold-500 shrink-0" />
           {{ productCopy.pricePayableLabel }}
         </span>
-        <span
-          :class="[
-            'text-[10px] font-bold block',
-            freeShippingMinWeightGrams &&
-            totalWeightGrams >= freeShippingMinWeightGrams
-              ? 'text-emerald-400'
-              : 'text-stone-400',
-          ]"
-        >
-          {{ shippingHintText }}
+        <span class="text-[10px] font-bold block text-stone-400">
+          امکان پرداخت در محل در تهران و ارسال پست پیشتاز به سراسر کشور
         </span>
       </div>
 

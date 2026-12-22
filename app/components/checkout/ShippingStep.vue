@@ -20,8 +20,6 @@ interface Props {
   tehranDeliveryFee: number;
   otherCitiesDeliveryFee: number;
   currentShippingFee: number;
-  isFreeShippingByWeight: boolean;
-  freeShippingMinWeightGrams?: number | null;
   isLoggedIn: boolean;
   isSubmitting: boolean;
   appliedCoupon: { code: string; discountAmount: number } | null;
@@ -88,16 +86,7 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-black text-stone-100 block">
                 {{ checkoutCopy.destinationTehranTitle }}
               </span>
-              <span
-                v-if="isFreeShippingByWeight"
-                class="text-[10px] text-emerald-400 font-bold block mt-0.5"
-              >
-                {{ checkoutCopy.freeShippingByWeightBadge }}
-              </span>
-              <span
-                v-else
-                class="text-[10px] text-stone-400 block mt-0.5 font-sans"
-              >
+              <span class="text-[10px] text-stone-400 block mt-0.5 font-sans">
                 {{ checkoutCopy.destinationTehranSubPrefix }} ({{
                   formatPersianNumber(tehranDeliveryFee)
                 }}
@@ -145,16 +134,7 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-black text-stone-100 block">
                 {{ checkoutCopy.destinationOtherTitle }}
               </span>
-              <span
-                v-if="isFreeShippingByWeight"
-                class="text-[10px] text-emerald-400 font-bold block mt-0.5"
-              >
-                {{ checkoutCopy.freeShippingByWeightBadge }}
-              </span>
-              <span
-                v-else
-                class="text-[10px] text-stone-400 block mt-0.5 font-sans"
-              >
+              <span class="text-[10px] text-stone-400 block mt-0.5 font-sans">
                 {{ checkoutCopy.destinationOtherSubPrefix }} ({{
                   formatPersianNumber(otherCitiesDeliveryFee)
                 }}
@@ -465,13 +445,7 @@ function handlePostalCodeInput(event: Event) {
           <span class="text-stone-400">
             {{ checkoutCopy.shippingCostLabel }}
           </span>
-          <span
-            v-if="isFreeShippingByWeight || currentShippingFee === 0"
-            class="font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md text-[11px]"
-          >
-            {{ checkoutCopy.freeShippingValue }}
-          </span>
-          <span v-else class="font-sans font-bold text-stone-200">
+          <span class="font-sans font-bold text-stone-200">
             {{ formatPersianNumber(currentShippingFee) }} تومان
           </span>
         </div>

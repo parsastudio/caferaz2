@@ -114,10 +114,16 @@ export default defineEventHandler(async (event) => {
           id: generateId('cp'),
           code: finalCode,
           type: input.type,
+          scope: input.scope,
           discountType: input.discountType,
           discountValue: input.discountValue,
           productId: input.productId || null,
+          sectionId: input.scope === 'section' ? (input.sectionId || null) : null,
           minWeightGrams: sanitizedMinWeight,
+          minOrderAmount:
+            input.minOrderAmount && input.minOrderAmount > 0
+              ? input.minOrderAmount
+              : null,
           validFrom: validFromDate,
           validTo: validToDate,
           maxDiscountAmount: sanitizedMaxDiscount,

@@ -8,6 +8,7 @@ import { parseJalaliString } from '../core/jalali';
 
 export const CouponTypeSchema = z.enum(['product_direct', 'conditional', 'user_code']);
 export const DiscountTypeSchema = z.enum(['percentage', 'fixed']);
+export const CouponScopeSchema = z.enum(['all', 'espresso', 'section']);
 
 /**
  * DTO عمومی کوپن‌ها برای کلاینت (صرفاً شامل تخفیف‌های اتوماتیک بدون افشای کدهای مخفی user_code)
@@ -15,10 +16,13 @@ export const DiscountTypeSchema = z.enum(['percentage', 'fixed']);
 export const PublicCouponDtoSchema = z.object({
   id: z.string(),
   type: z.enum(['product_direct', 'conditional']),
+  scope: CouponScopeSchema.default('all'),
   discountType: DiscountTypeSchema,
   discountValue: z.number().int().min(1),
   productId: z.string().optional(),
+  sectionId: z.string().optional(),
   minWeightGrams: z.number().int().optional(),
+  minOrderAmount: z.number().int().optional(),
   validFrom: z.string().optional(),
   validTo: z.string().optional(),
   maxDiscountAmount: z.number().int().optional(),
@@ -32,10 +36,13 @@ export const AdminCouponDtoSchema = z.object({
   id: z.string(),
   code: z.string(),
   type: CouponTypeSchema,
+  scope: CouponScopeSchema.default('all'),
   discountType: DiscountTypeSchema,
   discountValue: z.number().int().min(1),
   productId: z.string().optional(),
+  sectionId: z.string().optional(),
   minWeightGrams: z.number().int().optional(),
+  minOrderAmount: z.number().int().optional(),
   validFrom: z.string().optional(),
   validTo: z.string().optional(),
   maxDiscountAmount: z.number().int().optional(),
@@ -56,6 +63,7 @@ export const CreateCouponInputSchema = z
   .object({
     code: NormalizedStringSchema.optional(),
     type: CouponTypeSchema,
+    scope: CouponScopeSchema.default('all'),
     discountType: DiscountTypeSchema,
     discountValue: z
       .number()
@@ -63,7 +71,9 @@ export const CreateCouponInputSchema = z
       .min(1, 'مقدار تخفیف باید بزرگتر از صفر باشد')
       .max(MAX_COUPON_AMOUNT, 'مقدار تخفیف بیش از حد مجاز است'),
     productId: z.string().optional(),
+    sectionId: z.string().optional(),
     minWeightGrams: z.number().int().min(0).max(MAX_COUPON_AMOUNT).optional(),
+    minOrderAmount: z.number().int().min(0).max(MAX_COUPON_AMOUNT).optional(),
     validFrom: OptionalJalaliDateStringSchema,
     validTo: OptionalJalaliDateStringSchema,
     maxDiscountAmount: z.number().int().min(0).max(MAX_COUPON_AMOUNT).optional(),
@@ -83,6 +93,14 @@ export const CreateCouponInputSchema = z
         code: z.ZodIssueCode.custom,
         message: 'کد تخفیف فقط می‌تواند شامل حروف انگلیسی، عدد، خط تیره و زیرخط باشد.',
         path: ['code'],
+      });
+    }
+
+    if (data.scope === 'section' && !data.sectionId?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'برای کوپن اختصاصی بخش، انتخاب بخش هدف الزامی است.',
+        path: ['sectionId'],
       });
     }
 
@@ -151,6 +169,7 @@ export const AdvancedPriceMetricsSchema = z.object({
 
 export type CouponType = z.infer<typeof CouponTypeSchema>;
 export type DiscountType = z.infer<typeof DiscountTypeSchema>;
+export type CouponScope = z.infer<typeof CouponScopeSchema>;
 export type PublicCouponDto = z.infer<typeof PublicCouponDtoSchema>;
 export type AdminCouponDto = z.infer<typeof AdminCouponDtoSchema>;
 export type EvaluableCoupon = z.infer<typeof EvaluableCouponSchema>;

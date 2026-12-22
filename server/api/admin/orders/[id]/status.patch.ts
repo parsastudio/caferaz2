@@ -72,27 +72,61 @@ export default defineEventHandler(async (event) => {
         .from(orderItems)
         .where(eq(orderItems.orderId, orderId));
 
-      const requiredByProduct = new Map<string, number>();
+      const beansByProduct = new Map<
+        string,
+        { arabicaGrams: number; robustaGrams: number }
+      >();
+      const qtyByCatalogItem = new Map<string, number>();
+
       for (const item of items) {
-        const current = requiredByProduct.get(item.productId) ?? 0;
-        requiredByProduct.set(
-          item.productId,
-          current + item.weightGrams * item.quantity,
+        if (item.itemType === 'standard_sku') {
+          if (item.catalogItemId) {
+            qtyByCatalogItem.set(
+              item.catalogItemId,
+              (qtyByCatalogItem.get(item.catalogItemId) ?? 0) + item.quantity,
+            );
+          }
+          continue;
+        }
+
+        if (!item.productId || !item.weightGrams) continue;
+
+        const fallbackPct = parseBlendPercentagesFromLabel(item.blend) ?? {
+          arabicaPct: 50,
+          robustaPct: 50,
+        };
+        const req = calculateBlendBeanRequirements(
+          item.weightGrams,
+          item.quantity,
+          item.arabicaPctSnapshot ?? fallbackPct.arabicaPct,
+          item.robustaPctSnapshot ?? fallbackPct.robustaPct,
         );
+        const current = beansByProduct.get(item.productId) ?? {
+          arabicaGrams: 0,
+          robustaGrams: 0,
+        };
+        beansByProduct.set(item.productId, {
+          arabicaGrams: current.arabicaGrams + req.arabicaGrams,
+          robustaGrams: current.robustaGrams + req.robustaGrams,
+        });
       }
 
-      for (const [productId, requiredGrams] of requiredByProduct.entries()) {
+      const sortedProductIds = Array.from(beansByProduct.keys()).sort();
+      for (const productId of sortedProductIds) {
+        const req = beansByProduct.get(productId)!;
         const updated = await tx
           .update(products)
           .set({
-            stockGrams: sql`${products.stockGrams} - ${requiredGrams}`,
+            stockArabicaGrams: sql`${products.stockArabicaGrams} - ${req.arabicaGrams}`,
+            stockRobustaGrams: sql`${products.stockRobustaGrams} - ${req.robustaGrams}`,
           })
           .where(
             and(
               eq(products.id, productId),
               isNull(products.deletedAt),
               eq(products.isActive, true),
-              gte(products.stockGrams, requiredGrams),
+              gte(products.stockArabicaGrams, req.arabicaGrams),
+              gte(products.stockRobustaGrams, req.robustaGrams),
             ),
           )
           .returning();
@@ -101,7 +135,53 @@ export default defineEventHandler(async (event) => {
           throw createError({
             statusCode: 400,
             statusMessage:
-              'موجودی فیزیکی انبار برای فعال‌سازی مجدد این سفارش کافی نیست یا محصول غیرفعال است.',
+              'موجودی فیزیکی دانه عربیکا یا روبوستا برای فعال‌سازی مجدد این سفارش کافی نیست یا محصول غیرفعال است.',
+          });
+        }
+      }
+
+      const sortedCatalogIds = Array.from(qtyByCatalogItem.keys()).sort();
+      for (const catalogItemId of sortedCatalogIds) {
+        const reqQty = qtyByCatalogItem.get(catalogItemId)!;
+        const [catalogRow] = await tx
+          .select({
+            id: catalogItems.id,
+            trackStock: catalogItems.trackStock,
+            isActive: catalogItems.isActive,
+            deletedAt: catalogItems.deletedAt,
+          })
+          .from(catalogItems)
+          .where(eq(catalogItems.id, catalogItemId))
+          .limit(1);
+
+        if (!catalogRow || !catalogRow.isActive || catalogRow.deletedAt) {
+          throw createError({
+            statusCode: 400,
+            statusMessage:
+              'یکی از محصولات این سفارش حذف یا غیرفعال شده و امکان فعال‌سازی مجدد آن وجود ندارد.',
+          });
+        }
+
+        if (!catalogRow.trackStock) continue;
+
+        const updatedItem = await tx
+          .update(catalogItems)
+          .set({
+            stockCount: sql`${catalogItems.stockCount} - ${reqQty}`,
+          })
+          .where(
+            and(
+              eq(catalogItems.id, catalogItemId),
+              gte(catalogItems.stockCount, reqQty),
+            ),
+          )
+          .returning();
+
+        if (updatedItem.length === 0) {
+          throw createError({
+            statusCode: 400,
+            statusMessage:
+              'موجودی عددی یکی از محصولات بسته‌ای برای فعال‌سازی مجدد این سفارش کافی نیست.',
           });
         }
       }

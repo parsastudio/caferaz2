@@ -97,14 +97,26 @@ export default defineEventHandler(
       }
     }
 
-    const pricingBreakdown = calculateMultiItemPriceMetrics({
-      productId: input.productId,
+    const pricingBreakdown = calculateCartPriceMetrics({
       pricing: {
         pricePerKgArabica: pricingRow.pricePerKgArabica,
         pricePerKgRobusta: pricingRow.pricePerKgRobusta,
       },
-      items: normalizedItems,
-      blendsList: siteContent.product.blends,
+      lines: normalizedItems.map((item) => {
+        const profile = findBlendProfile(
+          item.blend,
+          siteContent.product.blends,
+        )!;
+        const pct = normalizeBlendPercentages(profile.arabica, profile.robusta);
+        return {
+          itemType: 'custom_blend' as const,
+          productId: input.productId,
+          weightGrams: item.weightGrams,
+          quantity: item.quantity,
+          arabicaPct: pct.arabicaPct,
+          robustaPct: pct.robustaPct,
+        };
+      }),
       activeCoupons: activeCouponsRows.map(toAdminCouponDto),
       appliedUserCouponCode: cleanCode,
       serverTodayStr,

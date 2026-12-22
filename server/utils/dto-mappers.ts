@@ -1,26 +1,115 @@
+type DbStoreSectionRow = typeof storeSections.$inferSelect;
 type DbProductRow = typeof products.$inferSelect;
 type DbPricingRow = typeof pricing.$inferSelect;
+type DbWeightOptionRow = typeof espressoWeightOptions.$inferSelect;
+type DbBlendOptionRow = typeof espressoBlendOptions.$inferSelect;
+type DbGrindOptionRow = typeof espressoGrindOptions.$inferSelect;
+type DbCatalogItemRow = typeof catalogItems.$inferSelect;
 type DbCouponRow = typeof coupons.$inferSelect;
 type DbOrderRow = typeof orders.$inferSelect;
 type DbOrderItemRow = typeof orderItems.$inferSelect;
 type DbUserRow = typeof users.$inferSelect;
+
+export function toStoreSectionDto(row: DbStoreSectionRow): StoreSectionDto {
+  const parsedSlug = StoreSectionSlugSchema.safeParse(row.slug);
+  return {
+    id: row.id,
+    slug: parsedSlug.success ? parsedSlug.data : 'espresso',
+    archetype: row.archetype,
+    title: row.title,
+    subtitle: row.subtitle,
+    description: row.description,
+    coverImageUrl: row.coverImageUrl ?? null,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+  };
+}
+
+export function toEspressoWeightOptionDto(
+  row: DbWeightOptionRow,
+): EspressoWeightOptionDto {
+  return {
+    id: row.id,
+    productId: row.productId,
+    weightGrams: row.weightGrams,
+    label: row.label,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+  };
+}
+
+export function toEspressoBlendOptionDto(
+  row: DbBlendOptionRow,
+): EspressoBlendOptionDto {
+  return {
+    id: row.id,
+    productId: row.productId,
+    title: row.title,
+    description: row.description,
+    arabicaPct: row.arabicaPct,
+    robustaPct: row.robustaPct,
+    caffeine: row.caffeine,
+    body: row.body,
+    aroma: row.aroma,
+    tasteNote: row.tasteNote,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+  };
+}
+
+export function toEspressoGrindOptionDto(
+  row: DbGrindOptionRow,
+): EspressoGrindOptionDto {
+  return {
+    id: row.id,
+    productId: row.productId,
+    title: row.title,
+    description: row.description,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+  };
+}
+
+export function toCatalogItemDto(row: DbCatalogItemRow): CatalogItemDto {
+  return {
+    id: row.id,
+    sectionId: row.sectionId,
+    title: row.title,
+    subtitle: row.subtitle,
+    description: row.description,
+    unitLabel: row.unitLabel,
+    price: row.price,
+    stockCount: row.stockCount,
+    trackStock: row.trackStock,
+    imageUrl: row.imageUrl ?? null,
+    badgeText: row.badgeText ?? null,
+    isFeatured: row.isFeatured,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
 
 export function toProductDto(
   product: DbProductRow,
   pricingRow: DbPricingRow | null | undefined,
   tehranDeliveryFee = DEFAULT_TEHRAN_DELIVERY_FEE,
   otherCitiesDeliveryFee = DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-  freeShippingMinWeightGrams: number | null = DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
   lastRoastDate: string | null = null,
 ): ProductDto {
   return {
     id: product.id,
+    sectionId: product.sectionId ?? null,
     name: product.name,
     description: product.description,
-    stockGrams: product.stockGrams,
+    stockArabicaGrams: product.stockArabicaGrams,
+    stockRobustaGrams: product.stockRobustaGrams,
+    allowCustomWeight: product.allowCustomWeight,
+    minCustomWeightGrams: product.minCustomWeightGrams,
+    maxCustomWeightGrams: product.maxCustomWeightGrams,
     tehranDeliveryFee,
     otherCitiesDeliveryFee,
-    freeShippingMinWeightGrams,
     lastRoastDate,
     pricing: pricingRow
       ? {
@@ -36,10 +125,13 @@ export function toAdminCouponDto(row: DbCouponRow): AdminCouponDto {
     id: row.id,
     code: row.code,
     type: row.type,
+    scope: row.scope,
     discountType: row.discountType,
     discountValue: row.discountValue,
     productId: row.productId ?? undefined,
+    sectionId: row.sectionId ?? undefined,
     minWeightGrams: row.minWeightGrams ?? undefined,
+    minOrderAmount: row.minOrderAmount ?? undefined,
     validFrom: row.validFrom ? row.validFrom.toISOString() : undefined,
     validTo: row.validTo ? row.validTo.toISOString() : undefined,
     maxDiscountAmount: row.maxDiscountAmount ?? undefined,
@@ -72,10 +164,7 @@ export function formatOrderDisplayAddress(params: {
     return cleanAddress;
   }
 
-  const shippingText =
-    params.shippingFee === 0
-      ? 'ارسال رایگان حجمی'
-      : `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`;
+  const shippingText = `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`;
 
   const onlineLabel =
     params.paymentStatus === 'paid'
@@ -120,15 +209,24 @@ export function toOrderDto(
     shippingFee: orderRow.shippingFee,
   });
 
-  const mappedItems = items.map((item) => ({
-    weightGrams: item.weightGrams,
+  const mappedItems: OrderItemDto[] = items.map((item) => ({
+    itemType: item.itemType,
+    sectionId: item.sectionId ?? null,
+    catalogItemId: item.catalogItemId ?? null,
+    itemTitle: item.itemTitle || '',
+    unitLabel: item.unitLabel ?? null,
+    weightGrams: item.weightGrams ?? 0,
     quantity: item.quantity,
-    blend: item.blend,
-    grind: item.grind,
+    blend: item.blend ?? '',
+    grind: item.grind ?? '',
+    arabicaPctSnapshot: item.arabicaPctSnapshot ?? null,
+    robustaPctSnapshot: item.robustaPctSnapshot ?? null,
+    unitPrice: item.unitPrice,
+    lineTotal: item.lineTotal,
   }));
 
   const totalWeightGrams = items.reduce(
-    (sum, item) => sum + item.weightGrams * item.quantity,
+    (sum, item) => sum + (item.weightGrams ?? 0) * item.quantity,
     0,
   );
   const totalPackagesCount = items.reduce(
@@ -142,11 +240,17 @@ export function toOrderDto(
   let grindTypeSummary = '';
   if (items.length > 1) {
     grindTypeSummary = items
-      .map(
-        (it, idx) =>
-          `بسته ${toPersianDigits(idx + 1)} (${formatPersianNumber(it.weightGrams)} گرم × ${toPersianDigits(it.quantity)}): ${it.blend} - ${it.grind}`,
-      )
+      .map((it, idx) => {
+        if (it.itemType === 'standard_sku') {
+          const unit = it.unitLabel ? ` (${it.unitLabel})` : '';
+          return `ردیف ${toPersianDigits(idx + 1)}: ${it.itemTitle}${unit} × ${toPersianDigits(it.quantity)}`;
+        }
+        return `بسته ${toPersianDigits(idx + 1)} (${formatPersianNumber(it.weightGrams ?? 0)} گرم × ${toPersianDigits(it.quantity)}): ${it.blend ?? ''} - ${it.grind ?? ''}`;
+      })
       .join(' | ');
+  } else if (firstItem?.itemType === 'standard_sku') {
+    const unit = firstItem.unitLabel ? ` (${firstItem.unitLabel})` : '';
+    grindTypeSummary = `${firstItem.itemTitle}${unit}`;
   } else if (blend && grind) {
     grindTypeSummary = `ترکیب: ${blend} | آسیاب: ${grind}`;
   }

@@ -67,36 +67,81 @@ export function useCoffeeCustomizer(
       };
     }
 
-    return calculateMultiItemPriceMetrics({
-      productId: product.value.id,
+    return calculateCartPriceMetrics({
       pricing: product.value.pricing,
-      items: allSelectedItems.value,
-      blendsList: siteContent.value.product.blends,
+      lines: allSelectedItems.value.map((item) => {
+        const profile = getBlendProfile(
+          item.blend,
+          siteContent.value.product.blends,
+        );
+        return {
+          itemType: 'custom_blend' as const,
+          sectionId: product.value!.sectionId ?? null,
+          productId: product.value!.id,
+          weightGrams: item.weightGrams,
+          quantity: item.quantity,
+          arabicaPct: profile.arabica,
+          robustaPct: profile.robusta,
+        };
+      }),
       activeCoupons: activeCoupons.value,
       serverTodayStr: serverTodayStr.value,
     });
   });
 
-  const draftWeightGrams = computed(() =>
-    draftPacks.value.reduce((sum, p) => sum + p.weightGrams * p.quantity, 0),
+  const draftBeanUsage = computed(() =>
+    aggregateBeanRequirements(
+      draftPacks.value.map((p) => {
+        const profile = getBlendProfile(
+          p.blend,
+          siteContent.value.product.blends,
+        );
+        return {
+          weightGrams: p.weightGrams,
+          quantity: p.quantity,
+          arabicaPct: profile.arabica,
+          robustaPct: profile.robusta,
+        };
+      }),
+    ),
   );
 
-  const availableGramsForCurrent = computed(() =>
+  const availableArabicaForCurrent = computed(() =>
     Math.max(
       0,
-      (product.value?.stockGrams ?? DEFAULT_STOCK_GRAMS) -
-        draftWeightGrams.value,
+      (product.value?.stockArabicaGrams ?? DEFAULT_STOCK_ARABICA_GRAMS) -
+        draftBeanUsage.value.arabicaGrams,
+    ),
+  );
+
+  const availableRobustaForCurrent = computed(() =>
+    Math.max(
+      0,
+      (product.value?.stockRobustaGrams ?? DEFAULT_STOCK_ROBUSTA_GRAMS) -
+        draftBeanUsage.value.robustaGrams,
     ),
   );
 
   const remainingStockCount = computed(() =>
-    calculateRemainingStock(availableGramsForCurrent.value, computedWeight.value),
+    calculateMaxPacksForBlend({
+      stockArabicaGrams: availableArabicaForCurrent.value,
+      stockRobustaGrams: availableRobustaForCurrent.value,
+      weightGrams: computedWeight.value,
+      arabicaPct: blendProfile.value.arabica,
+      robustaPct: blendProfile.value.robusta,
+    }),
   );
 
   const isOutOfStock = computed(() => {
-    const totalAvailable = product.value?.stockGrams ?? DEFAULT_STOCK_GRAMS;
+    const arabicaStock =
+      product.value?.stockArabicaGrams ?? DEFAULT_STOCK_ARABICA_GRAMS;
+    const robustaStock =
+      product.value?.stockRobustaGrams ?? DEFAULT_STOCK_ROBUSTA_GRAMS;
     if (draftPacks.value.length > 0 && remainingStockCount.value <= 0) {
-      return draftWeightGrams.value > totalAvailable;
+      return (
+        draftBeanUsage.value.arabicaGrams > arabicaStock ||
+        draftBeanUsage.value.robustaGrams > robustaStock
+      );
     }
     return (
       quantity.value > remainingStockCount.value ||
@@ -193,11 +238,23 @@ export function useCoffeeCustomizer(
       (sum, item) => sum + item.quantity,
       0,
     );
-    const checkoutMetrics = calculateMultiItemPriceMetrics({
-      productId: product.value.id,
+    const checkoutMetrics = calculateCartPriceMetrics({
       pricing: product.value.pricing,
-      items: itemsToCheckout,
-      blendsList: siteContent.value.product.blends,
+      lines: itemsToCheckout.map((item) => {
+        const profile = getBlendProfile(
+          item.blend,
+          siteContent.value.product.blends,
+        );
+        return {
+          itemType: 'custom_blend' as const,
+          sectionId: product.value!.sectionId ?? null,
+          productId: product.value!.id,
+          weightGrams: item.weightGrams,
+          quantity: item.quantity,
+          arabicaPct: profile.arabica,
+          robustaPct: profile.robusta,
+        };
+      }),
       activeCoupons: activeCoupons.value,
       serverTodayStr: serverTodayStr.value,
     });
@@ -217,8 +274,6 @@ export function useCoffeeCustomizer(
         product.value.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
       otherCitiesDeliveryFee:
         product.value.otherCitiesDeliveryFee ?? DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-      freeShippingMinWeightGrams:
-        product.value.freeShippingMinWeightGrams ?? null,
       roastInfo: roastInfo.value,
     };
     checkoutModalOpen.value = true;

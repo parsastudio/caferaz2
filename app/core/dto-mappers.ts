@@ -3,10 +3,13 @@ import type { PublicCouponDto } from '../domain/coupon.schema';
 export function toPublicCouponDto(row: {
   id: string;
   type: string;
+  scope?: 'all' | 'espresso' | 'section' | null;
   discountType: 'percentage' | 'fixed';
   discountValue: number;
   productId?: string | null;
+  sectionId?: string | null;
   minWeightGrams?: number | null;
+  minOrderAmount?: number | null;
   validFrom?: Date | string | null;
   validTo?: Date | string | null;
   maxDiscountAmount?: number | null;
@@ -21,10 +24,13 @@ export function toPublicCouponDto(row: {
   return {
     id: row.id,
     type: row.type,
+    scope: row.scope ?? (row.sectionId ? 'section' : row.productId ? 'espresso' : 'all'),
     discountType: row.discountType,
     discountValue: row.discountValue,
     productId: row.productId ?? undefined,
+    sectionId: row.sectionId ?? undefined,
     minWeightGrams: row.minWeightGrams ?? undefined,
+    minOrderAmount: row.minOrderAmount ?? undefined,
     validFrom:
       row.validFrom instanceof Date
         ? row.validFrom.toISOString()

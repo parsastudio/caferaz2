@@ -11,7 +11,11 @@ export default defineEventHandler(async (event) => {
 
   await db.transaction(async (tx) => {
     const [existingProduct] = await tx
-      .select({ id: products.id, stockGrams: products.stockGrams })
+      .select({
+        id: products.id,
+        stockArabicaGrams: products.stockArabicaGrams,
+        stockRobustaGrams: products.stockRobustaGrams,
+      })
       .from(products)
       .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
       .limit(1)
@@ -25,8 +29,11 @@ export default defineEventHandler(async (event) => {
     }
 
     if (
-      input.expectedStockGrams !== undefined &&
-      existingProduct.stockGrams !== input.expectedStockGrams
+      (input.expectedStockArabicaGrams !== undefined &&
+        existingProduct.stockArabicaGrams !==
+          input.expectedStockArabicaGrams) ||
+      (input.expectedStockRobustaGrams !== undefined &&
+        existingProduct.stockRobustaGrams !== input.expectedStockRobustaGrams)
     ) {
       throw createError({
         statusCode: 409,
@@ -37,7 +44,20 @@ export default defineEventHandler(async (event) => {
 
     await tx
       .update(products)
-      .set({ stockGrams: input.stockGrams })
+      .set({
+        stockArabicaGrams: input.stockArabicaGrams,
+        stockRobustaGrams: input.stockRobustaGrams,
+        ...(input.allowCustomWeight !== undefined
+          ? { allowCustomWeight: input.allowCustomWeight }
+          : {}),
+        ...(input.minCustomWeightGrams !== undefined
+          ? { minCustomWeightGrams: input.minCustomWeightGrams }
+          : {}),
+        ...(input.maxCustomWeightGrams !== undefined
+          ? { maxCustomWeightGrams: input.maxCustomWeightGrams }
+          : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(products.id, input.productId));
 
     await tx
@@ -64,14 +84,6 @@ export default defineEventHandler(async (event) => {
       await setOption(
         'other_cities_delivery_fee',
         input.otherCitiesDeliveryFee,
-        tx,
-      );
-    }
-
-    if (input.freeShippingMinWeightGrams !== undefined) {
-      await setOption(
-        'free_shipping_min_weight_grams',
-        input.freeShippingMinWeightGrams,
         tx,
       );
     }

@@ -107,22 +107,41 @@ export default defineEventHandler(async (event) => {
     (sum, item) => sum + item.weightGrams * item.quantity,
     0,
   );
+  const pricedLineInputs = normalizedItems.map((item) => {
+    const profile = findBlendProfile(item.blend, siteContent.product.blends)!;
+    const pct = normalizeBlendPercentages(profile.arabica, profile.robusta);
+    return {
+      item,
+      arabicaPct: pct.arabicaPct,
+      robustaPct: pct.robustaPct,
+    };
+  });
+  const totalBeanNeed = aggregateBeanRequirements(
+    pricedLineInputs.map((entry) => ({
+      weightGrams: entry.item.weightGrams,
+      quantity: entry.item.quantity,
+      arabicaPct: entry.arabicaPct,
+      robustaPct: entry.robustaPct,
+    })),
+  );
   const serverTodayStr = getTehranTodayString();
 
   // اجرای کل فرآیند کسر موجودی، بررسی کوپن و ثبت سفارش در یک تراکنش اتمیک (اصول قرمز ۳ و ۴)
   const createdOrderDto = await db.transaction(async (tx) => {
-    // ۱. کسر اتمیک موجودی انبار با شرط گارد stock_grams >= totalWeightNeeded
+    // ۱. کسر اتمیک موجودی تفکیک‌شده عربیکا و روبوستا با شرط گارد در WHERE
     const updatedProducts = await tx
       .update(products)
       .set({
-        stockGrams: sql`${products.stockGrams} - ${totalWeightNeeded}`,
+        stockArabicaGrams: sql`${products.stockArabicaGrams} - ${totalBeanNeed.arabicaGrams}`,
+        stockRobustaGrams: sql`${products.stockRobustaGrams} - ${totalBeanNeed.robustaGrams}`,
       })
       .where(
         and(
           eq(products.id, payload.productId),
           isNull(products.deletedAt),
           eq(products.isActive, true),
-          gte(products.stockGrams, totalWeightNeeded),
+          gte(products.stockArabicaGrams, totalBeanNeed.arabicaGrams),
+          gte(products.stockRobustaGrams, totalBeanNeed.robustaGrams),
         ),
       )
       .returning();
@@ -173,11 +192,17 @@ export default defineEventHandler(async (event) => {
       pricePerKgRobusta: pricingRow.pricePerKgRobusta,
     };
 
-    const pricingBreakdown = calculateMultiItemPriceMetrics({
-      productId: payload.productId,
+    const pricingBreakdown = calculateCartPriceMetrics({
       pricing: pricingObj,
-      items: normalizedItems,
-      blendsList: siteContent.product.blends,
+      lines: pricedLineInputs.map((entry) => ({
+        itemType: 'custom_blend' as const,
+        sectionId: productRow.sectionId,
+        productId: payload.productId,
+        weightGrams: entry.item.weightGrams,
+        quantity: entry.item.quantity,
+        arabicaPct: entry.arabicaPct,
+        robustaPct: entry.robustaPct,
+      })),
       activeCoupons: activeAdminCoupons,
       appliedUserCouponCode: payload.appliedCouponCode,
       serverTodayStr,
@@ -251,19 +276,14 @@ export default defineEventHandler(async (event) => {
       if (updatedUser) userRow = updatedUser;
     }
 
-    // ۶. محاسبه کرایه ارسال و بررسی ارسال رایگان حجمی از دیتابیس (یک کوئری)
-    const {
-      tehranDeliveryFee,
-      otherCitiesDeliveryFee,
-      freeShippingMinWeightGrams,
-    } = await getShippingOptionsFromDb(tx);
+    // ۶. محاسبه کرایه ارسال ثابت (تهران / سایر شهرها) از دیتابیس
+    const { tehranDeliveryFee, otherCitiesDeliveryFee } =
+      await getShippingOptionsFromDb(tx);
 
     const { shippingFee } = calculateOrderShippingFee({
       destination: payload.destination,
-      totalWeightGrams: totalWeightNeeded,
       tehranDeliveryFee,
       otherCitiesDeliveryFee,
-      freeShippingMinWeightGrams,
     });
 
     const totalOrderFinalPrice = pricingBreakdown.finalPrice + shippingFee;
@@ -297,41 +317,42 @@ export default defineEventHandler(async (event) => {
       })
       .returning();
 
-    const lineBases = normalizedItems.map((item) => {
-      const itemProfile = findBlendProfile(
-        item.blend,
-        siteContent.product.blends,
-      )!;
-      const itemPricePerKg =
-        pricingObj.pricePerKgArabica * (itemProfile.arabica / 100) +
-        pricingObj.pricePerKgRobusta * (itemProfile.robusta / 100);
-      return Math.round((itemPricePerKg * item.weightGrams * item.quantity) / 1000);
-    });
-    const baseSum = lineBases.reduce((sum, val) => sum + val, 0);
-    let allocatedTotal = 0;
+    const lineBases = pricedLineInputs.map(
+      (entry) =>
+        calculateCustomBlendLinePrice({
+          pricing: pricingObj,
+          weightGrams: entry.item.weightGrams,
+          quantity: entry.item.quantity,
+          arabicaPct: entry.arabicaPct,
+          robustaPct: entry.robustaPct,
+        }).lineBasePrice,
+    );
+    const allocatedLineTotals = allocateFinalPriceAcrossLines(
+      lineBases,
+      pricingBreakdown.finalPrice,
+    );
 
-    const itemValues = normalizedItems.map((item, idx) => {
-      const isLast = idx === normalizedItems.length - 1;
-      const targetLineTotal =
-        baseSum > 0
-          ? isLast
-            ? Math.max(0, pricingBreakdown.finalPrice - allocatedTotal)
-            : Math.round(
-                (pricingBreakdown.finalPrice * (lineBases[idx] ?? 0)) / baseSum,
-              )
-          : 0;
-      allocatedTotal += targetLineTotal;
-      const unitPrice = Math.max(0, Math.round(targetLineTotal / item.quantity));
+    const itemValues = pricedLineInputs.map((entry, idx) => {
+      const lineTotal = allocatedLineTotals[idx] ?? 0;
+      const unitPrice = Math.max(0, Math.round(lineTotal / entry.item.quantity));
 
       return {
         id: generateId('item'),
         orderId: secureOrderId,
+        itemType: 'custom_blend' as const,
+        sectionId: productRow.sectionId,
         productId: payload.productId,
-        weightGrams: item.weightGrams,
-        quantity: item.quantity,
-        blend: item.blend,
-        grind: item.grind,
-        price: unitPrice,
+        catalogItemId: null,
+        itemTitle: productRow.name,
+        unitLabel: `${formatPersianNumber(entry.item.weightGrams)} گرم`,
+        weightGrams: entry.item.weightGrams,
+        quantity: entry.item.quantity,
+        blend: entry.item.blend,
+        grind: entry.item.grind,
+        arabicaPctSnapshot: entry.arabicaPct,
+        robustaPctSnapshot: entry.robustaPct,
+        unitPrice,
+        lineTotal,
       };
     });
 

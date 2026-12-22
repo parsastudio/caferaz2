@@ -170,11 +170,26 @@ watch(
                 </span>
               </div>
               <div class="flex justify-between items-center text-xs">
-                <span class="text-stone-400">موجودی فیزیکی کل:</span>
+                <span class="text-stone-400">موجودی دانه عربیکا:</span>
                 <span class="font-bold text-gold-400 font-sans tabular-nums">
                   {{
                     toPersianDigits(
-                      (data.product.stockGrams / 1000).toFixed(1).replace('.', '٫'),
+                      (data.product.stockArabicaGrams / 1000)
+                        .toFixed(1)
+                        .replace('.', '٫'),
+                    )
+                  }}
+                  کیلوگرم
+                </span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-stone-400">موجودی دانه روبوستا:</span>
+                <span class="font-bold text-gold-400 font-sans tabular-nums">
+                  {{
+                    toPersianDigits(
+                      (data.product.stockRobustaGrams / 1000)
+                        .toFixed(1)
+                        .replace('.', '٫'),
                     )
                   }}
                   کیلوگرم

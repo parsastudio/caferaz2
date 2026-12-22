@@ -34,9 +34,7 @@ const {
   conditionalDiscountAmount,
   tehranDeliveryFee,
   otherCitiesDeliveryFee,
-  freeShippingMinWeightGrams,
   currentShippingFee,
-  isFreeShippingByWeight,
   payableFinalPrice,
   otpTimer,
   setDestination,
@@ -162,8 +160,6 @@ async function handleViewProfile() {
           :tehran-delivery-fee="tehranDeliveryFee"
           :other-cities-delivery-fee="otherCitiesDeliveryFee"
           :current-shipping-fee="currentShippingFee"
-          :is-free-shipping-by-weight="isFreeShippingByWeight"
-          :free-shipping-min-weight-grams="freeShippingMinWeightGrams"
           :is-logged-in="isLoggedInUser"
           :is-submitting="isSubmitting"
           :applied-coupon="appliedCoupon"

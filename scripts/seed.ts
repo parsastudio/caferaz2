@@ -1,8 +1,14 @@
 import 'dotenv/config';
 import { db, pool } from '../server/db';
 import {
+  storeSections,
   products,
   pricing,
+  espressoWeightOptions,
+  espressoBlendOptions,
+  espressoGrindOptions,
+  catalogItems,
+  mediaAssets,
   users,
   orders,
   orderItems,
@@ -13,14 +19,26 @@ import {
   otpRecords,
 } from '../server/db/schema';
 import { generateId, hashPasswordAsync } from '../server/utils/crypto';
-import { DEFAULT_SITE_CONTENT } from '../app/domain/content.schema';
+import {
+  DEFAULT_SITE_CONTENT,
+  STATIC_BLENDS,
+  STATIC_GRINDS,
+} from '../app/domain/content.schema';
 import {
   DEFAULT_PRODUCT_PRICING,
-  DEFAULT_STOCK_GRAMS,
+  DEFAULT_STOCK_ARABICA_GRAMS,
+  DEFAULT_STOCK_ROBUSTA_GRAMS,
+  DEFAULT_MIN_CUSTOM_WEIGHT_GRAMS,
+  DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS,
+} from '../app/domain/product.schema';
+import {
   DEFAULT_TEHRAN_DELIVERY_FEE,
   DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-  DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
-} from '../app/domain/product.schema';
+} from '../app/domain/shipping.schema';
+import {
+  DEFAULT_STORE_SECTIONS,
+  STORE_SECTION_IDS,
+} from '../app/domain/section.schema';
 import { DEFAULT_FAQS } from '../app/domain/faq.schema';
 
 async function main() {
@@ -46,7 +64,7 @@ async function main() {
     );
   }
 
-  console.log('🌱 Starting Cafe Raz database seed with Drizzle ORM...');
+  console.log('🌱 Starting Cafe Raz v2 database seed with Drizzle ORM...');
 
   await db.delete(otpRecords);
   await db.delete(options);
@@ -55,18 +73,43 @@ async function main() {
   await db.delete(orders);
   await db.delete(coupons);
   await db.delete(comments);
+  await db.delete(espressoWeightOptions);
+  await db.delete(espressoBlendOptions);
+  await db.delete(espressoGrindOptions);
+  await db.delete(catalogItems);
   await db.delete(pricing);
   await db.delete(users);
   await db.delete(products);
+  await db.delete(storeSections);
+  await db.delete(mediaAssets);
+
+  await db.insert(storeSections).values(
+    DEFAULT_STORE_SECTIONS.map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      archetype: s.archetype,
+      title: s.title,
+      subtitle: s.subtitle,
+      description: s.description,
+      coverImageUrl: s.coverImageUrl,
+      isActive: s.isActive,
+      sortOrder: s.sortOrder,
+    })),
+  );
 
   const mainProductId = 'prod_coffee_bulk_01';
 
   await db.insert(products).values({
     id: mainProductId,
+    sectionId: STORE_SECTION_IDS.espresso,
     name: 'قهوه فله میکس ویژه اسپرسو',
     description:
       'ترکیبی اقتصادی و باکیفیت از دانه‌های مرغوب عربیکا و روبوستا با طعم یاد متعادل و قیمتی فراتر از انتظار. ایده‌آل برای مصارف روزانه خانگی، کافه‌ها و ادارات.',
-    stockGrams: DEFAULT_STOCK_GRAMS,
+    stockArabicaGrams: DEFAULT_STOCK_ARABICA_GRAMS,
+    stockRobustaGrams: DEFAULT_STOCK_ROBUSTA_GRAMS,
+    allowCustomWeight: true,
+    minCustomWeightGrams: DEFAULT_MIN_CUSTOM_WEIGHT_GRAMS,
+    maxCustomWeightGrams: DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS,
     isActive: true,
   });
 
@@ -76,6 +119,174 @@ async function main() {
     pricePerKgArabica: DEFAULT_PRODUCT_PRICING.pricePerKgArabica,
     pricePerKgRobusta: DEFAULT_PRODUCT_PRICING.pricePerKgRobusta,
   });
+
+  await db.insert(espressoWeightOptions).values([
+    {
+      id: 'wopt_500',
+      productId: mainProductId,
+      weightGrams: 500,
+      label: 'نیم کیلو (۵۰۰ گرم)',
+      isActive: true,
+      sortOrder: 0,
+    },
+    {
+      id: 'wopt_1000',
+      productId: mainProductId,
+      weightGrams: 1000,
+      label: '۱ کیلوگرم',
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      id: 'wopt_2000',
+      productId: mainProductId,
+      weightGrams: 2000,
+      label: '۲ کیلوگرم',
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      id: 'wopt_5000',
+      productId: mainProductId,
+      weightGrams: 5000,
+      label: '۵ کیلوگرم',
+      isActive: true,
+      sortOrder: 3,
+    },
+  ]);
+
+  await db.insert(espressoBlendOptions).values(
+    STATIC_BLENDS.map((b, idx) => ({
+      id: `bopt_${idx + 1}`,
+      productId: mainProductId,
+      title: b.value,
+      description: b.desc,
+      arabicaPct: b.profile.arabica,
+      robustaPct: b.profile.robusta,
+      caffeine: b.profile.caffeine,
+      body: b.profile.body,
+      aroma: b.profile.aroma,
+      tasteNote: b.profile.label,
+      isActive: true,
+      sortOrder: idx,
+    })),
+  );
+
+  await db.insert(espressoGrindOptions).values(
+    STATIC_GRINDS.map((g, idx) => ({
+      id: `gopt_${idx + 1}`,
+      productId: mainProductId,
+      title: g.value,
+      description: g.desc,
+      isActive: true,
+      sortOrder: idx,
+    })),
+  );
+
+  await db.insert(catalogItems).values([
+    {
+      id: 'cat_inst_gold_200',
+      sectionId: STORE_SECTION_IDS.instant,
+      title: 'قهوه فوری گلد ویژه',
+      subtitle: 'فریز درای معطر با تلخی ملایم',
+      description:
+        'قهوه فوری گلد با بافت کریستالی، عطر لطیف و حلالیت سریع در آب داغ و شیر. مناسب مصرف روزانه خانه و محیط کار.',
+      unitLabel: 'شیشه ۲۰۰ گرمی',
+      price: 490000,
+      stockCount: 40,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: 'پرفروش',
+      isFeatured: true,
+      isActive: true,
+      sortOrder: 0,
+    },
+    {
+      id: 'cat_inst_classic_200',
+      sectionId: STORE_SECTION_IDS.instant,
+      title: 'قهوه فوری کلاسیک',
+      subtitle: 'طعمی گرم، گیرا و اقتصادی',
+      description:
+        'انتخاب محبوب طرفداران قهوه فوری با کافئین متعادل و طعم کلاسیک برشته.',
+      unitLabel: 'بسته ۲۰۰ گرمی',
+      price: 360000,
+      stockCount: 55,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: 'اقتصادی',
+      isFeatured: true,
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      id: 'cat_inst_mix_20',
+      sectionId: STORE_SECTION_IDS.instant,
+      title: 'کافی‌میکس ۳ در ۱ کافه راز',
+      subtitle: 'شیرین و خامه‌ای، آماده در ۱۰ ثانیه',
+      description:
+        'ترکیب متعادل قهوه فوری، خامه غیرلبنی و شکر با غلظت عالی برای همراهی در سفر و محل کار.',
+      unitLabel: 'بسته ۲۰ عددی',
+      price: 290000,
+      stockCount: 60,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: null,
+      isFeatured: true,
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      id: 'cat_pow_hotchoc_500',
+      sectionId: STORE_SECTION_IDS.powders,
+      title: 'پودر هات‌چاکلت ویژه کافه‌ای',
+      subtitle: 'غلیظ با عطر کاکائوی خالص',
+      description:
+        'پودر هات‌چاکلت با بافت مخملی و طعم غنی کاکائو، مناسب سرو با شیر داغ یا آب جوش.',
+      unitLabel: 'بسته ۵۰۰ گرمی',
+      price: 380000,
+      stockCount: 30,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: 'ویژه',
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 0,
+    },
+    {
+      id: 'cat_pow_cappuccino_500',
+      sectionId: STORE_SECTION_IDS.powders,
+      title: 'پودر کاپوچینو فوم‌دار',
+      subtitle: 'کف ضخیم و رایحه دلپذیر قهوه',
+      description:
+        'پودر کاپوچینو فوری با فوم خامه‌ای پایدار و عطر متعادل برای پذیرایی سریع.',
+      unitLabel: 'بسته ۵۰۰ گرمی',
+      price: 340000,
+      stockCount: 30,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: null,
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      id: 'cat_pow_masala_500',
+      sectionId: STORE_SECTION_IDS.powders,
+      title: 'پودر چای ماسالا معطر',
+      subtitle: 'ادویه هندی اصیل و طبع گرم',
+      description:
+        'ترکیبی خوش‌عطر از دارچین، هل، زنجبیل، میخک و چای سیاه با بافت کرمی و آرام‌بخش.',
+      unitLabel: 'بسته ۵۰۰ گرمی',
+      price: 410000,
+      stockCount: 25,
+      trackStock: true,
+      imageUrl: null,
+      badgeText: 'جدید',
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 2,
+    },
+  ]);
 
   await db.insert(users).values([
     {
@@ -99,6 +310,7 @@ async function main() {
       id: 'cp_direct_spring',
       code: 'SPRING10',
       type: 'product_direct',
+      scope: 'espresso',
       discountType: 'percentage',
       discountValue: 10,
       productId: mainProductId,
@@ -109,6 +321,7 @@ async function main() {
       id: 'cp_cond_bulk',
       code: 'BULK5KG',
       type: 'conditional',
+      scope: 'espresso',
       discountType: 'percentage',
       discountValue: 15,
       minWeightGrams: 5000,
@@ -120,6 +333,7 @@ async function main() {
       id: 'cp_user_code_raz',
       code: 'RAZ2026',
       type: 'user_code',
+      scope: 'all',
       discountType: 'fixed',
       discountValue: 50000,
       isActive: true,
@@ -166,22 +380,38 @@ async function main() {
     {
       id: 'item_9824_1',
       orderId: 'ORD-9824',
+      itemType: 'custom_blend',
+      sectionId: STORE_SECTION_IDS.espresso,
       productId: mainProductId,
+      catalogItemId: null,
+      itemTitle: 'قهوه فله میکس ویژه اسپرسو',
+      unitLabel: '۱,۰۰۰ گرم',
       weightGrams: 1000,
       quantity: 2,
       blend: '۵۰٪ روبوستا / ۵۰٪ عربیکا',
       grind: 'آسیاب اسپرسو (دستگاه برقی)',
-      price: 1800000,
+      arabicaPctSnapshot: 50,
+      robustaPctSnapshot: 50,
+      unitPrice: 1800000,
+      lineTotal: 3600000,
     },
     {
       id: 'item_7612_1',
       orderId: 'ORD-7612',
+      itemType: 'custom_blend',
+      sectionId: STORE_SECTION_IDS.espresso,
       productId: mainProductId,
+      catalogItemId: null,
+      itemTitle: 'قهوه فله میکس ویژه اسپرسو',
+      unitLabel: '۵۰۰ گرم',
       weightGrams: 500,
       quantity: 2,
       blend: '۱۰۰٪ عربیکا',
       grind: 'دانه کامل (آسیاب نشده)',
-      price: 990000,
+      arabicaPctSnapshot: 100,
+      robustaPctSnapshot: 0,
+      unitPrice: 990000,
+      lineTotal: 1980000,
     },
   ]);
 
@@ -249,13 +479,9 @@ async function main() {
       key: 'other_cities_delivery_fee',
       value: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
     },
-    {
-      key: 'free_shipping_min_weight_grams',
-      value: DEFAULT_FREE_SHIPPING_MIN_WEIGHT_GRAMS,
-    },
   ]);
 
-  console.log('✅ Cafe Raz database seeded successfully!');
+  console.log('✅ Cafe Raz v2 database seeded successfully!');
 }
 
 main()

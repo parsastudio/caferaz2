@@ -6,8 +6,6 @@ import {
   Check,
   AlertCircle,
   RotateCcw,
-  Truck,
-  Sparkles,
 } from 'lucide-vue-next';
 
 definePageMeta({
@@ -26,12 +24,12 @@ const { data, status, error, refresh } = await useFetch<{
 
 const arabicaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgArabica);
 const robustaRaw = ref<number>(DEFAULT_PRODUCT_PRICING.pricePerKgRobusta);
-const stockKg = ref<number>(DEFAULT_STOCK_GRAMS / 1000);
-const expectedStockGrams = ref<number | undefined>(undefined);
+const stockArabicaKg = ref<number>(DEFAULT_STOCK_ARABICA_GRAMS / 1000);
+const stockRobustaKg = ref<number>(DEFAULT_STOCK_ROBUSTA_GRAMS / 1000);
+const expectedStockArabicaGrams = ref<number | undefined>(undefined);
+const expectedStockRobustaGrams = ref<number | undefined>(undefined);
 const tehranDeliveryFee = ref<number>(DEFAULT_TEHRAN_DELIVERY_FEE);
 const otherCitiesDeliveryFee = ref<number>(DEFAULT_OTHER_CITIES_DELIVERY_FEE);
-const isFreeShippingEnabled = ref<boolean>(false);
-const freeShippingMinKg = ref<number>(3);
 const roastDaysAgo = ref<number | ''>('');
 const isSubmitting = ref(false);
 
@@ -42,19 +40,14 @@ function syncFormFromProduct(product: ProductDto) {
   robustaRaw.value =
     product.pricing?.pricePerKgRobusta ??
     DEFAULT_PRODUCT_PRICING.pricePerKgRobusta;
-  stockKg.value = Number((product.stockGrams / 1000).toFixed(3));
-  expectedStockGrams.value = product.stockGrams;
+  stockArabicaKg.value = Number((product.stockArabicaGrams / 1000).toFixed(3));
+  stockRobustaKg.value = Number((product.stockRobustaGrams / 1000).toFixed(3));
+  expectedStockArabicaGrams.value = product.stockArabicaGrams;
+  expectedStockRobustaGrams.value = product.stockRobustaGrams;
   tehranDeliveryFee.value =
     product.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE;
   otherCitiesDeliveryFee.value =
     product.otherCitiesDeliveryFee ?? DEFAULT_OTHER_CITIES_DELIVERY_FEE;
-  isFreeShippingEnabled.value = Boolean(
-    product.freeShippingMinWeightGrams &&
-      product.freeShippingMinWeightGrams >= 500,
-  );
-  freeShippingMinKg.value = product.freeShippingMinWeightGrams
-    ? Number((product.freeShippingMinWeightGrams / 1000).toFixed(3))
-    : 3;
   const days = calculateDaysAgoFromGregorian(product.lastRoastDate);
   roastDaysAgo.value =
     days !== null && days >= 0 && days <= 3650 ? days : '';
@@ -75,14 +68,6 @@ const roastPresets = [
   { label: '۳ روز پیش', days: 3 },
   { label: '۱ هفته پیش', days: 7 },
   { label: '۲ هفته پیش', days: 14 },
-];
-
-const freeShippingWeightPresets = [
-  { label: '۱ کیلوگرم', kg: 1 },
-  { label: '۲ کیلوگرم', kg: 2 },
-  { label: '۳ کیلوگرم', kg: 3 },
-  { label: '۵ کیلوگرم', kg: 5 },
-  { label: '۱۰ کیلوگرم', kg: 10 },
 ];
 
 const currentGregorianDate = computed(() =>
@@ -138,7 +123,8 @@ async function handleSubmit() {
   if (
     arabicaRaw.value <= 0 ||
     robustaRaw.value <= 0 ||
-    stockKg.value < 0 ||
+    stockArabicaKg.value < 0 ||
+    stockRobustaKg.value < 0 ||
     tehranDeliveryFee.value < 0 ||
     otherCitiesDeliveryFee.value < 0
   ) {
@@ -146,18 +132,10 @@ async function handleSubmit() {
     return;
   }
 
-  if (isFreeShippingEnabled.value && freeShippingMinKg.value < 0.5) {
-    toast.error('حداقل وزن ارسال رایگان باید حداقل ۰.۵ کیلوگرم (۵۰۰ گرم) باشد.');
-    return;
-  }
-
-  const computedFreeMinGrams = isFreeShippingEnabled.value
-    ? Math.round(freeShippingMinKg.value * 1000)
-    : null;
-
   isSubmitting.value = true;
   try {
-    const nextStockGrams = Math.round(stockKg.value * 1000);
+    const nextStockArabicaGrams = Math.round(stockArabicaKg.value * 1000);
+    const nextStockRobustaGrams = Math.round(stockRobustaKg.value * 1000);
     const res = await $fetch<{ success: boolean; message: string }>(
       '/api/admin/pricing',
       {
@@ -166,25 +144,27 @@ async function handleSubmit() {
           productId: data.value.product.id,
           pricePerKgArabica: arabicaRaw.value,
           pricePerKgRobusta: robustaRaw.value,
-          stockGrams: nextStockGrams,
-          expectedStockGrams: expectedStockGrams.value,
+          stockArabicaGrams: nextStockArabicaGrams,
+          stockRobustaGrams: nextStockRobustaGrams,
+          expectedStockArabicaGrams: expectedStockArabicaGrams.value,
+          expectedStockRobustaGrams: expectedStockRobustaGrams.value,
           tehranDeliveryFee: tehranDeliveryFee.value,
           otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
-          freeShippingMinWeightGrams: computedFreeMinGrams,
           lastRoastDate: currentGregorianDate.value,
         },
       },
     );
 
-    expectedStockGrams.value = nextStockGrams;
+    expectedStockArabicaGrams.value = nextStockArabicaGrams;
+    expectedStockRobustaGrams.value = nextStockRobustaGrams;
 
     if (mainProduct.value && mainProduct.value.id === data.value.product.id) {
       mainProduct.value = {
         ...mainProduct.value,
-        stockGrams: Math.round(stockKg.value * 1000),
+        stockArabicaGrams: nextStockArabicaGrams,
+        stockRobustaGrams: nextStockRobustaGrams,
         tehranDeliveryFee: tehranDeliveryFee.value,
         otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
-        freeShippingMinWeightGrams: computedFreeMinGrams,
         lastRoastDate: currentGregorianDate.value,
         pricing: {
           pricePerKgArabica: arabicaRaw.value,
@@ -287,16 +267,29 @@ async function handleSubmit() {
               />
             </div>
 
-            <div class="space-y-2 text-right sm:col-span-2">
+            <div class="space-y-2 text-right">
               <label class="text-xs font-bold text-stone-300 block">
-                موجودی فیزیکی کل انبار (کیلوگرم):
+                موجودی دانه عربیکا (کیلوگرم):
               </label>
               <input
                 type="text"
                 inputmode="decimal"
-                :value="toPersianDigits(stockKg)"
+                :value="toPersianDigits(stockArabicaKg)"
                 class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
-                @input="stockKg = parseDecimalInput($event)"
+                @input="stockArabicaKg = parseDecimalInput($event)"
+              />
+            </div>
+
+            <div class="space-y-2 text-right">
+              <label class="text-xs font-bold text-stone-300 block">
+                موجودی دانه روبوستا (کیلوگرم):
+              </label>
+              <input
+                type="text"
+                inputmode="decimal"
+                :value="toPersianDigits(stockRobustaKg)"
+                class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
+                @input="stockRobustaKg = parseDecimalInput($event)"
               />
             </div>
 
@@ -324,84 +317,6 @@ async function handleSubmit() {
                 class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-2xl px-4 py-3 text-base text-gold-400 outline-none transition-all font-black text-center font-sans"
                 @input="otherCitiesDeliveryFee = parseNumberInput($event)"
               />
-            </div>
-
-            <!-- کارت هوشمند ارسال رایگان بر اساس وزن -->
-            <div
-              class="space-y-3.5 text-right sm:col-span-2 bg-stone-950/60 p-4 rounded-2xl border border-gold-500/20"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <div
-                    class="w-8 h-8 rounded-xl bg-gold-500/10 border border-gold-500/20 text-gold-400 flex items-center justify-center shrink-0"
-                  >
-                    <Truck class="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span
-                      class="text-xs font-black text-stone-100 flex items-center gap-1"
-                    >
-                      ارسال رایگان خودکار به ازای وزن خرید
-                      <Sparkles class="w-3 h-3 text-gold-500" />
-                    </span>
-                    <span class="text-[10px] text-stone-400 block mt-0.5">
-                      در صورت فعال‌سازی، سفارش‌هایی که مجموع وزنشان به این حد
-                      برسد رایگان ارسال می‌شوند.
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  :class="[
-                    'px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer shrink-0',
-                    isFreeShippingEnabled
-                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                      : 'bg-stone-900 text-stone-400 border-stone-800 hover:text-stone-200',
-                  ]"
-                  @click="isFreeShippingEnabled = !isFreeShippingEnabled"
-                >
-                  {{ isFreeShippingEnabled ? 'فعال ✓' : 'غیرفعال' }}
-                </button>
-              </div>
-
-              <div
-                v-if="isFreeShippingEnabled"
-                class="pt-2 border-t border-stone-850 space-y-3"
-              >
-                <div class="flex flex-wrap items-center gap-2">
-                  <button
-                    v-for="preset in freeShippingWeightPresets"
-                    :key="preset.kg"
-                    type="button"
-                    :class="[
-                      'text-xs px-3 py-1.5 rounded-xl border transition-all cursor-pointer font-bold',
-                      freeShippingMinKg === preset.kg
-                        ? 'bg-gold-500 text-stone-950 border-gold-500 shadow-sm font-black'
-                        : 'bg-stone-900 text-stone-300 border-stone-800 hover:border-stone-700',
-                    ]"
-                    @click="freeShippingMinKg = preset.kg"
-                  >
-                    {{ preset.label }}
-                  </button>
-
-                  <div
-                    class="flex items-center gap-1.5 bg-stone-900 border border-stone-800 px-2.5 py-1 rounded-xl mr-auto"
-                  >
-                    <span class="text-[11px] text-stone-400">حداقل وزن:</span>
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      :value="toPersianDigits(freeShippingMinKg)"
-                      class="w-16 text-center bg-stone-950 border border-stone-800 focus:border-gold-500 rounded-lg py-1 text-xs text-gold-400 outline-none font-black font-sans"
-                      @input="freeShippingMinKg = parseDecimalInput($event)"
-                    />
-                    <span class="text-[11px] text-stone-300 font-bold">
-                      کیلوگرم
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <!-- انتخابگر تاریخ آخرین رست -->
