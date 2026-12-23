@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingBag, Sparkles } from 'lucide-vue-next';
+import { ShoppingBag } from 'lucide-vue-next';
 
 interface Props {
   finalPrice: number;
@@ -38,27 +38,24 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
   <Transition name="slide-up-spring">
     <div
       v-if="isVisible"
-      class="fixed bottom-0 left-0 right-0 z-40 lg:hidden p-3.5 bg-stone-950/95 backdrop-blur-xl border-t border-gold-500/20 shadow-2xl shadow-black/80"
+      class="fixed bottom-0 left-0 right-0 z-40 lg:hidden px-4 py-3 bg-canvas/95 backdrop-blur-md border-t border-hairline-strong"
       dir="rtl"
     >
       <div class="max-w-md mx-auto flex items-center justify-between gap-3">
         <div class="flex flex-col text-right">
-          <span
-            class="text-[10px] text-stone-400 font-bold flex items-center gap-1"
-          >
-            <Sparkles class="w-3 h-3 text-gold-500" />
+          <span class="text-[10px] text-ink-muted font-medium">
             {{ productCopy.pricePayableLabel }}
           </span>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-baseline gap-1.5 tabular-nums">
             <span
               v-if="hasDiscount"
-              class="text-[10px] text-stone-500 line-through font-sans"
+              class="text-[11px] text-ink-muted line-through"
             >
               {{ formatPersianNumber(basePrice) }}
             </span>
-            <span class="text-base font-black text-gold-400 font-sans">
+            <span class="text-base font-black text-ink">
               {{ formatPersianNumber(finalPrice) }}
-              <span class="text-[10px] font-bold text-stone-300">
+              <span class="text-[10px] font-normal text-ink-muted">
                 {{ productCopy.currency }}
               </span>
             </span>
@@ -66,16 +63,19 @@ const hasDiscount = computed(() => props.finalPrice < props.basePrice);
         </div>
 
         <BaseButton
+          size="default"
           :disabled="isOutOfStock"
-          class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-5 py-2.5 rounded-xl text-xs shadow-lg shadow-gold-500/10 flex items-center gap-1.5 shrink-0"
+          class="px-5 shrink-0"
           @click="emit('checkout')"
         >
-          <ShoppingBag class="w-4 h-4" />
-          {{
-            isOutOfStock
-              ? productCopy.mobileOutOfStockButton
-              : 'افزودن به سبد'
-          }}
+          <ShoppingBag class="w-4 h-4" :stroke-width="1.8" />
+          <span>
+            {{
+              isOutOfStock
+                ? productCopy.mobileOutOfStockButton
+                : 'افزودن به سبد'
+            }}
+          </span>
         </BaseButton>
       </div>
     </div>

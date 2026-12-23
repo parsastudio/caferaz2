@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, HelpCircle } from 'lucide-vue-next';
+import { Plus, Minus } from 'lucide-vue-next';
 
 interface Props {
   header?: SiteFaqHeader;
@@ -22,48 +22,45 @@ function toggleAccordion(index: number) {
   <section
     v-if="faqs && faqs.length > 0"
     id="faq"
-    class="w-full max-w-4xl mx-auto px-4 py-10 sm:py-16 text-right"
+    class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-right"
     dir="rtl"
   >
-    <div class="text-center mb-8 sm:mb-12">
-      <span
-        class="text-[10px] bg-gold-500/10 border border-gold-500/20 text-gold-400 px-3 py-1 rounded-full font-black tracking-widest uppercase"
-      >
-        {{ header.badge }}
-      </span>
-      <h2 class="text-xl md:text-3xl font-black text-stone-100 mt-3">
+    <div class="mb-10 sm:mb-12 space-y-2.5">
+      <div class="flex items-center gap-3 text-[11px] font-semibold text-brass">
+        <span class="w-6 h-px bg-brass/70" aria-hidden="true" />
+        <span>{{ header.badge }}</span>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-black text-ink">
         {{ header.title }}
       </h2>
-      <p class="text-xs md:text-sm text-stone-400 leading-relaxed mt-2">
+      <p class="text-xs sm:text-sm text-ink-muted leading-7 max-w-xl">
         {{ header.description }}
       </p>
     </div>
 
-    <div class="space-y-3">
-      <div
-        v-for="(faq, index) in faqs"
-        :key="faq.id"
-        class="border border-stone-900/80 bg-stone-900/10 rounded-2xl overflow-hidden transition-colors duration-200"
-      >
+    <div class="divide-y divide-hairline border-y border-hairline">
+      <div v-for="(faq, index) in faqs" :key="faq.id">
         <button
           type="button"
-          class="w-full flex items-center justify-between p-4 sm:p-5 text-right font-bold text-xs sm:text-sm text-stone-200 hover:text-gold-400 focus:outline-none cursor-pointer transition-colors gap-2"
+          class="w-full flex items-center justify-between py-5 text-right font-bold text-sm text-ink-soft hover:text-ink focus:outline-none cursor-pointer transition-colors gap-4"
           :aria-expanded="activeIndex === index"
           @click="toggleAccordion(index)"
         >
-          <span class="flex items-center gap-2.5 sm:gap-3 text-right">
-            <HelpCircle
-              class="w-4 h-4 text-gold-500 shrink-0 mt-0.5 sm:mt-0"
-            />
+          <span class="flex items-baseline gap-3.5 text-right">
+            <span class="text-[11px] font-semibold text-brass/80 tabular-nums shrink-0">
+              {{ formatMenuIndex(index) }}
+            </span>
             <span>{{ faq.question }}</span>
           </span>
-          <ChevronDown
-            :class="[
-              'w-4 h-4 text-stone-500 transition-transform duration-300 shrink-0',
-              activeIndex === index
-                ? 'rotate-180 text-gold-500'
-                : '',
-            ]"
+          <Minus
+            v-if="activeIndex === index"
+            class="w-4 h-4 text-brass shrink-0"
+            :stroke-width="1.75"
+          />
+          <Plus
+            v-else
+            class="w-4 h-4 text-ink-muted shrink-0"
+            :stroke-width="1.75"
           />
         </button>
 
@@ -76,9 +73,7 @@ function toggleAccordion(index: number) {
           ]"
         >
           <div class="overflow-hidden">
-            <div
-              class="px-4 pb-4 pt-1 sm:px-5 sm:pb-5 text-xs sm:text-sm text-stone-400 leading-relaxed border-t border-stone-950/20 pr-7 sm:mr-7"
-            >
+            <div class="pb-6 pr-8 text-xs sm:text-sm text-ink-muted leading-7 max-w-2xl">
               {{ faq.answer }}
             </div>
           </div>

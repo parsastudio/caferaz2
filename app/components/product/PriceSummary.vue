@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingBag, Percent, Sparkles, Flame } from 'lucide-vue-next';
+import { ShoppingBag, Flame } from 'lucide-vue-next';
 
 interface Props {
   basePrice: number;
@@ -26,48 +26,34 @@ const discountPercent = computed(() =>
 </script>
 
 <template>
-  <div
-    class="relative overflow-hidden p-4 sm:p-6 border border-stone-800/90 bg-stone-900/30 rounded-2xl space-y-3.5 sm:space-y-4 shadow-2xl shadow-black/80 ring-1 ring-white/5"
-  >
-    <div
-      class="absolute top-0 right-0 w-32 h-32 bg-gold-500/5 rounded-full blur-2xl pointer-events-none"
-    />
-
-    <div
-      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 relative z-10"
-    >
-      <div class="space-y-0.5 text-right">
-        <span class="text-xs font-bold text-stone-300 flex items-center gap-1">
-          <Sparkles class="w-3.5 h-3.5 text-gold-500 shrink-0" />
+  <div class="pt-6 border-t-2 border-brass/70 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1 text-right">
+        <span class="text-xs font-semibold text-ink-soft block">
           {{ productCopy.pricePayableLabel }}
         </span>
-        <span class="text-[10px] font-bold block text-stone-400">
-          امکان پرداخت در محل در تهران و ارسال پست پیشتاز به سراسر کشور
+        <span class="text-[11px] text-ink-muted block">
+          پرداخت در محل در تهران و ارسال با پست پیشتاز به سراسر کشور
         </span>
       </div>
 
-      <div
-        class="flex items-center justify-between sm:justify-end sm:flex-col sm:items-end gap-1 w-full sm:w-auto pt-1 sm:pt-0 border-t border-stone-850/60 sm:border-t-0"
-      >
-        <div v-if="hasDiscount" class="flex items-center gap-1.5">
-          <span class="text-[11px] text-stone-500 line-through font-sans">
+      <div class="flex sm:flex-col items-baseline sm:items-end justify-between gap-1.5">
+        <div v-if="hasDiscount" class="inline-flex items-center gap-2 text-xs">
+          <span class="text-ink-muted line-through tabular-nums">
             {{ formatPersianNumber(basePrice) }}
           </span>
-          <span
-            class="text-[9px] sm:text-[10px] bg-red-500/10 border border-red-500/20 text-red-400 px-1.5 py-0.5 rounded-md font-bold flex items-center gap-0.5"
-          >
-            <Percent class="w-2.5 h-2.5" />
-            {{ toPersianDigits(discountPercent) }}٪
-            {{ productCopy.discountBadge }}
+          <span class="text-emerald-400 font-semibold tabular-nums">
+            {{ toPersianDigits(discountPercent) }}٪ {{ productCopy.discountBadge }}
           </span>
         </div>
+
         <Transition name="pop-scale" mode="out-in">
           <div
             :key="finalPrice"
-            class="text-xl sm:text-2xl lg:text-3xl font-black text-gold-400 font-sans tracking-tight"
+            class="text-2xl sm:text-3xl font-black text-ink tabular-nums tracking-tight"
           >
             {{ formatPersianNumber(finalPrice) }}
-            <span class="text-xs sm:text-sm font-bold text-stone-400">
+            <span class="text-xs font-medium text-ink-muted mr-1">
               {{ productCopy.currency }}
             </span>
           </div>
@@ -77,27 +63,26 @@ const discountPercent = computed(() =>
 
     <div
       v-if="roastInfo"
-      class="flex items-center justify-between bg-stone-950/70 border border-gold-500/20 px-3.5 py-2 rounded-xl text-xs text-stone-300 relative z-10"
+      class="flex items-center justify-between text-xs border-y border-hairline py-2.5 text-ink-muted"
     >
-      <span class="flex items-center gap-1.5 font-bold text-gold-400">
-        <Flame
-          class="w-3.5 h-3.5 text-gold-500 fill-gold-500/20 animate-pulse"
-        />
+      <span class="inline-flex items-center gap-1.5 text-brass font-semibold">
+        <Flame class="w-3.5 h-3.5" :stroke-width="1.75" />
         {{ roastInfo.freshnessLabel }}
       </span>
-      <span class="text-[11px] text-stone-400 font-sans">
+      <span class="tabular-nums">
         {{ toPersianDigits(roastInfo.formattedDate) }}
       </span>
     </div>
 
     <BaseButton
+      size="lg"
       :disabled="isOutOfStock"
       :variant="isOutOfStock ? 'secondary' : 'default'"
-      class="w-full py-6 text-sm md:text-base font-black rounded-xl shadow-lg disabled:bg-stone-800 disabled:text-stone-500 relative z-10"
+      class="w-full h-12 text-sm font-bold"
       @click="emit('checkout')"
     >
-      <ShoppingBag class="w-5 h-5 ml-2" />
-      {{ isOutOfStock ? productCopy.outOfStockButton : 'افزودن به سبد خرید' }}
+      <ShoppingBag class="w-4 h-4 ml-1" :stroke-width="1.8" />
+      <span>{{ isOutOfStock ? productCopy.outOfStockButton : 'افزودن به سبد خرید' }}</span>
     </BaseButton>
   </div>
 </template>

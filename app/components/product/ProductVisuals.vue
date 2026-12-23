@@ -13,83 +13,72 @@ const props = withDefaults(defineProps<Props>(), {
   imageUrl: null,
 });
 
-const imgError = ref(false);
+const activeSrc = computed(() => props.imageUrl || '/landing-page-main-pic.webp');
+const failedUrls = ref<Record<string, boolean>>({});
+const imgError = computed(() => Boolean(failedUrls.value[activeSrc.value]));
 
-watch(
-  () => props.imageUrl,
-  () => {
-    imgError.value = false;
-  },
-);
+function markFailed() {
+  failedUrls.value = { ...failedUrls.value, [activeSrc.value]: true };
+}
 </script>
 
 <template>
   <div class="space-y-4">
-    <div
-      class="relative aspect-square rounded-2xl overflow-hidden bg-stone-900/90 border border-stone-800/90 shadow-2xl shadow-black/80 ring-1 ring-white/5"
-    >
+    <div class="relative aspect-square rounded-xl overflow-hidden bg-surface">
       <div
         v-if="ratingLabel"
-        class="absolute top-4 right-4 z-10 bg-stone-950/80 border border-stone-800/80 text-gold-400 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 backdrop-blur-md shadow-sm"
+        class="absolute top-4 right-4 z-10 bg-paper/95 text-paper-ink px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm tabular-nums"
       >
-        <Star class="w-3.5 h-3.5 fill-gold-500 text-gold-500" />
+        <Star class="w-3 h-3 fill-paper-ink text-paper-ink" />
         <span>{{ ratingLabel }}</span>
       </div>
 
       <img
         v-if="!imgError"
-        :src="props.imageUrl || '/landing-page-main-pic.webp'"
+        :src="activeSrc"
         :alt="productName"
         width="800"
         height="800"
         class="w-full h-full object-cover"
         loading="eager"
         fetchpriority="high"
-        @error="imgError = true"
+        @error="markFailed"
       />
       <div
         v-else
-        class="w-full h-full bg-gradient-to-br from-stone-900 to-stone-950 flex flex-col items-center justify-center text-stone-600 gap-2 p-6 text-center"
+        class="w-full h-full bg-paper text-paper-ink flex flex-col justify-between p-8"
       >
-        <Flame class="w-16 h-16 text-gold-500 animate-pulse" />
-        <span class="text-stone-300 font-black text-lg mt-2">
-          {{ productName }}
-        </span>
-        <span class="text-xs text-stone-500">
-          {{ heroCopy.fallbackVisualText }}
-        </span>
+        <div class="flex items-center justify-between text-[11px] font-bold border-b border-paper-ink/15 pb-3">
+          <span>برشته‌کاری کافه راز</span>
+          <span>ESPRESSO / 01</span>
+        </div>
+        <div class="space-y-2">
+          <Flame class="w-7 h-7 text-paper-ink/60" :stroke-width="1.5" />
+          <p class="text-2xl font-black leading-snug">{{ productName }}</p>
+          <p class="text-xs text-paper-ink/65">{{ heroCopy.fallbackVisualText }}</p>
+        </div>
+        <div class="text-[11px] font-semibold border-t border-paper-ink/15 pt-3 text-paper-ink/70">
+          ترکیب و آسیاب اختصاصی پیش از ارسال
+        </div>
       </div>
     </div>
 
-    <div
-      class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center bg-stone-900/30 p-2 sm:p-3 rounded-xl border border-stone-850/80"
-    >
-      <div class="flex flex-col items-center justify-center p-1">
-        <Truck class="w-4 h-4 text-gold-500 mb-1" :stroke-width="1.5" />
-        <span
-          class="text-[10px] sm:text-[11px] font-bold text-stone-300 leading-tight"
-        >
+    <div class="grid grid-cols-3 border-y border-hairline divide-x divide-x-reverse divide-hairline py-3.5 text-center">
+      <div class="flex flex-col items-center justify-center px-2 gap-1.5">
+        <Truck class="w-4 h-4 text-brass" :stroke-width="1.5" />
+        <span class="text-[10px] sm:text-[11px] font-medium text-ink-soft leading-tight">
           {{ heroCopy.fastShippingText }}
         </span>
       </div>
-      <div
-        class="flex flex-col items-center justify-center p-1 border-x border-stone-800/80"
-      >
-        <ShieldCheck
-          class="w-4 h-4 text-emerald-400 mb-1"
-          :stroke-width="1.5"
-        />
-        <span
-          class="text-[10px] sm:text-[11px] font-bold text-stone-300 leading-tight"
-        >
+      <div class="flex flex-col items-center justify-center px-2 gap-1.5">
+        <ShieldCheck class="w-4 h-4 text-emerald-400" :stroke-width="1.5" />
+        <span class="text-[10px] sm:text-[11px] font-medium text-ink-soft leading-tight">
           {{ heroCopy.qualityGuaranteeText }}
         </span>
       </div>
-      <div class="flex flex-col items-center justify-center p-1">
-        <ShieldCheck class="w-4 h-4 text-amber-500 mb-1" :stroke-width="1.5" />
-        <span
-          class="text-[10px] sm:text-[11px] font-bold text-stone-300 leading-tight"
-        >
+      <div class="flex flex-col items-center justify-center px-2 gap-1.5">
+        <ShieldCheck class="w-4 h-4 text-ink-muted" :stroke-width="1.5" />
+        <span class="text-[10px] sm:text-[11px] font-medium text-ink-soft leading-tight">
           {{ heroCopy.sealedPackageText }}
         </span>
       </div>

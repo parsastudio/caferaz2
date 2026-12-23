@@ -94,17 +94,15 @@ function handleClose() {
     @update:open="handleClose"
   >
     <div class="space-y-2 text-right">
-      <h3
-        class="text-lg md:text-xl font-bold text-gold-500 flex items-center gap-2"
-      >
-        <MessageSquare class="w-5 h-5 md:w-6 md:h-6" />
+      <h3 class="text-lg font-bold text-ink flex items-center gap-2">
+        <MessageSquare class="w-4 h-4 text-brass" :stroke-width="1.75" />
         {{
           replyParentId
             ? productCopy.replyCommentModalTitle
             : productCopy.newCommentModalTitle
         }}
       </h3>
-      <p class="text-xs md:text-sm text-stone-400">
+      <p class="text-xs text-ink-muted">
         {{ productCopy.commentModalDesc }}
       </p>
     </div>
@@ -146,10 +144,10 @@ function handleClose() {
           :disabled="isSubmitting"
           :placeholder="productCopy.commentNamePlaceholder"
           :class="[
-            'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all text-right',
+            'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3 py-2.5 text-sm text-ink outline-none transition-colors text-right',
             fieldErrors.firstName
-              ? 'border-destructive/60 focus:border-destructive'
-              : 'border-stone-800 focus:border-gold-500 focus:ring-gold-500',
+              ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+              : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
           ]"
         />
         <p
@@ -171,10 +169,10 @@ function handleClose() {
           :disabled="isSubmitting"
           :placeholder="productCopy.commentPhonePlaceholder"
           :class="[
-            'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all text-left font-sans',
+            'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3 py-2.5 text-sm text-ink outline-none transition-colors text-left tabular-nums',
             fieldErrors.phone
-              ? 'border-destructive/60 focus:border-destructive'
-              : 'border-stone-800 focus:border-gold-500 focus:ring-gold-500',
+              ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+              : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
           ]"
         />
         <p
@@ -187,12 +185,12 @@ function handleClose() {
 
       <div
         v-if="!replyParentId"
-        class="space-y-1.5 text-right bg-stone-950/40 p-4 rounded-xl border border-stone-800/50"
+        class="space-y-2 text-right py-3 border-y border-hairline"
       >
-        <label class="text-xs md:text-sm font-bold text-stone-300 block mb-2">
+        <label class="text-xs font-semibold text-ink-soft block">
           {{ productCopy.commentRatingLabel }}
         </label>
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2">
           <button
             v-for="star in [1, 2, 3, 4, 5]"
             :key="star"
@@ -200,15 +198,15 @@ function handleClose() {
             :disabled="isSubmitting"
             :aria-label="`امتیاز ${star} از ۵`"
             :aria-pressed="rating === star"
-            class="transition-transform active:scale-90 hover:scale-110 cursor-pointer focus:outline-none"
+            class="transition-transform active:scale-95 cursor-pointer focus:outline-none"
             @click="rating = star"
           >
             <Star
               :class="[
-                'w-8 h-8 md:w-9 md:h-9 transition-colors',
+                'w-7 h-7 transition-colors',
                 star <= rating
-                  ? 'fill-gold-500 text-gold-500'
-                  : 'text-stone-700 hover:text-stone-500',
+                  ? 'fill-brass text-brass'
+                  : 'text-hairline-strong hover:text-ink-muted',
               ]"
             />
           </button>
@@ -226,10 +224,10 @@ function handleClose() {
           :disabled="isSubmitting"
           :placeholder="productCopy.commentTextPlaceholder"
           :class="[
-            'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all resize-none text-right leading-relaxed',
+            'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3 py-2.5 text-sm text-ink outline-none transition-colors resize-none text-right leading-relaxed',
             fieldErrors.commentText
-              ? 'border-destructive/60 focus:border-destructive'
-              : 'border-stone-800 focus:border-gold-500 focus:ring-gold-500',
+              ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+              : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
           ]"
         />
         <p

@@ -29,52 +29,44 @@ function resolveIcon(name: string): Component {
 
 <template>
   <section
-    class="w-full max-w-7xl mx-auto px-4 py-10 sm:py-16 text-right"
+    class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 border-t border-hairline text-right"
     dir="rtl"
   >
-    <div class="text-center md:text-right max-w-2xl mb-8 sm:mb-12">
-      <span
-        class="text-[10px] bg-gold-500/10 border border-gold-500/20 text-gold-400 px-3 py-1 rounded-full font-black tracking-widest uppercase"
-      >
-        {{ content.badge }}
-      </span>
-      <h2 class="text-xl md:text-3xl font-black text-stone-100 mt-2.5 sm:mt-3">
+    <div class="max-w-xl mb-12 sm:mb-14 space-y-3">
+      <div class="flex items-center gap-3 text-[11px] font-semibold text-brass">
+        <span class="w-6 h-px bg-brass/70" aria-hidden="true" />
+        <span>{{ content.badge }}</span>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-black text-ink">
         {{ content.title }}
       </h2>
-      <p
-        class="text-xs md:text-sm text-stone-400 leading-relaxed mt-1.5 sm:mt-2"
-      >
+      <p class="text-xs sm:text-sm text-ink-muted leading-7">
         {{ content.description }}
       </p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
       <div
-        v-for="usp in content.items"
+        v-for="(usp, idx) in content.items"
         :key="usp.id"
-        class="bg-stone-900/25 border border-stone-850/80 hover:border-stone-700/80 p-5 rounded-2xl transition-all duration-200 group flex flex-col justify-between shadow-sm"
+        class="pt-5 border-t border-hairline-strong/80 space-y-3.5"
       >
-        <div class="space-y-3.5">
-          <div
-            class="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-500/20 text-gold-400 flex items-center justify-center group-hover:border-gold-500/40 transition-all"
-          >
-            <component
-              :is="resolveIcon(usp.icon)"
-              class="w-4 h-4"
-              :stroke-width="1.75"
-            />
-          </div>
-          <div class="space-y-1.5">
-            <h3
-              class="text-sm font-black text-stone-200 group-hover:text-gold-400 transition-colors"
-            >
-              {{ usp.title }}
-            </h3>
-            <p class="text-xs text-stone-400 leading-relaxed">
-              {{ usp.description }}
-            </p>
-          </div>
+        <div class="flex items-center justify-between">
+          <span class="text-2xl font-black text-ink-muted/35 tabular-nums leading-none">
+            {{ formatMenuIndex(idx) }}
+          </span>
+          <component
+            :is="resolveIcon(usp.icon)"
+            class="w-4 h-4 text-brass"
+            :stroke-width="1.6"
+          />
         </div>
+        <h3 class="text-sm font-bold text-ink">
+          {{ usp.title }}
+        </h3>
+        <p class="text-xs text-ink-muted leading-7">
+          {{ usp.description }}
+        </p>
       </div>
     </div>
   </section>

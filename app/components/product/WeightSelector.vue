@@ -33,36 +33,33 @@ function handleCustomInput(event: Event) {
 </script>
 
 <template>
-  <div class="space-y-3.5">
-    <label
-      class="text-sm font-black text-stone-300 flex items-center gap-2"
-    >
-      <span
-        class="w-5 h-5 rounded-md bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center text-xs font-black"
-      >
-        ۱
-      </span>
-      {{ productCopy.weightStepTitle }}
-    </label>
+  <section class="pt-7 border-t border-hairline space-y-4">
+    <div class="flex items-baseline gap-3">
+      <span class="text-xs font-bold text-brass tabular-nums">۰۱</span>
+      <h2 class="text-sm font-bold text-ink">
+        {{ productCopy.weightStepTitle }}
+      </h2>
+    </div>
 
-    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5">
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
       <button
         v-for="w in props.weights"
         :key="w.id"
         type="button"
         :aria-pressed="!isCustomWeight && selectedWeight === w.weightGrams"
         :class="[
-          'p-2.5 sm:px-4 sm:py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 cursor-pointer',
+          'px-4 py-2.5 rounded-lg border text-xs sm:text-[13px] font-semibold transition-colors inline-flex items-center justify-center sm:justify-start gap-2 cursor-pointer',
           !isCustomWeight && selectedWeight === w.weightGrams
-            ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
-            : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-400 hover:text-stone-200',
+            ? 'border-brass bg-brass/10 text-ink'
+            : 'border-hairline bg-surface/50 hover:border-hairline-strong text-ink-soft hover:text-ink',
         ]"
         @click="emit('selectPreset', w.weightGrams)"
       >
         <span>{{ w.label }}</span>
         <Check
           v-if="!isCustomWeight && selectedWeight === w.weightGrams"
-          class="w-3.5 h-3.5 text-gold-500 shrink-0"
+          class="w-3.5 h-3.5 text-brass shrink-0"
+          :stroke-width="2.2"
         />
       </button>
 
@@ -71,17 +68,18 @@ function handleCustomInput(event: Event) {
         type="button"
         :aria-pressed="isCustomWeight"
         :class="[
-          'col-span-2 sm:col-span-1 p-2.5 sm:px-4 sm:py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 cursor-pointer',
+          'col-span-2 sm:col-span-1 px-4 py-2.5 rounded-lg border text-xs sm:text-[13px] font-semibold transition-colors inline-flex items-center justify-center sm:justify-start gap-2 cursor-pointer',
           isCustomWeight
-            ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
-            : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-400 hover:text-stone-200',
+            ? 'border-brass bg-brass/10 text-ink'
+            : 'border-hairline bg-surface/50 hover:border-hairline-strong text-ink-soft hover:text-ink',
         ]"
         @click="emit('enableCustom')"
       >
         <span>{{ productCopy.customWeightLabel }}</span>
         <Check
           v-if="isCustomWeight"
-          class="w-3.5 h-3.5 text-gold-500 shrink-0"
+          class="w-3.5 h-3.5 text-brass shrink-0"
+          :stroke-width="2.2"
         />
       </button>
     </div>
@@ -89,36 +87,34 @@ function handleCustomInput(event: Event) {
     <Transition name="fade">
       <div
         v-if="props.allowCustomWeight && isCustomWeight"
-        class="mt-2.5 p-3.5 bg-stone-900/30 rounded-xl border border-stone-800/80 space-y-2"
+        class="pt-3 flex flex-wrap items-center gap-3 text-xs"
       >
-        <label for="custom-weight-input" class="text-xs font-bold text-stone-400 block">
-          وزن مورد نظر خود را به گرم (حداقل {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم) وارد کنید:
+        <label for="custom-weight-input" class="text-ink-muted font-medium">
+          وزن دلخواه (حداقل {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم):
         </label>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <input
-            id="custom-weight-input"
-            type="text"
-            inputmode="numeric"
-            :value="customWeightVal === 0 ? '' : customWeightVal.toString()"
-            class="bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none w-28 sm:w-32 text-center font-bold font-sans tabular-nums"
-            @input="handleCustomInput"
-            @blur="emit('blurCustom')"
-          />
-          <span class="text-xs sm:text-sm font-bold text-stone-300">
-            {{ productCopy.customWeightUnit }}
-          </span>
-          <span
-            v-if="customWeightVal >= props.minCustomWeightGrams"
-            class="text-xs text-stone-500 mr-auto font-sans"
-          >
-            ({{ productCopy.customWeightEquiv }}
-            {{ toPersianDigits((customWeightVal / 1000).toFixed(2).replace('.', '٫')) }} کیلوگرم)
-          </span>
-          <span v-else class="text-xs text-amber-400 mr-auto font-bold">
-            حداقل وزن مجاز {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم است
-          </span>
-        </div>
+        <input
+          id="custom-weight-input"
+          type="text"
+          inputmode="numeric"
+          :value="customWeightVal === 0 ? '' : customWeightVal.toString()"
+          class="bg-surface-sunken border border-hairline-strong focus:border-brass rounded-lg px-3 py-2 text-sm text-ink outline-none w-28 text-center font-bold tabular-nums"
+          @input="handleCustomInput"
+          @blur="emit('blurCustom')"
+        />
+        <span class="font-medium text-ink-soft">
+          {{ productCopy.customWeightUnit }}
+        </span>
+        <span
+          v-if="customWeightVal >= props.minCustomWeightGrams"
+          class="text-ink-muted mr-auto tabular-nums"
+        >
+          {{ productCopy.customWeightEquiv }}
+          {{ toPersianDigits((customWeightVal / 1000).toFixed(2).replace('.', '٫')) }} کیلوگرم
+        </span>
+        <span v-else class="text-amber-400 mr-auto font-medium">
+          حداقل وزن مجاز {{ formatPersianNumber(props.minCustomWeightGrams) }} گرم است
+        </span>
       </div>
     </Transition>
-  </div>
+  </section>
 </template>

@@ -13,24 +13,20 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center text-center py-12 px-4 space-y-5">
-    <div
-      class="w-16 h-16 rounded-3xl bg-gold-500/10 border border-gold-500/20 text-gold-400 flex items-center justify-center"
-    >
-      <ShoppingBag class="w-8 h-8" :stroke-width="1.5" />
-    </div>
+  <div class="flex flex-col items-center justify-center text-center py-16 px-4 space-y-5">
+    <ShoppingBag class="w-8 h-8 text-ink-muted/60" :stroke-width="1.35" />
     <div class="space-y-1.5">
-      <p class="text-sm font-black text-stone-100">سبد خرید شما فعلاً خالی است</p>
-      <p class="text-xs text-stone-400 leading-relaxed max-w-xs">
-        می‌توانید قهوه اسپرسو فله، قهوه فوری و سایر محصولات را در یک سفارش واحد انتخاب کنید.
+      <p class="text-sm font-bold text-ink">سبد خرید شما خالی است</p>
+      <p class="text-xs text-ink-muted leading-6 max-w-xs">
+        قهوه اسپرسو فله، قهوه فوری و نوشیدنی‌های گرم را می‌توانید در یک سفارش واحد ثبت کنید.
       </p>
     </div>
-    <div class="flex flex-wrap justify-center gap-2 pt-1">
+    <div class="w-full max-w-[240px] divide-y divide-hairline border-y border-hairline pt-0">
       <button
         v-for="section in activeSections"
         :key="section.id"
         type="button"
-        class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 hover:bg-gold-500 hover:text-stone-950 border border-stone-800 hover:border-gold-500 text-stone-200 transition-all cursor-pointer"
+        class="w-full py-2.5 text-xs font-semibold text-ink-soft hover:text-brass transition-colors cursor-pointer"
         @click="emit('navigate', section.slug === 'espresso' ? '/' : `/${section.slug}`)"
       >
         {{ section.title }}

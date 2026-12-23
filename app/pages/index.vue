@@ -299,63 +299,43 @@ useHead({
     <!-- ۲. حالت خطا همراه با دکمه تلاش مجدد (اصل قرمز ۱۱) -->
     <div
       v-else-if="error && !mainProduct"
-      class="max-w-lg mx-auto my-20 p-8 bg-stone-900/40 border border-stone-800 rounded-3xl text-center space-y-4"
+      class="max-w-md mx-auto my-24 px-4 py-12 border-y border-hairline text-center space-y-4"
     >
-      <div
-        class="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center mx-auto"
-      >
-        <AlertCircle class="w-7 h-7" />
-      </div>
-      <h2 class="text-lg font-black text-stone-100">
+      <AlertCircle class="w-7 h-7 text-destructive mx-auto" :stroke-width="1.5" />
+      <h2 class="text-lg font-bold text-ink">
         {{
           error.statusCode === 404
             ? siteContent.error.notFoundTitle
             : siteContent.error.errorTitle
         }}
       </h2>
-      <p class="text-xs text-stone-400 leading-relaxed">
+      <p class="text-xs text-ink-muted leading-7">
         {{
           error.statusCode === 404
             ? siteContent.error.notFoundDesc
             : siteContent.error.errorDesc
         }}
       </p>
-      <BaseButton
-        class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-6 py-2.5 rounded-xl text-xs"
-        @click="refresh()"
-      >
-        <RotateCcw class="w-4 h-4 ml-1.5" />
+      <BaseButton size="sm" @click="refresh()">
+        <RotateCcw class="w-3.5 h-3.5 ml-1" />
         {{ siteContent.error.errorRetryBtn }}
       </BaseButton>
     </div>
 
-    <!-- ۳. حالت خالی (در صورت عدم وجود محصول فعال) -->
     <div
       v-else-if="!mainProduct"
-      class="max-w-lg mx-auto my-20 p-8 bg-stone-900/20 border border-dashed border-stone-800 rounded-3xl text-center space-y-3"
+      class="max-w-md mx-auto my-24 px-4 py-12 border-y border-hairline text-center"
     >
-      <p class="text-sm font-bold text-stone-300">
+      <p class="text-sm font-bold text-ink-soft">
         در حال حاضر محصول فعالی برای نمایش وجود ندارد.
       </p>
     </div>
 
-    <!-- ۴. حالت موفق با ErrorBoundary اختصاصی برای هر بخش اصلی -->
     <template v-else>
-      <div
-        class="w-full max-w-7xl mx-auto px-4 py-8 sm:py-12 relative"
-        dir="rtl"
-      >
-        <div
-          class="absolute top-0 right-0 w-full max-w-sm sm:max-w-md h-72 sm:h-96 overflow-hidden pointer-events-none -z-10"
-        >
-          <div
-            class="w-72 sm:w-96 h-72 sm:h-96 bg-gold-500/[0.04] rounded-full blur-3xl"
-          />
-        </div>
-
-        <SectionErrorBoundary>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div class="lg:col-span-5 space-y-6">
+      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-14" dir="rtl">
+        <SectionErrorBoundary wrapper-class="my-0">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div class="lg:col-span-5 lg:sticky lg:top-24">
               <ProductVisuals
                 :product-name="mainProduct.name"
                 :hero-copy="siteContent.hero"
@@ -364,29 +344,27 @@ useHead({
               />
             </div>
 
-            <div class="lg:col-span-7 space-y-6 sm:space-y-8 lg:pl-2">
-              <div>
-                <div
-                  v-if="roastInfo"
-                  class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-gold-500/10 text-gold-400 border border-gold-500/25 mb-2.5 sm:mb-3 select-none shadow-sm shadow-gold-500/5"
-                >
-                  <Flame
-                    class="w-3.5 h-3.5 text-gold-500 fill-gold-500/20 animate-pulse shrink-0"
-                  />
-                  <span>
-                    {{ roastInfo.freshnessLabel }} •
-                    {{ toPersianDigits(roastInfo.formattedDate) }}
+            <div class="lg:col-span-7 space-y-7">
+              <div class="space-y-3.5">
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-2 text-brass">
+                    <span class="w-5 h-px bg-brass/70" aria-hidden="true" />
+                    <span>برشته‌کاری مستقیم</span>
                   </span>
+                  <template v-if="roastInfo">
+                    <span class="w-1 h-1 rounded-full bg-hairline-strong" aria-hidden="true" />
+                    <span class="inline-flex items-center gap-1 text-ink-soft tabular-nums">
+                      <Flame class="w-3.5 h-3.5 text-brass shrink-0" :stroke-width="1.75" />
+                      {{ roastInfo.freshnessLabel }} —
+                      {{ toPersianDigits(roastInfo.formattedDate) }}
+                    </span>
+                  </template>
                 </div>
 
-                <h1
-                  class="text-xl sm:text-2xl lg:text-4xl font-black text-stone-100 tracking-tight mb-2 sm:mb-3"
-                >
+                <h1 class="text-2xl sm:text-4xl font-black text-ink tracking-tight leading-tight">
                   {{ mainProduct.name }}
                 </h1>
-                <p
-                  class="text-xs sm:text-sm text-stone-400 leading-relaxed max-w-2xl"
-                >
+                <p class="text-xs sm:text-sm text-ink-muted leading-7 max-w-2xl">
                   {{ productDescription }}
                 </p>
               </div>
@@ -469,7 +447,7 @@ useHead({
         />
       </div>
 
-      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-4">
+      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4">
         <CrossSellShowcase
           :sections="activeSections"
           :featured-items="featuredItems"
@@ -480,11 +458,11 @@ useHead({
         />
       </SectionErrorBoundary>
 
-      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4 my-6">
+      <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4">
         <WhyCafeRaz :content="siteContent.whyUs" />
       </SectionErrorBoundary>
 
-      <SectionErrorBoundary wrapper-class="max-w-4xl mx-auto px-4 my-6">
+      <SectionErrorBoundary wrapper-class="max-w-4xl mx-auto px-4">
         <FaqSection :header="siteContent.faqHeader" :faqs="faqs" />
       </SectionErrorBoundary>
     </template>

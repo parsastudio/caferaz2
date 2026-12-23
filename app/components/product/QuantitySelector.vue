@@ -24,55 +24,51 @@ function increment() {
 </script>
 
 <template>
-  <div
-    class="p-4 bg-stone-900/25 rounded-2xl border border-stone-800/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+  <section
+    class="pt-7 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-4"
   >
     <div class="space-y-1">
-      <span class="text-sm font-black text-stone-300 flex items-center gap-2">
-        <span
-          class="w-5 h-5 rounded-md bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center text-xs font-black shrink-0"
-        >
-          ۴
-        </span>
-        <span>{{ productCopy.quantityStepTitle }}</span>
-      </span>
+      <div class="flex items-baseline gap-3">
+        <span class="text-xs font-bold text-brass tabular-nums">۰۴</span>
+        <h2 class="text-sm font-bold text-ink">
+          {{ productCopy.quantityStepTitle }}
+        </h2>
+      </div>
 
       <span
         v-if="remainingStockCount > 0 && remainingStockCount <= 5"
-        class="text-xs text-amber-400 font-bold flex items-center gap-1.5"
+        class="text-xs text-amber-400 font-medium inline-flex items-center gap-1.5"
       >
-        <Flame class="w-3.5 h-3.5 text-amber-500" />
-        فقط {{ toPersianDigits(remainingStockCount) }} بسته با این ترکیب باقی مانده است
+        <Flame class="w-3.5 h-3.5 text-amber-400" :stroke-width="1.75" />
+        موجودی محدود: {{ toPersianDigits(remainingStockCount) }} بسته با این ترکیب
       </span>
-      <span v-else class="text-[11px] text-stone-500 block">
-        برای خرید چند ترکیب مختلف، پس از افزودن به سبد دوباره ترکیب بعدی را انتخاب کنید.
+      <span v-else class="text-xs text-ink-muted block">
+        برای سفارش چند ترکیب مختلف، پس از افزودن به سبد ترکیب بعدی را انتخاب کنید.
       </span>
     </div>
 
-    <div class="flex items-center gap-2 self-end sm:self-auto bg-stone-950 border border-stone-800 rounded-xl p-1">
+    <div class="inline-flex items-center self-start sm:self-auto bg-surface-sunken border border-hairline-strong rounded-lg p-1">
       <button
         type="button"
         aria-label="کاهش تعداد"
         :disabled="quantity <= 1"
-        class="w-9 h-9 rounded-lg hover:bg-stone-900 flex items-center justify-center font-bold text-base text-stone-200 disabled:opacity-35 transition-colors cursor-pointer"
+        class="size-9 rounded-md hover:bg-surface-elevated flex items-center justify-center font-bold text-base text-ink-soft disabled:opacity-30 transition-colors cursor-pointer"
         @click="decrement"
       >
         −
       </button>
-      <span
-        class="w-9 text-center font-black text-sm text-stone-100 font-sans tabular-nums"
-      >
+      <span class="w-10 text-center font-bold text-sm text-ink tabular-nums">
         {{ toPersianDigits(quantity) }}
       </span>
       <button
         type="button"
         aria-label="افزایش تعداد"
         :disabled="quantity >= remainingStockCount"
-        class="w-9 h-9 rounded-lg hover:bg-stone-900 flex items-center justify-center font-bold text-base text-stone-200 disabled:opacity-35 transition-colors cursor-pointer"
+        class="size-9 rounded-md hover:bg-surface-elevated flex items-center justify-center font-bold text-base text-brass disabled:opacity-30 transition-colors cursor-pointer"
         @click="increment"
       >
         +
       </button>
     </div>
-  </div>
+  </section>
 </template>

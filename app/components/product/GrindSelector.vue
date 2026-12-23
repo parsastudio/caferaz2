@@ -10,35 +10,40 @@ const selectedGrind = defineModel<string>('selectedGrind', { required: true });
 </script>
 
 <template>
-  <div class="space-y-3.5">
-    <label class="text-sm font-black text-stone-300 flex items-center gap-2">
-      <span
-        class="w-5 h-5 rounded-md bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center text-xs font-black"
-      >
-        ۳
-      </span>
-      {{ productCopy.grindStepTitle }}
-    </label>
+  <section class="pt-7 border-t border-hairline space-y-4">
+    <div class="flex items-baseline gap-3">
+      <span class="text-xs font-bold text-brass tabular-nums">۰۳</span>
+      <h2 class="text-sm font-bold text-ink">
+        {{ productCopy.grindStepTitle }}
+      </h2>
+    </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
       <button
         v-for="grind in props.grinds"
         :key="grind.id"
         type="button"
+        :aria-pressed="selectedGrind === grind.title"
         :class="[
-          'p-3 rounded-xl border text-right transition-all duration-150 flex flex-col justify-between gap-1 cursor-pointer',
+          'p-3 rounded-lg border text-right transition-colors flex flex-col justify-between gap-1 cursor-pointer',
           selectedGrind === grind.title
-            ? 'border-gold-500 bg-gold-500/10 text-gold-400 shadow-sm ring-1 ring-gold-500/25'
-            : 'border-stone-800/80 bg-stone-900/30 hover:border-stone-700 text-stone-300',
+            ? 'border-brass bg-brass/10 text-ink'
+            : 'border-hairline bg-surface/50 hover:border-hairline-strong text-ink-soft',
         ]"
         @click="selectedGrind = grind.title"
       >
-        <span class="text-xs font-bold block leading-relaxed">
+        <span
+          :class="[
+            'text-xs font-bold leading-relaxed',
+            selectedGrind === grind.title ? 'text-ink' : 'text-ink-soft',
+          ]"
+        >
           {{ grind.title }}
         </span>
-        <span class="text-[10px] text-stone-500 leading-normal">
+        <span class="text-[11px] text-ink-muted leading-normal">
           {{ grind.description }}
         </span>
       </button>
     </div>
-  </div>
+  </section>
 </template>
