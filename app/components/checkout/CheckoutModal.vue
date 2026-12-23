@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingBag, ArrowLeft } from 'lucide-vue-next';
+import { ArrowRight } from 'lucide-vue-next';
 
 const { siteContent } = useSiteData();
 
@@ -62,6 +62,22 @@ const totalOrderCount = computed(() =>
   (confirmedOrder.value?.items ?? []).reduce((sum, it) => sum + it.quantity, 0),
 );
 
+const progressIndex = computed(() => {
+  if (step.value === 'user_info') return 0;
+  if (step.value === 'shipping') return 1;
+  return 2;
+});
+
+const progressSteps = computed(() => [
+  { key: 'user_info', num: '۰۱', label: checkoutCopy.value.userInfoStepDesc },
+  { key: 'shipping', num: '۰۲', label: checkoutCopy.value.shippingStepDesc },
+  { key: 'otp', num: '۰۳', label: checkoutCopy.value.otpStepDesc },
+]);
+
+const modalWidthClass = computed(() =>
+  step.value === 'shipping' ? 'sm:max-w-xl lg:max-w-4xl' : 'sm:max-w-lg md:max-w-xl',
+);
+
 async function handleViewProfile() {
   closeAndResetModal();
   await navigateTo('/profile');
@@ -72,60 +88,78 @@ async function handleViewProfile() {
   <BaseModal
     :open="checkoutModalOpen"
     :show-close-button="true"
-    max-width-class="sm:max-w-lg md:max-w-xl"
-    content-class="p-0 max-h-[92dvh] sm:max-h-[88dvh] flex flex-col"
+    :max-width-class="modalWidthClass"
+    content-class="p-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col"
     @close="closeAndResetModal"
   >
-    <div
-      class="px-5 py-3.5 sm:px-6 sm:py-4 border-b border-stone-800/80 bg-stone-950/40 flex items-center justify-between shrink-0"
-    >
-      <div class="flex items-center gap-2.5">
-        <div
-          class="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center"
-        >
-          <ShoppingBag class="w-5 h-5" />
-        </div>
-        <div>
-          <h3 class="text-base md:text-lg font-black text-stone-100">
+    <div class="px-6 py-4 border-b border-hairline bg-surface-sunken/60 shrink-0 space-y-3.5">
+      <div class="flex items-center justify-between gap-3 pl-9">
+        <div class="flex items-center gap-2.5">
+          <button
+            v-if="
+              step !== 'user_info' &&
+              step !== 'success' &&
+              !(isLoggedInUser && step === 'shipping')
+            "
+            type="button"
+            aria-label="بازگشت به مرحله قبل"
+            class="size-7 rounded-md text-ink-muted hover:text-ink hover:bg-surface-elevated inline-flex items-center justify-center transition-colors cursor-pointer"
+            @click="handleBackStep"
+          >
+            <ArrowRight class="w-4 h-4" />
+          </button>
+          <h3 class="text-base font-bold text-ink">
             {{
               step === 'success'
                 ? checkoutCopy.modalSuccessTitle
                 : checkoutCopy.modalTitle
             }}
           </h3>
-          <p class="text-[11px] md:text-xs text-stone-400 mt-0.5">
-            <span v-if="step === 'user_info'">
-              {{ checkoutCopy.userInfoStepDesc }}
-            </span>
-            <span v-else-if="step === 'shipping'">
-              {{ checkoutCopy.shippingStepDesc }}
-            </span>
-            <span v-else-if="step === 'otp'">
-              {{ checkoutCopy.otpStepDesc }}
-            </span>
-            <span v-else-if="step === 'success'">
-              {{ checkoutCopy.successStepDesc }}
-            </span>
-          </p>
         </div>
       </div>
 
-      <button
-        v-if="
-          step !== 'user_info' &&
-          step !== 'success' &&
-          !(isLoggedInUser && step === 'shipping')
-        "
-        type="button"
-        aria-label="بازگشت به مرحله قبل"
-        class="ml-8 text-stone-400 hover:text-stone-200 p-1.5 rounded-lg hover:bg-stone-800/40 transition-colors cursor-pointer"
-        @click="handleBackStep"
+      <ol
+        v-if="step !== 'success'"
+        class="grid grid-cols-3 gap-3 text-[11px]"
       >
-        <ArrowLeft class="w-4 h-4" />
-      </button>
+        <li
+          v-for="(item, idx) in progressSteps"
+          :key="item.key"
+          class="space-y-1.5"
+        >
+          <div
+            :class="[
+              'h-[2px] w-full transition-colors',
+              idx <= progressIndex ? 'bg-brass' : 'bg-hairline-strong',
+            ]"
+          />
+          <div class="flex items-center gap-1.5 truncate">
+            <span
+              :class="[
+                'tabular-nums font-bold',
+                idx <= progressIndex ? 'text-brass' : 'text-ink-muted/60',
+              ]"
+            >
+              {{ item.num }}
+            </span>
+            <span
+              :class="[
+                'truncate',
+                idx === progressIndex
+                  ? 'text-ink font-semibold'
+                  : idx < progressIndex
+                    ? 'text-ink-soft'
+                    : 'text-ink-muted/60',
+              ]"
+            >
+              {{ item.label }}
+            </span>
+          </div>
+        </li>
+      </ol>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-4 sm:p-6 overflow-x-hidden">
+    <div class="flex-1 overflow-y-auto p-5 sm:p-7 overflow-x-hidden">
       <Transition name="slide-rtl" mode="out-in">
         <UserInfoStep
           v-if="step === 'user_info'"
@@ -168,6 +202,8 @@ async function handleViewProfile() {
           :is-applying-coupon="isApplyingCoupon"
           :field-errors="fieldErrors"
           :checkout-copy="checkoutCopy"
+          :summary-lines="summaryLines"
+          :roast-info="roastInfo"
           @update:destination="setDestination"
           @apply-coupon="handleApplyCoupon"
           @remove-coupon="handleRemoveCoupon"
@@ -216,7 +252,7 @@ async function handleViewProfile() {
 
       <div
         v-if="errorMessage"
-        class="text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3 rounded-xl mt-4 font-bold"
+        class="text-xs text-destructive bg-destructive/10 border border-destructive/25 p-3 rounded-lg mt-5 font-medium"
       >
         {{ errorMessage }}
       </div>

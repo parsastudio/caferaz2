@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Coffee, Package, Sparkles, Flame } from 'lucide-vue-next';
+import { Flame } from 'lucide-vue-next';
 import type { DetailedCartLine } from '~/composables/useCart';
 
 interface Props {
@@ -18,55 +18,51 @@ const totalCount = computed(() =>
 </script>
 
 <template>
-  <div
-    class="bg-stone-950/60 border border-stone-850 p-3.5 rounded-xl space-y-2.5 text-right font-sans"
-  >
-    <div
-      class="flex items-center justify-between border-b border-stone-850/80 pb-2"
-    >
-      <span
-        class="text-[11px] font-black text-gold-400 flex items-center gap-1.5"
-      >
-        <Sparkles class="w-3.5 h-3.5 text-gold-500" />
+  <div class="border-y border-hairline py-3.5 space-y-3 text-right">
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="text-xs font-bold text-ink">
         {{ checkoutCopy.summaryHeading }}
       </span>
-      <span
-        class="text-[10px] bg-gold-500/10 text-gold-400 border border-gold-500/20 px-2 py-0.5 rounded-full font-bold"
-      >
+      <span class="text-[11px] text-ink-muted tabular-nums">
         {{ toPersianDigits(totalCount) }} قلم
       </span>
     </div>
 
-    <div class="space-y-1.5 pt-0.5">
-      <div
+    <ul class="divide-y divide-hairline/70">
+      <li
         v-for="line in props.lines"
         :key="line.key"
-        class="flex items-center justify-between gap-2 bg-stone-900/50 border border-stone-800/70 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300"
+        class="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3 text-xs"
       >
-        <div class="flex items-center gap-1.5 min-w-0">
-          <Coffee
+        <div class="min-w-0 space-y-0.5">
+          <p class="font-semibold text-ink-soft leading-snug">
+            {{ line.title }}
+          </p>
+          <p
             v-if="line.itemType === 'custom_blend'"
-            class="w-3.5 h-3.5 text-gold-400 shrink-0"
-          />
-          <Package v-else class="w-3.5 h-3.5 text-sky-400 shrink-0" />
-          <span class="text-stone-100 truncate">
-            {{ line.itemType === 'custom_blend' ? `${line.blend} • ${line.grind}` : line.title }}
-          </span>
+            class="text-[11px] text-ink-muted leading-5"
+          >
+            {{ line.unitLabel }} — {{ line.blend }} — {{ line.grind }}
+          </p>
+          <p v-else-if="line.unitLabel" class="text-[11px] text-ink-muted">
+            {{ line.unitLabel }}
+          </p>
         </div>
-        <span class="text-gold-400 text-[10px] shrink-0">
-          {{ line.unitLabel }} × {{ toPersianDigits(line.quantity) }}
+
+        <span class="text-[11px] font-semibold text-brass shrink-0 tabular-nums mt-0.5">
+          × {{ toPersianDigits(line.quantity) }}
         </span>
-      </div>
-    </div>
+      </li>
+    </ul>
 
     <div
       v-if="roastInfo && props.lines.some((l) => l.itemType === 'custom_blend')"
-      class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg"
+      class="pt-2.5 border-t border-hairline/70 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400"
     >
-      <Flame class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+      <Flame class="w-3.5 h-3.5 shrink-0" :stroke-width="1.6" />
       <span>
         {{ checkoutCopy.roastGuaranteePrefix }}
-        {{ roastInfo.freshnessLabel }} •
+        {{ roastInfo.freshnessLabel }} —
         {{ toPersianDigits(roastInfo.formattedDate) }}
       </span>
     </div>

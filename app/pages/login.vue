@@ -247,77 +247,99 @@ async function handleOtpVerify() {
 
 <template>
   <div
-    class="min-h-[82vh] bg-stone-950 flex flex-col justify-center items-center p-4 relative overflow-hidden"
+    class="min-h-[82vh] bg-canvas flex flex-col justify-center items-center px-4 py-12"
     dir="rtl"
   >
-    <div
-      class="absolute top-0 left-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
-    />
-    <div
-      class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
-    />
-
-    <SectionErrorBoundary wrapper-class="w-full max-w-md relative z-10">
-      <div
-        class="w-full max-w-md md:max-w-lg bg-stone-900/40 border border-stone-800/80 rounded-3xl p-7 sm:p-8 backdrop-blur-md relative z-10 space-y-6"
-      >
-      <div class="text-center space-y-3">
-        <div
-          class="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center mx-auto"
-        >
-          <Coffee class="w-7 h-7" :stroke-width="1.5" />
-        </div>
-        <div class="space-y-1">
-          <h1 class="text-xl font-black text-stone-100">
-            {{ authCopy.loginTitle }}
-          </h1>
-          <p class="text-[11px] text-stone-400">
-            {{ authCopy.loginSubtitle }}
-          </p>
-        </div>
-      </div>
-
-      <Transition name="fade" mode="out-in">
-        <form
-          v-if="step === 'phone_or_details'"
-          :key="mode"
-          class="space-y-4"
-          @submit.prevent="handlePhoneSubmit"
-        >
-          <div class="flex bg-stone-950 p-1 rounded-xl border border-stone-855">
-            <button
-              type="button"
-              :class="[
-                'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer',
-                mode === 'login'
-                  ? 'bg-gold-500 text-stone-950'
-                  : 'text-stone-400 hover:text-stone-200',
-              ]"
-              @click="
-                errorMsg = null;
-                infoMsg = null;
-                mode = 'login';
-              "
-            >
-              {{ authCopy.loginTab }}
-            </button>
-            <button
-              type="button"
-              :class="[
-                'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer',
-                mode === 'register'
-                  ? 'bg-gold-500 text-stone-950'
-                  : 'text-stone-400 hover:text-stone-200',
-              ]"
-              @click="
-                errorMsg = null;
-                infoMsg = null;
-                mode = 'register';
-              "
-            >
-              {{ authCopy.registerTab }}
-            </button>
+    <SectionErrorBoundary wrapper-class="w-full max-w-4xl">
+      <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-xl overflow-hidden border border-hairline bg-surface">
+        <aside class="hidden md:flex md:col-span-5 bg-paper text-paper-ink p-9 flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-bold border-b border-paper-ink/15 pb-3">
+            <span class="inline-flex items-center gap-2">
+              <Coffee class="w-4 h-4" :stroke-width="1.7" />
+              کافه راز
+            </span>
+            <span>حساب کاربری</span>
           </div>
+
+          <div class="space-y-3 py-8">
+            <h2 class="text-2xl font-black leading-snug tracking-tight">
+              پیگیری سفارش‌ها،
+              <br />
+              ساده‌تر از همیشه
+            </h2>
+            <p class="text-xs text-paper-ink/70 leading-7">
+              با ورود از طریق شماره موبایل، تاریخچه خریدها، ترکیب‌های قبلی و وضعیت ارسال سفارش‌های خود را یکجا ببینید.
+            </p>
+          </div>
+
+          <div class="text-[11px] font-semibold text-paper-ink/65 border-t border-paper-ink/15 pt-3">
+            ورود امن با کد یک‌بار مصرف پیامکی
+          </div>
+        </aside>
+
+        <div class="md:col-span-7 p-7 sm:p-10 space-y-6">
+          <div class="space-y-1.5 text-right">
+            <div class="md:hidden inline-flex items-center gap-2 text-brass text-xs font-bold mb-1">
+              <Coffee class="w-4 h-4" :stroke-width="1.6" />
+              <span>کافه راز</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black text-ink">
+              {{ authCopy.loginTitle }}
+            </h1>
+            <p class="text-xs text-ink-muted">
+              {{ authCopy.loginSubtitle }}
+            </p>
+          </div>
+
+          <Transition name="fade" mode="out-in">
+            <form
+              v-if="step === 'phone_or_details'"
+              :key="mode"
+              class="space-y-5"
+              @submit.prevent="handlePhoneSubmit"
+            >
+              <div class="flex items-center gap-6 border-b border-hairline">
+                <button
+                  type="button"
+                  :class="[
+                    'relative pb-2.5 text-xs transition-colors cursor-pointer',
+                    mode === 'login'
+                      ? 'text-ink font-bold'
+                      : 'text-ink-muted hover:text-ink-soft font-medium',
+                  ]"
+                  @click="
+                    errorMsg = null;
+                    infoMsg = null;
+                    mode = 'login';
+                  "
+                >
+                  <span>{{ authCopy.loginTab }}</span>
+                  <span
+                    v-if="mode === 'login'"
+                    class="absolute inset-x-0 bottom-0 h-[2px] bg-brass"
+                  />
+                </button>
+                <button
+                  type="button"
+                  :class="[
+                    'relative pb-2.5 text-xs transition-colors cursor-pointer',
+                    mode === 'register'
+                      ? 'text-ink font-bold'
+                      : 'text-ink-muted hover:text-ink-soft font-medium',
+                  ]"
+                  @click="
+                    errorMsg = null;
+                    infoMsg = null;
+                    mode = 'register';
+                  "
+                >
+                  <span>{{ authCopy.registerTab }}</span>
+                  <span
+                    v-if="mode === 'register'"
+                    class="absolute inset-x-0 bottom-0 h-[2px] bg-brass"
+                  />
+                </button>
+              </div>
 
           <div class="sr-only" aria-hidden="true">
             <input
@@ -329,177 +351,168 @@ async function handleOtpVerify() {
             />
           </div>
 
-          <div class="space-y-1.5 text-right">
-            <label
-              class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
-            >
-              <Smartphone class="w-3.5 h-3.5 text-stone-500" />
-              {{ authCopy.phoneLabel }} <span class="text-red-500">*</span>
-            </label>
-            <input
-              type="tel"
-              dir="ltr"
-              required
-              :value="phone"
-              :disabled="isSubmitting"
-              :placeholder="authCopy.phonePlaceholder"
-              class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none text-left font-sans"
-              @input="handlePhoneInput"
-            />
-          </div>
+              <div class="space-y-1.5 text-right">
+                <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+                  <Smartphone class="w-3.5 h-3.5 text-ink-muted" />
+                  {{ authCopy.phoneLabel }} <span class="text-destructive">*</span>
+                </label>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  required
+                  :value="phone"
+                  :disabled="isSubmitting"
+                  :placeholder="authCopy.phonePlaceholder"
+                  class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg px-4 py-2.5 text-sm text-ink outline-none text-left tabular-nums"
+                  @input="handlePhoneInput"
+                />
+              </div>
 
-          <template v-if="mode === 'register'">
-            <div class="space-y-1.5 text-right">
-              <label
-                class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
+              <template v-if="mode === 'register'">
+                <div class="space-y-1.5 text-right">
+                  <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+                    <User class="w-3.5 h-3.5 text-ink-muted" />
+                    {{ authCopy.nameLabel }} <span class="text-destructive">*</span>
+                  </label>
+                  <input
+                    v-model="name"
+                    type="text"
+                    required
+                    :disabled="isSubmitting"
+                    :placeholder="authCopy.namePlaceholder"
+                    class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg px-4 py-2.5 text-sm text-ink outline-none text-right"
+                  />
+                </div>
+
+                <div class="space-y-1.5 text-right">
+                  <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+                    <MapPin class="w-3.5 h-3.5 text-ink-muted" />
+                    {{ authCopy.addressLabel }} <span class="text-destructive">*</span>
+                  </label>
+                  <textarea
+                    v-model="address"
+                    rows="2"
+                    required
+                    :disabled="isSubmitting"
+                    :placeholder="authCopy.addressPlaceholder"
+                    class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg px-4 py-2.5 text-sm text-ink outline-none text-right resize-none"
+                  />
+                </div>
+              </template>
+
+              <div
+                v-if="infoMsg"
+                class="text-xs text-brass border-r-2 border-brass pr-3 py-1 text-right font-medium"
               >
-                <User class="w-3.5 h-3.5 text-stone-500" />
-                {{ authCopy.nameLabel }} <span class="text-red-500">*</span>
-              </label>
-              <input
-                v-model="name"
-                type="text"
-                required
-                :disabled="isSubmitting"
-                :placeholder="authCopy.namePlaceholder"
-                class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none text-right"
-              />
-            </div>
+                {{ infoMsg }}
+              </div>
 
-            <div class="space-y-1.5 text-right">
-              <label
-                class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
+              <div
+                v-if="errorMsg"
+                class="text-xs text-destructive bg-destructive/10 border border-destructive/25 p-3 rounded-lg text-right font-medium"
               >
-                <MapPin class="w-3.5 h-3.5 text-stone-500" />
-                {{ authCopy.addressLabel }} <span class="text-red-500">*</span>
-              </label>
-              <textarea
-                v-model="address"
-                rows="2"
-                required
+                {{ errorMsg }}
+              </div>
+
+              <BaseButton
+                type="submit"
+                size="lg"
                 :disabled="isSubmitting"
-                :placeholder="authCopy.addressPlaceholder"
-                class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none text-right resize-none"
-              />
-            </div>
-          </template>
+                class="w-full h-11 text-xs sm:text-sm font-bold"
+              >
+                <template v-if="isSubmitting">
+                  <Loader2 class="w-4 h-4 animate-spin" />
+                  <span>{{ authCopy.processingText }}</span>
+                </template>
+                <template v-else>
+                  <span>{{ mode === 'login' ? authCopy.loginCta : authCopy.registerCta }}</span>
+                  <ArrowRight class="w-4 h-4 rotate-180 mr-1" />
+                </template>
+              </BaseButton>
+            </form>
 
-          <div
-            v-if="infoMsg"
-            class="text-xs text-gold-400 bg-gold-500/10 border border-gold-500/25 p-3.5 rounded-xl text-right font-bold"
-          >
-            {{ infoMsg }}
-          </div>
-
-          <div
-            v-if="errorMsg"
-            class="text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3.5 rounded-xl text-right font-bold"
-          >
-            {{ errorMsg }}
-          </div>
-
-          <BaseButton
-            type="submit"
-            :disabled="isSubmitting"
-            class="w-full py-6 text-xs font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-1.5"
-          >
-            <template v-if="isSubmitting">
-              <Loader2 class="w-4 h-4 animate-spin" />
-              {{ authCopy.processingText }}
-            </template>
-            <template v-else>
-              {{ mode === 'login' ? authCopy.loginCta : authCopy.registerCta }}
-              <ArrowRight class="w-4 h-4 rotate-180" />
-            </template>
-          </BaseButton>
-        </form>
-
-        <form
-          v-else
-          key="otp"
-          class="space-y-4"
-          @submit.prevent="handleOtpVerify"
-        >
-          <div
-            class="text-center bg-stone-950/40 p-3 border border-stone-850 rounded-xl"
-          >
-            <p class="text-[11px] text-stone-400 leading-relaxed">
-              {{ authCopy.otpNoticePrefix }}
-              <span class="text-gold-400 font-bold font-sans" dir="ltr">
-                {{ toPersianDigits(phone) }}
-              </span>
-            </p>
-          </div>
-
-          <div class="space-y-1.5 text-right">
-            <label
-              class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
-            >
-              <MessageSquare class="w-3.5 h-3.5 text-stone-500" />
-              {{ authCopy.otpLabel }} <span class="text-red-500">*</span>
-            </label>
-            <BaseOtpInput
-              v-model="otp"
-              :disabled="isSubmitting"
-              :has-error="Boolean(errorMsg)"
-            />
-          </div>
-
-          <div class="text-center">
-            <span v-if="otpTimer > 0" class="text-xs text-stone-500 font-medium">
-              امکان ارسال مجدد کد در:
-              <span class="text-stone-300 font-bold font-sans tabular-nums">
-                {{ toPersianDigits(formatOtpTimer(otpTimer)) }}
-              </span>
-            </span>
-            <button
+            <form
               v-else
-              type="button"
-              :disabled="isSubmitting"
-              class="text-xs text-gold-500 hover:text-gold-400 font-bold hover:underline cursor-pointer"
-              @click="handleResendOtp"
+              key="otp"
+              class="space-y-5"
+              @submit.prevent="handleOtpVerify"
             >
-              ارسال مجدد کد تایید
-            </button>
-          </div>
+              <div class="border-y border-hairline py-3 text-xs text-ink-muted">
+                {{ authCopy.otpNoticePrefix }}
+                <span class="text-brass font-bold tabular-nums mr-1" dir="ltr">
+                  {{ toPersianDigits(phone) }}
+                </span>
+              </div>
 
-          <div
-            v-if="errorMsg"
-            class="text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3 rounded-xl text-right font-bold"
-          >
-            {{ errorMsg }}
-          </div>
+              <div class="space-y-2 text-right">
+                <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+                  <MessageSquare class="w-3.5 h-3.5 text-ink-muted" />
+                  {{ authCopy.otpLabel }} <span class="text-destructive">*</span>
+                </label>
+                <BaseOtpInput
+                  v-model="otp"
+                  :disabled="isSubmitting"
+                  :has-error="Boolean(errorMsg)"
+                />
+              </div>
 
-          <div class="flex gap-2">
-            <BaseButton
-              type="button"
-              variant="ghost"
-              :disabled="isSubmitting"
-              class="text-stone-400 hover:text-stone-200 text-xs"
-              @click="
-                errorMsg = null;
-                otp = '';
-                step = 'phone_or_details';
-              "
-            >
-              {{ authCopy.fixDetailsButton }}
-            </BaseButton>
-            <BaseButton
-              type="submit"
-              :disabled="isSubmitting"
-              class="flex-1 py-6 text-xs font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-1.5"
-            >
-              <template v-if="isSubmitting">
-                <Loader2 class="w-4 h-4 animate-spin" />
-                {{ authCopy.verifyingText }}
-              </template>
-              <template v-else>
-                {{ authCopy.loginFinalCta }}
-              </template>
-            </BaseButton>
-          </div>
-        </form>
-      </Transition>
+              <div class="text-center">
+                <span v-if="otpTimer > 0" class="text-xs text-ink-muted">
+                  امکان ارسال مجدد کد در:
+                  <span class="text-ink-soft font-semibold tabular-nums">
+                    {{ toPersianDigits(formatOtpTimer(otpTimer)) }}
+                  </span>
+                </span>
+                <button
+                  v-else
+                  type="button"
+                  :disabled="isSubmitting"
+                  class="text-xs text-brass hover:text-brass-hover font-semibold hover:underline cursor-pointer"
+                  @click="handleResendOtp"
+                >
+                  ارسال مجدد کد تایید
+                </button>
+              </div>
+
+              <div
+                v-if="errorMsg"
+                class="text-xs text-destructive bg-destructive/10 border border-destructive/25 p-3 rounded-lg text-right font-medium"
+              >
+                {{ errorMsg }}
+              </div>
+
+              <div class="flex gap-2">
+                <BaseButton
+                  type="button"
+                  variant="ghost"
+                  size="default"
+                  :disabled="isSubmitting"
+                  @click="
+                    errorMsg = null;
+                    otp = '';
+                    step = 'phone_or_details';
+                  "
+                >
+                  {{ authCopy.fixDetailsButton }}
+                </BaseButton>
+                <BaseButton
+                  type="submit"
+                  size="default"
+                  :disabled="isSubmitting"
+                  class="flex-1 h-11 text-xs font-bold"
+                >
+                  <template v-if="isSubmitting">
+                    <Loader2 class="w-4 h-4 animate-spin" />
+                    <span>{{ authCopy.verifyingText }}</span>
+                  </template>
+                  <template v-else>
+                    <span>{{ authCopy.loginFinalCta }}</span>
+                  </template>
+                </BaseButton>
+              </div>
+            </form>
+          </Transition>
+        </div>
       </div>
     </SectionErrorBoundary>
   </div>

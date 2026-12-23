@@ -73,110 +73,93 @@ async function handleSubmit() {
 
 <template>
   <div
-    class="min-h-[82vh] bg-stone-950 flex flex-col justify-center items-center p-4 relative overflow-hidden"
+    class="min-h-[82vh] bg-canvas flex flex-col justify-center items-center px-4 py-12"
     dir="rtl"
   >
-    <div
-      class="absolute top-0 left-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
-    />
-    <div
-      class="absolute bottom-0 right-1/4 w-96 h-96 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"
-    />
-
     <SectionErrorBoundary
       fallback-message="خطایی در بارگذاری فرم ورود رخ داد."
-      wrapper-class="w-full max-w-md relative z-10"
+      wrapper-class="w-full max-w-sm"
     >
-      <div
-        class="w-full max-w-md bg-stone-900/40 border border-stone-800/80 rounded-3xl p-8 backdrop-blur-md relative z-10 space-y-6"
-      >
-      <div class="text-center space-y-3">
-        <div
-          class="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center mx-auto"
-        >
-          <Coffee class="w-7 h-7" :stroke-width="1.5" />
-        </div>
-        <div class="space-y-1">
-          <h1 class="text-xl font-black text-stone-100">
+      <div class="w-full max-w-sm border border-hairline bg-surface rounded-xl p-7 sm:p-8 space-y-6">
+        <div class="space-y-2 text-right">
+          <div class="inline-flex items-center gap-2 text-brass text-xs font-bold">
+            <Coffee class="w-4 h-4" :stroke-width="1.6" />
+            <span>کافه راز</span>
+          </div>
+          <h1 class="text-xl font-black text-ink">
             ورود به پنل مدیریت
           </h1>
-          <p class="text-[11px] text-stone-400">
-            لطفاً نام کاربری و رمز عبور خود را وارد کنید
+          <p class="text-xs text-ink-muted">
+            نام کاربری و رمز عبور مدیریت را وارد کنید.
           </p>
         </div>
-      </div>
 
-      <form class="space-y-4" @submit.prevent="handleSubmit">
-        <div class="space-y-1.5 text-right">
-          <label
-            class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
-          >
-            <User class="w-3.5 h-3.5 text-stone-500" />
-            نام کاربری
-          </label>
-          <input
-            v-model="username"
-            type="text"
-            autocomplete="username"
-            required
-            :disabled="isSubmitting"
-            placeholder="نام کاربری"
-            class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl px-4 py-3 text-sm text-stone-100 outline-none transition-all text-right"
-          />
-        </div>
-
-        <div class="space-y-1.5 text-right">
-          <label
-            class="text-xs font-bold text-stone-300 flex items-center gap-1.5"
-          >
-            <Lock class="w-3.5 h-3.5 text-stone-500" />
-            رمز عبور
-          </label>
-          <div class="relative">
+        <form class="space-y-4" @submit.prevent="handleSubmit">
+          <div class="space-y-1.5 text-right">
+            <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+              <User class="w-3.5 h-3.5 text-ink-muted" />
+              نام کاربری
+            </label>
             <input
-              v-model="password"
-              :type="showPassword ? 'text' : 'password'"
-              autocomplete="current-password"
-              dir="ltr"
+              v-model="username"
+              type="text"
+              autocomplete="username"
               required
               :disabled="isSubmitting"
-              placeholder="••••••••"
-              class="w-full bg-stone-950 border border-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500 rounded-xl pl-11 pr-4 py-3 text-sm text-stone-100 outline-none transition-all text-left font-sans"
+              placeholder="نام کاربری"
+              class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none text-right"
             />
-            <button
-              type="button"
-              :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
-              class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 cursor-pointer"
-              @click="showPassword = !showPassword"
-            >
-              <EyeOff v-if="showPassword" class="w-4 h-4" />
-              <Eye v-else class="w-4 h-4" />
-            </button>
           </div>
-        </div>
 
-        <div
-          v-if="errorMsg"
-          class="text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3.5 rounded-xl flex items-center gap-2 text-right font-bold"
-        >
-          <AlertCircle class="w-4 h-4 shrink-0" />
-          <span>{{ errorMsg }}</span>
-        </div>
+          <div class="space-y-1.5 text-right">
+            <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+              <Lock class="w-3.5 h-3.5 text-ink-muted" />
+              رمز عبور
+            </label>
+            <div class="relative">
+              <input
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                dir="ltr"
+                required
+                :disabled="isSubmitting"
+                placeholder="••••••••"
+                class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg pl-10 pr-3.5 py-2.5 text-sm text-ink outline-none text-left"
+              />
+              <button
+                type="button"
+                :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink cursor-pointer"
+                @click="showPassword = !showPassword"
+              >
+                <EyeOff v-if="showPassword" class="w-4 h-4" />
+                <Eye v-else class="w-4 h-4" />
+              </button>
+            </div>
+          </div>
 
-        <div class="pt-2">
+          <div
+            v-if="errorMsg"
+            class="text-xs text-destructive bg-destructive/10 border border-destructive/25 p-3 rounded-lg flex items-center gap-2 text-right font-medium"
+          >
+            <AlertCircle class="w-4 h-4 shrink-0" />
+            <span>{{ errorMsg }}</span>
+          </div>
+
           <BaseButton
             type="submit"
+            size="lg"
             :disabled="isSubmitting"
-            class="w-full py-6 text-sm font-black rounded-xl bg-gold-500 hover:bg-gold-600 text-stone-950 flex items-center justify-center gap-2"
+            class="w-full h-11 text-sm font-bold"
           >
             <template v-if="isSubmitting">
               <Loader2 class="w-4 h-4 animate-spin" />
-              درحال ورود به سیستم...
+              <span>در حال ورود...</span>
             </template>
             <template v-else>ورود به مدیریت</template>
           </BaseButton>
-        </div>
-      </form>
+        </form>
       </div>
     </SectionErrorBoundary>
   </div>

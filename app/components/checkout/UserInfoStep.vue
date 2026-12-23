@@ -51,21 +51,19 @@ function handlePhoneInput(event: Event) {
     </div>
 
     <div v-if="isLoginMode" class="space-y-4">
-      <div
-        class="text-center p-3 bg-stone-950/40 border border-stone-850 rounded-xl space-y-1"
-      >
-        <p class="text-xs text-stone-300 font-bold">
+      <div class="space-y-1 text-right">
+        <p class="text-sm font-bold text-ink">
           {{ checkoutCopy.quickLoginBoxTitle }}
         </p>
-        <p class="text-[10px] text-stone-400">
+        <p class="text-xs text-ink-muted">
           {{ checkoutCopy.quickLoginBoxDesc }}
         </p>
       </div>
 
       <div class="space-y-1.5 text-right">
-        <label class="text-xs font-bold text-stone-300 flex items-center gap-1">
-          <Phone class="w-3.5 h-3.5 text-stone-500" />
-          {{ checkoutCopy.phoneLabel }} <span class="text-red-500">*</span>
+        <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+          <Phone class="w-3.5 h-3.5 text-ink-muted" />
+          {{ checkoutCopy.phoneLabel }} <span class="text-destructive">*</span>
         </label>
         <input
           type="tel"
@@ -73,82 +71,68 @@ function handlePhoneInput(event: Event) {
           :value="phone"
           :placeholder="checkoutCopy.phonePlaceholder"
           :class="[
-            'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all text-left tracking-wider font-sans',
+            'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none transition-colors text-left tracking-wider tabular-nums',
             fieldErrors.phone
-              ? 'border-destructive/60 focus:border-destructive'
-              : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
+              ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+              : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
           ]"
           @input="handlePhoneInput"
         />
-        <p
-          v-if="fieldErrors.phone"
-          class="text-[10px] text-destructive font-bold mt-1"
-        >
+        <p v-if="fieldErrors.phone" class="text-[11px] text-destructive font-medium">
           {{ fieldErrors.phone }}
         </p>
       </div>
     </div>
 
     <template v-else>
-      <div class="grid grid-cols-2 gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="space-y-1.5 text-right">
-          <label
-            class="text-xs font-bold text-stone-300 flex items-center gap-1"
-          >
-            <User class="w-3.5 h-3.5 text-stone-500" />
-            {{ checkoutCopy.firstNameLabel }}
-            <span class="text-red-500">*</span>
+          <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+            <User class="w-3.5 h-3.5 text-ink-muted" />
+            {{ checkoutCopy.firstNameLabel }} <span class="text-destructive">*</span>
           </label>
           <input
             v-model="firstName"
             type="text"
             :placeholder="checkoutCopy.firstNamePlaceholder"
             :class="[
-              'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all',
+              'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none transition-colors',
               fieldErrors.firstName
-                ? 'border-destructive/60 focus:border-destructive'
-                : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
+                ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+                : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
             ]"
           />
-          <p
-            v-if="fieldErrors.firstName"
-            class="text-[10px] text-destructive font-bold mt-1"
-          >
+          <p v-if="fieldErrors.firstName" class="text-[11px] text-destructive font-medium">
             {{ fieldErrors.firstName }}
           </p>
         </div>
 
         <div class="space-y-1.5 text-right">
-          <label
-            class="text-xs font-bold text-stone-300 flex items-center gap-1"
-          >
-            <User class="w-3.5 h-3.5 text-stone-500" />
-            {{ checkoutCopy.lastNameLabel }} <span class="text-red-500">*</span>
+          <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+            <User class="w-3.5 h-3.5 text-ink-muted" />
+            {{ checkoutCopy.lastNameLabel }} <span class="text-destructive">*</span>
           </label>
           <input
             v-model="lastName"
             type="text"
             :placeholder="checkoutCopy.lastNamePlaceholder"
             :class="[
-              'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all',
+              'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none transition-colors',
               fieldErrors.lastName
-                ? 'border-destructive/60 focus:border-destructive'
-                : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
+                ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+                : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
             ]"
           />
-          <p
-            v-if="fieldErrors.lastName"
-            class="text-[10px] text-destructive font-bold mt-1"
-          >
+          <p v-if="fieldErrors.lastName" class="text-[11px] text-destructive font-medium">
             {{ fieldErrors.lastName }}
           </p>
         </div>
       </div>
 
       <div class="space-y-1.5 text-right">
-        <label class="text-xs font-bold text-stone-300 flex items-center gap-1">
-          <Phone class="w-3.5 h-3.5 text-stone-500" />
-          {{ checkoutCopy.phoneLabel }} <span class="text-red-500">*</span>
+        <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">
+          <Phone class="w-3.5 h-3.5 text-ink-muted" />
+          {{ checkoutCopy.phoneLabel }} <span class="text-destructive">*</span>
         </label>
         <input
           type="tel"
@@ -156,61 +140,60 @@ function handlePhoneInput(event: Event) {
           :value="phone"
           :placeholder="checkoutCopy.phonePlaceholder"
           :class="[
-            'w-full bg-stone-950 border focus:ring-1 rounded-xl px-3 py-2.5 text-sm text-stone-100 outline-none transition-all text-left tracking-wider font-sans',
+            'w-full bg-surface-sunken border focus:ring-1 rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none transition-colors text-left tracking-wider tabular-nums',
             fieldErrors.phone
-              ? 'border-destructive/60 focus:border-destructive'
-              : 'border-stone-800/80 focus:border-gold-500 focus:ring-gold-500',
+              ? 'border-destructive/70 focus:border-destructive focus:ring-destructive/30'
+              : 'border-hairline-strong focus:border-brass focus:ring-brass/30',
           ]"
           @input="handlePhoneInput"
         />
-        <p
-          v-if="fieldErrors.phone"
-          class="text-[10px] text-destructive font-bold mt-1"
-        >
+        <p v-if="fieldErrors.phone" class="text-[11px] text-destructive font-medium">
           {{ fieldErrors.phone }}
         </p>
       </div>
     </template>
 
-    <div class="text-center pt-1">
+    <div class="pt-1">
       <button
         type="button"
-        class="text-xs text-gold-500 hover:text-gold-400 font-bold transition-all focus:outline-none cursor-pointer flex items-center justify-center gap-1 mx-auto"
+        class="text-xs text-brass hover:text-brass-hover font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
         @click="emit('toggleLoginMode')"
       >
         <KeyRound class="w-3.5 h-3.5" />
-        {{
-          isLoginMode
-            ? checkoutCopy.switchToRegisterText
-            : checkoutCopy.switchToLoginText
-        }}
+        <span>
+          {{
+            isLoginMode
+              ? checkoutCopy.switchToRegisterText
+              : checkoutCopy.switchToLoginText
+          }}
+        </span>
       </button>
     </div>
 
-    <div
-      class="border-t border-stone-850 pt-4 mt-4 flex justify-between items-center"
-    >
+    <div class="border-t border-hairline pt-4 mt-4 flex justify-between items-center gap-3">
       <div class="text-right">
-        <span class="text-[10px] text-stone-500 block font-bold">
+        <span class="text-[11px] text-ink-muted block">
           {{ checkoutCopy.totalInvoiceAmountLabel }}
         </span>
-        <span class="text-sm font-black text-gold-500 font-sans">
-          {{ formatPersianNumber(finalPrice) }} تومان
+        <span class="text-base font-black text-ink tabular-nums">
+          {{ formatPersianNumber(finalPrice) }}
+          <span class="text-[11px] font-normal text-ink-muted">تومان</span>
         </span>
       </div>
       <div class="flex gap-2">
         <BaseButton
           type="button"
           variant="ghost"
-          class="text-stone-400 hover:text-stone-200 text-xs"
+          size="sm"
           @click="emit('close')"
         >
           {{ checkoutCopy.cancelButton }}
         </BaseButton>
         <BaseButton
           type="submit"
+          size="default"
           :disabled="isCheckingPhone"
-          class="bg-gold-500 hover:bg-gold-600 text-stone-950 font-bold px-5 py-2.5 rounded-xl text-xs"
+          class="px-5 text-xs font-bold"
         >
           {{
             isCheckingPhone

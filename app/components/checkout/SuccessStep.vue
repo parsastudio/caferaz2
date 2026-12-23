@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sparkles, ArrowRight, Flame, CheckCircle2, Copy, Check } from 'lucide-vue-next';
+import { ArrowLeft, Flame, CheckCircle2, Copy, Check } from 'lucide-vue-next';
 
 interface Props {
   firstName: string;
@@ -58,28 +58,21 @@ async function copyTrackingCode() {
 </script>
 
 <template>
-  <div class="text-center py-4 space-y-5">
-    <div
-      class="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-400"
-    >
-      <CheckCircle2 class="w-8 h-8" :stroke-width="1.5" />
-    </div>
-
-    <div class="space-y-1.5">
-      <p class="text-lg font-black text-emerald-400">
+  <div class="text-center py-3 space-y-6">
+    <div class="space-y-2">
+      <CheckCircle2 class="w-9 h-9 text-emerald-400 mx-auto" :stroke-width="1.5" />
+      <p class="text-xl font-black text-ink">
         {{ checkoutCopy.orderSuccessHeading }}
       </p>
-      <p
-        class="text-xs text-stone-400 font-bold flex items-center justify-center gap-1.5"
-      >
-        {{ checkoutCopy.trackingCodePrefix }}
-        <span class="text-gold-500 font-black tracking-wider font-sans" dir="ltr">
+      <p class="text-xs text-ink-muted inline-flex items-center justify-center gap-2">
+        <span>{{ checkoutCopy.trackingCodePrefix }}</span>
+        <span class="text-brass font-bold tracking-wider tabular-nums" dir="ltr">
           {{ trackingCode }}
         </span>
         <button
           type="button"
           aria-label="کپی کد پیگیری"
-          class="p-1 text-stone-400 hover:text-gold-400 rounded-md transition-colors cursor-pointer"
+          class="p-1 text-ink-muted hover:text-ink transition-colors cursor-pointer"
           @click="copyTrackingCode"
         >
           <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
@@ -88,98 +81,110 @@ async function copyTrackingCode() {
       </p>
     </div>
 
-    <div
-      class="bg-stone-950/50 p-4 border border-stone-850/80 rounded-2xl max-w-sm mx-auto space-y-3 text-right"
-    >
-      <span
-        class="text-[10px] text-stone-500 font-black border-b border-stone-850/80 pb-2 flex items-center gap-1"
+    <div class="bg-paper text-paper-ink rounded-xl p-5 sm:p-6 max-w-md mx-auto space-y-4 text-right shadow-md">
+      <div class="flex items-center justify-between border-b border-paper-ink/15 pb-3">
+        <span class="text-xs font-black">{{ checkoutCopy.invoiceSummaryHeading }}</span>
+        <span class="text-[11px] font-semibold text-paper-ink/65">کافه راز</span>
+      </div>
+
+      <dl class="space-y-2 text-xs">
+        <div class="flex justify-between gap-3">
+          <dt class="text-paper-ink/65">{{ checkoutCopy.receiverLabel }}</dt>
+          <dd class="font-bold">{{ firstName }} {{ lastName }}</dd>
+        </div>
+        <div class="flex justify-between gap-3">
+          <dt class="text-paper-ink/65">{{ checkoutCopy.contactPhoneLabel }}</dt>
+          <dd class="font-bold tabular-nums">{{ toPersianDigits(phone) }}</dd>
+        </div>
+        <div v-if="totalWeightGrams > 0" class="flex justify-between gap-3">
+          <dt class="text-paper-ink/65">{{ checkoutCopy.totalWeightLabel }}</dt>
+          <dd class="font-bold tabular-nums">
+            {{ formatPersianNumber(totalWeightGrams) }} {{ checkoutCopy.packageWeightUnit }}
+          </dd>
+        </div>
+        <div class="flex justify-between gap-3">
+          <dt class="text-paper-ink/65">{{ checkoutCopy.quantityLabel }}</dt>
+          <dd class="font-bold tabular-nums">
+            {{ toPersianDigits(totalPacks) }} {{ checkoutCopy.packageCountUnit }}
+          </dd>
+        </div>
+      </dl>
+
+      <ul
+        v-if="items.length > 0"
+        class="border-t border-dashed border-paper-ink/20 pt-3 space-y-2 text-[11px]"
       >
-        <Sparkles class="w-3.5 h-3.5 text-gold-500" />
-        {{ checkoutCopy.invoiceSummaryHeading }}
-      </span>
-      <div class="grid grid-cols-2 gap-y-2 text-xs font-bold text-stone-300">
-        <div>{{ checkoutCopy.receiverLabel }}</div>
-        <div class="text-left text-stone-200 font-sans">
-          {{ firstName }} {{ lastName }}
+        <li
+          v-for="(item, idx) in items"
+          :key="`${item.itemTitle}-${idx}`"
+          class="flex justify-between gap-3"
+        >
+          <span class="font-medium leading-snug">
+            {{ item.itemType === 'standard_sku' ? item.itemTitle : `${item.blend} — ${item.grind}` }}
+          </span>
+          <span class="shrink-0 text-paper-ink/70 tabular-nums">
+            {{ item.unitLabel || (item.weightGrams ? `${formatPersianNumber(item.weightGrams)}g` : '') }} × {{ toPersianDigits(item.quantity) }}
+          </span>
+        </li>
+      </ul>
+
+      <div
+        v-if="roastInfo"
+        class="border-t border-paper-ink/15 pt-2.5 flex items-center justify-between text-[11px] text-paper-ink/80"
+      >
+        <span>{{ checkoutCopy.roastFreshnessLabel }}</span>
+        <span class="inline-flex items-center gap-1 font-semibold tabular-nums">
+          <Flame class="w-3 h-3" />
+          {{ roastInfo.freshnessLabel }} ({{ toPersianDigits(roastInfo.formattedDate) }})
+        </span>
+      </div>
+
+      <div class="border-t border-paper-ink/15 pt-3 space-y-2 text-xs">
+        <div class="flex justify-between gap-3 text-paper-ink/70">
+          <span>{{ checkoutCopy.deliveryMethodLabel }}</span>
+          <span class="tabular-nums">
+            {{
+              destination === 'other'
+                ? `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} ت)`
+                : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} ت)`
+            }}
+          </span>
         </div>
-        <div>{{ checkoutCopy.contactPhoneLabel }}</div>
-        <div class="text-left text-stone-200 font-sans">
-          {{ toPersianDigits(phone) }}
-        </div>
-        <div>{{ checkoutCopy.totalWeightLabel }}</div>
-        <div class="text-left text-stone-200 font-sans">
-          {{ formatPersianNumber(totalWeightGrams) }}
-          {{ checkoutCopy.packageWeightUnit }}
-        </div>
-        <div>{{ checkoutCopy.quantityLabel }}</div>
-        <div class="text-left text-stone-200 font-sans">
-          {{ toPersianDigits(totalPacks) }} {{ checkoutCopy.packageCountUnit }}
-        </div>
-        <div v-if="items.length > 0" class="col-span-2 space-y-1 pt-1 border-t border-stone-850/70">
-          <div
-            v-for="(item, idx) in items"
-            :key="`${item.itemTitle}-${idx}`"
-            class="flex justify-between gap-2 text-[10px] text-stone-400"
-          >
-            <span class="truncate">
-              {{ item.itemType === 'standard_sku' ? item.itemTitle : `${item.blend} • ${item.grind}` }}
-            </span>
-            <span class="shrink-0 font-sans">
-              {{ item.unitLabel || (item.weightGrams ? `${formatPersianNumber(item.weightGrams)}g` : '') }} × {{ toPersianDigits(item.quantity) }}
-            </span>
-          </div>
-        </div>
-        <template v-if="roastInfo">
-          <div>{{ checkoutCopy.roastFreshnessLabel }}</div>
-          <div
-            class="text-left text-emerald-400 font-bold font-sans text-[11px] flex items-center justify-end gap-1"
-          >
-            <Flame class="w-3 h-3 text-emerald-400 shrink-0" />
-            <span>
-              {{ roastInfo.freshnessLabel }} ({{
-                toPersianDigits(roastInfo.formattedDate)
-              }})
-            </span>
-          </div>
-        </template>
-        <div>{{ checkoutCopy.deliveryMethodLabel }}</div>
-        <div class="text-left text-stone-200 font-sans text-[11px]">
-          {{
-            destination === 'other'
-              ? `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
-              : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} تومان)`
-          }}
-        </div>
-        <div>
-          {{
-            paymentStatus === 'paid'
-              ? checkoutCopy.onlinePaidAmountLabel
-              : paymentMethod === 'online'
-                ? `${checkoutCopy.invoiceAmountLabel} (در انتظار تسویه آنلاین)`
-                : checkoutCopy.codAmountLabel
-          }}
-        </div>
-        <div class="text-left text-gold-400 font-black font-sans">
-          {{ formatPersianNumber(finalPrice) }} تومان
+        <div class="flex justify-between items-baseline pt-2 border-t border-paper-ink/20">
+          <span class="font-bold">
+            {{
+              paymentStatus === 'paid'
+                ? checkoutCopy.onlinePaidAmountLabel
+                : paymentMethod === 'online'
+                  ? `${checkoutCopy.invoiceAmountLabel} (در انتظار تسویه)`
+                  : checkoutCopy.codAmountLabel
+            }}
+          </span>
+          <span class="text-lg font-black tabular-nums">
+            {{ formatPersianNumber(finalPrice) }}
+            <span class="text-xs font-semibold">تومان</span>
+          </span>
         </div>
       </div>
     </div>
 
-    <p class="text-[11px] text-stone-400 leading-relaxed max-w-xs mx-auto">
+    <p class="text-xs text-ink-muted leading-7 max-w-sm mx-auto">
       {{ checkoutCopy.successNoticeText }}
     </p>
 
-    <div class="flex flex-col gap-2 max-w-xs mx-auto pt-2">
+    <div class="flex flex-col sm:flex-row justify-center gap-2.5 max-w-md mx-auto">
       <BaseButton
-        class="w-full bg-gold-500 hover:bg-gold-600 text-stone-950 font-black py-4 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-gold-500/5"
+        size="default"
+        class="flex-1 text-xs font-bold"
         @click="emit('viewProfile')"
       >
-        {{ checkoutCopy.profileRedirectButton }}
-        <ArrowRight class="w-4 h-4" />
+        <span>{{ checkoutCopy.profileRedirectButton }}</span>
+        <ArrowLeft class="w-4 h-4 mr-1" />
       </BaseButton>
       <BaseButton
-        variant="ghost"
-        class="w-full text-stone-400 hover:text-stone-200 text-[11px] font-bold"
+        variant="outline"
+        size="default"
+        class="text-xs"
         @click="emit('close')"
       >
         {{ checkoutCopy.closeModalButton }}

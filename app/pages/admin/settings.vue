@@ -316,7 +316,6 @@ async function handleSaveItem(path: string) {
                 ]"
                 @click="toggleTag(tag.id)"
               >
-                <span class="text-sm">{{ tag.emoji }}</span>
                 <span>{{ tag.label }}</span>
               </button>
 
@@ -386,7 +385,7 @@ async function handleSaveItem(path: string) {
 
                 <span
                   v-if="isItemDirty(item)"
-                  class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full font-bold animate-pulse"
+                  class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-md font-semibold"
                 >
                   تغییر ذخیره‌نشده
                 </span>

@@ -33,7 +33,7 @@ const COMMENT_STATUS_META: Record<
   pending: {
     label: 'در انتظار تایید',
     className:
-      'bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] animate-pulse',
+      'bg-brass/10 text-brass border-brass/25 text-[10px]',
   },
   rejected: {
     label: 'رد شده',
@@ -372,7 +372,7 @@ async function handleReplySubmit(parentId: string) {
             در انتظار تایید ({{ toPersianDigits(pendingCount) }})
             <span
               v-if="pendingCount > 0"
-              class="w-2 h-2 rounded-full bg-red-500 animate-pulse"
+              class="w-2 h-2 rounded-full bg-destructive"
             />
           </button>
 

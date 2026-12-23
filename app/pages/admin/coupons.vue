@@ -11,7 +11,6 @@ import {
   Calendar,
   Scale,
   DollarSign,
-  Sparkles,
   AlertCircle,
   RotateCcw,
   ChevronDown,
@@ -508,8 +507,8 @@ async function handleCreateCoupon() {
 
             <div class="p-5 pt-4 space-y-4">
               <div class="space-y-1.5 text-xs text-stone-400">
-                <p class="flex items-center gap-1 text-[11px]">
-                  <Sparkles class="w-3.5 h-3.5 text-gold-500/70" />
+                <p class="flex items-center gap-1.5 text-[11px]">
+                  <Ticket class="w-3.5 h-3.5 text-brass/80" />
                   <span>
                     محدوده:
                     <b class="text-stone-200">
@@ -622,10 +621,10 @@ async function handleCreateCoupon() {
         >
           <div class="space-y-2 text-right">
             <h3
-              class="text-lg font-bold text-gold-500 flex items-center gap-2"
+              class="text-lg font-bold text-ink flex items-center gap-2"
             >
-              <Sparkles class="w-5 h-5" />
-              تعریف کد تخفیف جدید کلاینت یا سیستم
+              <Ticket class="w-4 h-4 text-brass" />
+              تعریف کد تخفیف جدید
             </h3>
             <p class="text-xs text-stone-400">
               پارامترها و قوانین کوپن را مشخص نمایید. فیلد تاریخ خالی به منزله

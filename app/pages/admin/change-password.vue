@@ -150,11 +150,9 @@ async function handleSubmit() {
       </form>
     </div>
 
-      <div class="bg-stone-950/40 p-4 border border-stone-850 rounded-xl">
-        <p class="text-[11px] text-stone-400 leading-relaxed">
-          🔐 لطفاً رمز عبور جدید خود را در جای امنی یادداشت فرمایید. پس از تغییر
-          رمز عبور، برای بررسی‌های بعدی اعتبار ورود شما با کلید امنیتی جدید تطبیق
-          داده خواهد شد.
+      <div class="border-y border-hairline py-3.5">
+        <p class="text-xs text-ink-muted leading-6">
+          پس از تغییر رمز عبور، تمام نشست‌های فعال دیگر به صورت خودکار باطل می‌شوند. رمز جدید را در جای امنی نگهداری کنید.
         </p>
       </div>
     </SectionErrorBoundary>

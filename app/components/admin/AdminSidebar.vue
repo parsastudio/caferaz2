@@ -51,44 +51,38 @@ const menuItems = [
   <div>
     <!-- ۱. سایدبار دسکتاپ -->
     <div
-      :style="{ width: isCollapsed ? '80px' : '280px' }"
-      class="hidden md:flex relative h-screen sticky top-0 bg-stone-900 border-l border-stone-800 flex-col justify-between py-6 shrink-0 z-40 select-none transition-[width] duration-200"
+      :style="{ width: isCollapsed ? '72px' : '256px' }"
+      class="hidden md:flex relative h-screen sticky top-0 bg-surface-sunken border-l border-hairline flex-col justify-between py-6 shrink-0 z-40 select-none transition-[width] duration-200"
     >
       <button
         type="button"
         :aria-label="isCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
-        class="absolute top-8 -left-3.5 w-7 h-7 rounded-full bg-gold-500 hover:bg-gold-600 text-stone-950 items-center justify-center border border-stone-900 shadow-md cursor-pointer transition-colors z-50 flex"
+        class="absolute top-7 -left-3 size-6 rounded-md bg-surface-elevated hover:bg-brass text-ink-soft hover:text-primary-foreground items-center justify-center border border-hairline-strong cursor-pointer transition-colors z-50 flex"
         @click="isCollapsed = !isCollapsed"
       >
-        <ChevronLeft v-if="isCollapsed" class="w-4 h-4" />
-        <ChevronRight v-else class="w-4 h-4" />
+        <ChevronLeft v-if="isCollapsed" class="w-3.5 h-3.5" />
+        <ChevronRight v-else class="w-3.5 h-3.5" />
       </button>
 
-      <div class="space-y-8 px-4">
+      <div class="space-y-8 px-3">
         <div
           :class="[
-            'flex items-center gap-3',
-            isCollapsed ? 'justify-center' : 'pr-2',
+            'flex items-center gap-2.5 px-2',
+            isCollapsed ? 'justify-center' : 'justify-start',
           ]"
         >
-          <div
-            class="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-500/20 text-gold-500 flex items-center justify-center shrink-0"
-          >
-            <Coffee class="w-5 h-5" :stroke-width="1.75" />
-          </div>
+          <Coffee class="w-5 h-5 text-brass shrink-0" :stroke-width="1.6" />
           <div v-if="!isCollapsed" class="flex flex-col">
-            <span
-              class="text-sm font-black text-stone-100 tracking-tight leading-none"
-            >
+            <span class="text-sm font-black text-ink leading-none">
               کافه راز
             </span>
-            <span class="text-[10px] text-gold-500 font-bold mt-1">
-              پنل مدیریت پیشرفته
+            <span class="text-[10px] text-ink-muted font-medium mt-1">
+              مدیریت فروشگاه
             </span>
           </div>
         </div>
 
-        <nav class="space-y-1.5">
+        <nav class="space-y-0.5">
           <NuxtLink
             v-for="item in menuItems"
             :key="item.path"
@@ -96,35 +90,38 @@ const menuItems = [
             :title="isCollapsed ? item.label : undefined"
             :aria-current="currentPath === item.path ? 'page' : undefined"
             :class="[
-              'flex items-center rounded-xl p-3 cursor-pointer transition-colors duration-150 relative',
+              'flex items-center rounded-lg px-3 py-2.5 cursor-pointer transition-colors duration-150 relative',
               currentPath === item.path
-                ? 'text-gold-400 bg-gold-500/10 border-r-2 border-gold-500'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-850',
-              isCollapsed ? 'justify-center' : 'justify-start gap-3.5',
+                ? 'text-ink bg-surface-elevated border-r-2 border-brass font-bold'
+                : 'text-ink-muted hover:text-ink-soft hover:bg-surface/80 font-medium',
+              isCollapsed ? 'justify-center' : 'justify-start gap-3',
             ]"
           >
             <component
               :is="item.icon"
-              class="w-4 h-4 shrink-0"
-              :stroke-width="currentPath === item.path ? 2 : 1.5"
+              :class="[
+                'w-4 h-4 shrink-0',
+                currentPath === item.path ? 'text-brass' : '',
+              ]"
+              :stroke-width="currentPath === item.path ? 1.9 : 1.5"
             />
-            <span v-if="!isCollapsed" class="text-xs font-bold truncate">
+            <span v-if="!isCollapsed" class="text-xs truncate">
               {{ item.label }}
             </span>
           </NuxtLink>
         </nav>
       </div>
 
-      <div class="px-4 space-y-1">
+      <div class="px-3 pt-4 border-t border-hairline space-y-0.5">
         <NuxtLink
           to="/"
           :class="[
-            'flex items-center rounded-xl p-3 text-stone-400 hover:bg-stone-850 hover:text-stone-200 transition-colors cursor-pointer',
-            isCollapsed ? 'justify-center' : 'justify-start gap-3.5',
+            'flex items-center rounded-lg px-3 py-2.5 text-ink-muted hover:bg-surface/80 hover:text-ink transition-colors cursor-pointer',
+            isCollapsed ? 'justify-center' : 'justify-start gap-3',
           ]"
         >
           <Home class="w-4 h-4 shrink-0" :stroke-width="1.5" />
-          <span v-if="!isCollapsed" class="text-xs font-bold">
+          <span v-if="!isCollapsed" class="text-xs font-medium">
             مشاهده وب‌سایت
           </span>
         </NuxtLink>
@@ -133,8 +130,8 @@ const menuItems = [
           type="button"
           :disabled="isLoggingOut"
           :class="[
-            'w-full flex items-center rounded-xl p-3 text-red-400 hover:bg-red-500/5 hover:text-red-300 transition-colors cursor-pointer text-right border-none bg-transparent outline-none disabled:opacity-50',
-            isCollapsed ? 'justify-center' : 'justify-start gap-3.5',
+            'w-full flex items-center rounded-lg px-3 py-2.5 text-destructive/90 hover:bg-destructive/10 hover:text-destructive transition-colors cursor-pointer text-right border-none bg-transparent outline-none disabled:opacity-45',
+            isCollapsed ? 'justify-center' : 'justify-start gap-3',
           ]"
           @click="emit('logout')"
         >
@@ -142,17 +139,16 @@ const menuItems = [
             v-if="isLoggingOut"
             class="w-4 h-4 shrink-0 animate-spin"
           />
-          <LogOut v-else class="w-4 h-4 shrink-0" />
-          <span v-if="!isCollapsed" class="text-xs font-bold">
+          <LogOut v-else class="w-4 h-4 shrink-0" :stroke-width="1.5" />
+          <span v-if="!isCollapsed" class="text-xs font-medium">
             خروج از پنل
           </span>
         </button>
       </div>
     </div>
 
-    <!-- ۲. نوار افقی موبایل -->
     <div
-      class="md:hidden sticky top-0 z-40 w-full bg-stone-900/95 border-b border-stone-800 backdrop-blur-md px-3 py-2.5 overflow-x-auto flex items-center gap-2 shrink-0 select-none"
+      class="md:hidden sticky top-0 z-40 w-full bg-surface-sunken/95 border-b border-hairline backdrop-blur-md px-3 flex items-center gap-4 overflow-x-auto no-scrollbar shrink-0 select-none"
     >
       <NuxtLink
         v-for="item in menuItems"
@@ -160,39 +156,45 @@ const menuItems = [
         :to="item.path"
         :aria-current="currentPath === item.path ? 'page' : undefined"
         :class="[
-          'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer',
+          'relative py-3 text-xs whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer',
           currentPath === item.path
-            ? 'bg-gold-500 text-stone-950 font-black shadow-sm'
-            : 'bg-stone-950/70 text-stone-300 hover:text-stone-100 border border-stone-800',
+            ? 'text-ink font-bold'
+            : 'text-ink-muted font-medium',
         ]"
       >
         <component
           :is="item.icon"
-          class="w-3.5 h-3.5 shrink-0"
-          :stroke-width="currentPath === item.path ? 2.2 : 1.5"
+          :class="['w-3.5 h-3.5 shrink-0', currentPath === item.path ? 'text-brass' : '']"
+          :stroke-width="currentPath === item.path ? 1.9 : 1.5"
         />
         <span>{{ item.label }}</span>
+        <span
+          v-if="currentPath === item.path"
+          class="absolute inset-x-0 bottom-0 h-[2px] bg-brass"
+        />
       </NuxtLink>
 
-      <NuxtLink
-        to="/"
-        aria-label="مشاهده وب‌سایت"
-        title="مشاهده وب‌سایت"
-        class="p-2 rounded-xl bg-stone-950/70 text-stone-300 hover:text-gold-400 border border-stone-800 shrink-0 mr-auto"
-      >
-        <Home class="w-3.5 h-3.5" />
-      </NuxtLink>
-      <button
-        type="button"
-        aria-label="خروج از پنل مدیریت"
-        title="خروج از پنل مدیریت"
-        :disabled="isLoggingOut"
-        class="p-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 shrink-0 disabled:opacity-50"
-        @click="emit('logout')"
-      >
-        <Loader2 v-if="isLoggingOut" class="w-3.5 h-3.5 animate-spin" />
-        <LogOut v-else class="w-3.5 h-3.5" />
-      </button>
+      <div class="flex items-center gap-2 shrink-0 mr-auto py-2">
+        <NuxtLink
+          to="/"
+          aria-label="مشاهده وب‌سایت"
+          title="مشاهده وب‌سایت"
+          class="p-1.5 text-ink-muted hover:text-brass"
+        >
+          <Home class="w-4 h-4" />
+        </NuxtLink>
+        <button
+          type="button"
+          aria-label="خروج از پنل مدیریت"
+          title="خروج از پنل مدیریت"
+          :disabled="isLoggingOut"
+          class="p-1.5 text-destructive disabled:opacity-45"
+          @click="emit('logout')"
+        >
+          <Loader2 v-if="isLoggingOut" class="w-4 h-4 animate-spin" />
+          <LogOut v-else class="w-4 h-4" />
+        </button>
+      </div>
     </div>
   </div>
 </template>

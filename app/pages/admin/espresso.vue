@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Power,
   Zap,
-  Sparkles,
 } from 'lucide-vue-next';
 
 definePageMeta({
@@ -779,8 +778,8 @@ async function executeConfirmedDelete() {
             class="bg-gold-500/5 border border-gold-500/20 rounded-3xl p-5 sm:p-6 space-y-5"
             @submit.prevent="handleAddBlend"
           >
-            <h2 class="text-sm font-black text-stone-100 flex items-center gap-2">
-              <Sparkles class="w-4 h-4 text-gold-500" />
+            <h2 class="text-sm font-bold text-ink flex items-center gap-2">
+              <Percent class="w-4 h-4 text-brass" />
               طراحی ترکیب (بلند) جدید
             </h2>
 
