@@ -26,14 +26,20 @@ const hasActiveFilter = computed(
 
 <template>
   <div
-    class="border-b border-hairline py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+    :class="[
+      'border-b border-hairline flex flex-col md:flex-row md:items-center gap-x-6 gap-y-2',
+      props.badges.length > 0 ? 'md:justify-between' : 'md:justify-end',
+    ]"
     dir="rtl"
   >
-    <div class="flex items-center gap-5 overflow-x-auto whitespace-nowrap no-scrollbar">
+    <div
+      v-if="props.badges.length > 0"
+      class="flex items-center gap-5 overflow-x-auto overflow-y-hidden whitespace-nowrap no-scrollbar"
+    >
       <button
         type="button"
         :class="[
-          'relative py-1.5 text-xs transition-colors cursor-pointer shrink-0',
+          'relative py-3.5 text-xs transition-colors cursor-pointer shrink-0',
           selectedBadge === null
             ? 'text-ink font-bold'
             : 'text-ink-muted hover:text-ink-soft font-medium',
@@ -46,7 +52,7 @@ const hasActiveFilter = computed(
         </span>
         <span
           v-if="selectedBadge === null"
-          class="absolute inset-x-0 -bottom-[15px] hidden md:block h-[2px] bg-brass"
+          class="absolute inset-x-0 bottom-0 h-[2px] bg-brass"
         />
       </button>
 
@@ -55,7 +61,7 @@ const hasActiveFilter = computed(
         :key="badge"
         type="button"
         :class="[
-          'relative py-1.5 text-xs transition-colors cursor-pointer shrink-0',
+          'relative py-3.5 text-xs transition-colors cursor-pointer shrink-0',
           selectedBadge === badge
             ? 'text-ink font-bold'
             : 'text-ink-muted hover:text-ink-soft font-medium',
@@ -65,12 +71,12 @@ const hasActiveFilter = computed(
         <span>{{ badge }}</span>
         <span
           v-if="selectedBadge === badge"
-          class="absolute inset-x-0 -bottom-[15px] hidden md:block h-[2px] bg-brass"
+          class="absolute inset-x-0 bottom-0 h-[2px] bg-brass"
         />
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between md:justify-end gap-4 text-xs">
+    <div class="py-2.5 md:py-3 flex flex-wrap items-center justify-between md:justify-end gap-4 text-xs shrink-0">
       <label class="inline-flex items-center gap-2 cursor-pointer select-none text-ink-soft">
         <input
           v-model="inStockOnly"
@@ -79,7 +85,7 @@ const hasActiveFilter = computed(
         />
         <span
           :class="[
-            'size-4 rounded-sm border inline-flex items-center justify-center transition-colors',
+            'size-4 shrink-0 rounded-sm border inline-flex items-center justify-center transition-colors',
             inStockOnly
               ? 'bg-brass border-brass text-primary-foreground'
               : 'bg-surface-sunken border-hairline-strong text-transparent',

@@ -38,20 +38,32 @@ const sortBy = ref<CatalogSortOption>('recommended');
 const viewMode = ref<CatalogViewMode>('gallery');
 const inspectedItemId = ref<string | null>(null);
 
+const showToolbar = computed(() => (data.value?.items.length ?? 0) > 6);
+
 const availableBadges = computed(() =>
   extractCatalogBadges(data.value?.items ?? []),
 );
 
 const filteredItems = computed(() =>
-  filterAndSortCatalogItems(data.value?.items ?? [], {
-    badge: selectedBadge.value,
-    inStockOnly: inStockOnly.value,
-    sortBy: sortBy.value,
-  }),
+  filterAndSortCatalogItems(
+    data.value?.items ?? [],
+    showToolbar.value
+      ? {
+          badge: selectedBadge.value,
+          inStockOnly: inStockOnly.value,
+          sortBy: sortBy.value,
+        }
+      : {
+          badge: null,
+          inStockOnly: false,
+          sortBy: 'recommended',
+        },
+  ),
 );
 
 const isFiltered = computed(
-  () => selectedBadge.value !== null || inStockOnly.value,
+  () =>
+    showToolbar.value && (selectedBadge.value !== null || inStockOnly.value),
 );
 
 const availableCount = computed(
@@ -209,6 +221,7 @@ function handleDecrement(item: CatalogItemDto) {
 
         <template v-else>
           <CatalogToolbar
+            v-if="showToolbar"
             v-model:selected-badge="selectedBadge"
             v-model:in-stock-only="inStockOnly"
             v-model:sort-by="sortBy"
