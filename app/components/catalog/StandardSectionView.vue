@@ -9,7 +9,8 @@ const props = defineProps<Props>();
 
 const runtimeConfig = useRuntimeConfig();
 const { registerCatalogItems, siteContent, shippingConfig } = useSiteData();
-const { addStandardSku, getSkuQuantityInCart, updateItemQuantity } = useCart();
+const { addStandardSku, getSkuQuantityInCart, updateItemQuantity, openDrawer } =
+  useCart();
 
 const { data, status, error, refresh } = await useFetch<{
   section: StoreSectionDto;
@@ -153,6 +154,11 @@ function handleDecrement(item: CatalogItemDto) {
   const current = getSkuQuantityInCart(item.id);
   updateItemQuantity(`sku:${item.id}`, current - 1);
 }
+
+function handleOpenCartFromDrawer() {
+  inspectedItemId.value = null;
+  openDrawer();
+}
 </script>
 
 <template>
@@ -279,6 +285,7 @@ function handleDecrement(item: CatalogItemDto) {
           @add="(item) => addStandardSku(item, 1)"
           @increment="handleIncrement"
           @decrement="handleDecrement"
+          @open-cart="handleOpenCartFromDrawer"
         />
       </template>
     </div>
