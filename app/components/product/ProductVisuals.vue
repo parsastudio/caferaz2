@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Star, Flame, Truck, ShieldCheck } from 'lucide-vue-next';
+import { Star, Image as ImageIcon, Truck, ShieldCheck } from 'lucide-vue-next';
 
 interface Props {
   productName: string;
@@ -46,20 +46,12 @@ function markFailed() {
       />
       <div
         v-else
-        class="w-full h-full bg-paper text-paper-ink flex flex-col justify-between p-8"
+        class="w-full h-full bg-surface border border-hairline rounded-xl flex flex-col items-center justify-center gap-3 p-8 text-center text-ink-muted/45"
       >
-        <div class="flex items-center justify-between text-[11px] font-bold border-b border-paper-ink/15 pb-3">
-          <span>برشته‌کاری کافه راز</span>
-          <span>ESPRESSO / 01</span>
-        </div>
-        <div class="space-y-2">
-          <Flame class="w-7 h-7 text-paper-ink/60" :stroke-width="1.5" />
-          <p class="text-2xl font-black leading-snug">{{ productName }}</p>
-          <p class="text-xs text-paper-ink/65">{{ heroCopy.fallbackVisualText }}</p>
-        </div>
-        <div class="text-[11px] font-semibold border-t border-paper-ink/15 pt-3 text-paper-ink/70">
-          ترکیب و آسیاب اختصاصی پیش از ارسال
-        </div>
+        <ImageIcon class="w-10 h-10" :stroke-width="1.2" />
+        <span class="text-xs text-ink-muted/70">
+          {{ heroCopy.fallbackVisualText }}
+        </span>
       </div>
     </div>
 

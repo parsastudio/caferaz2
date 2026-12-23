@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft, Image as ImageIcon } from 'lucide-vue-next';
 
 interface Props {
   items: CatalogItemDto[];
@@ -49,7 +49,7 @@ const split = computed(() =>
           {{ formatMenuIndex(idx) }}
         </span>
 
-        <div class="size-16 sm:size-20 rounded-lg overflow-hidden bg-surface-elevated shrink-0">
+        <div class="size-16 sm:size-20 rounded-lg overflow-hidden bg-surface shrink-0">
           <img
             v-if="hasImage(item)"
             :src="item.imageUrl!"
@@ -60,11 +60,10 @@ const split = computed(() =>
           />
           <div
             v-else
-            class="w-full h-full flex items-center justify-center p-2 text-center border border-hairline"
+            class="w-full h-full flex items-center justify-center border border-hairline rounded-lg text-ink-muted/35"
+            aria-hidden="true"
           >
-            <span class="text-[10px] font-bold text-ink-muted leading-tight">
-              {{ item.unitLabel }}
-            </span>
+            <ImageIcon class="w-5 h-5" :stroke-width="1.4" />
           </div>
         </div>
 
@@ -110,39 +109,26 @@ const split = computed(() =>
   <div v-else class="space-y-14 sm:space-y-16" dir="rtl">
     <article
       v-if="split.spotlight"
-      class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center pb-12 sm:pb-14 border-b border-hairline group"
+      :class="[
+        'grid grid-cols-1 gap-7 lg:gap-12 items-center pb-12 sm:pb-14 border-b border-hairline group',
+        hasImage(split.spotlight) ? 'lg:grid-cols-12' : 'max-w-3xl',
+      ]"
     >
       <div
-        class="lg:col-span-6 overflow-hidden rounded-xl aspect-square sm:aspect-[4/3] cursor-pointer"
+        v-if="hasImage(split.spotlight)"
+        class="lg:col-span-6 overflow-hidden rounded-xl bg-surface aspect-square sm:aspect-[4/3] cursor-pointer"
         @click="emit('inspect', split.spotlight)"
       >
         <img
-          v-if="hasImage(split.spotlight)"
           :src="split.spotlight.imageUrl!"
           :alt="split.spotlight.title"
           class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           loading="eager"
           @error="markFailed(split.spotlight.imageUrl)"
         />
-        <div
-          v-else
-          class="w-full h-full bg-paper text-paper-ink p-8 sm:p-10 flex flex-col justify-between"
-        >
-          <div class="flex items-center justify-between text-[11px] font-bold border-b border-paper-ink/15 pb-3">
-            <span>انتخاب ویژه کافه راز</span>
-            <span>{{ split.spotlight.unitLabel }}</span>
-          </div>
-          <p class="text-2xl sm:text-4xl font-black leading-tight tracking-tight max-w-sm">
-            {{ split.spotlight.title }}
-          </p>
-          <div class="flex items-center justify-between text-xs font-semibold text-paper-ink/70 border-t border-paper-ink/15 pt-3">
-            <span>{{ split.spotlight.subtitle || 'بسته‌بندی پلمپ تازه' }}</span>
-            <span>کافه راز</span>
-          </div>
-        </div>
       </div>
 
-      <div class="lg:col-span-6 space-y-5 text-right">
+      <div :class="['space-y-5 text-right', hasImage(split.spotlight) ? 'lg:col-span-6' : '']">
         <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
           <span class="text-brass">منتخب روزانه</span>
           <span class="w-1 h-1 rounded-full bg-hairline-strong" aria-hidden="true" />
@@ -221,7 +207,7 @@ const split = computed(() =>
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12"
     >
       <article
-        v-for="(item, idx) in split.rest"
+        v-for="item in split.rest"
         :key="item.id"
         class="flex flex-col justify-between group"
       >
@@ -229,7 +215,7 @@ const split = computed(() =>
           class="space-y-4 cursor-pointer"
           @click="emit('inspect', item)"
         >
-          <div class="relative aspect-square overflow-hidden rounded-xl bg-surface-elevated">
+          <div class="relative aspect-square overflow-hidden rounded-xl bg-surface">
             <img
               v-if="hasImage(item)"
               :src="item.imageUrl!"
@@ -240,18 +226,10 @@ const split = computed(() =>
             />
             <div
               v-else
-              class="w-full h-full p-6 flex flex-col justify-between border border-hairline rounded-xl"
+              class="w-full h-full flex items-center justify-center border border-hairline rounded-xl text-ink-muted/30"
+              aria-hidden="true"
             >
-              <div class="flex items-center justify-between text-[10px] font-semibold text-ink-muted tabular-nums">
-                <span>کافه راز</span>
-                <span>{{ formatMenuIndex(idx + (split.spotlight ? 1 : 0)) }}</span>
-              </div>
-              <p class="text-lg font-bold text-ink/90 leading-snug max-w-[14rem]">
-                {{ item.title }}
-              </p>
-              <span class="text-[11px] text-brass font-medium">
-                {{ item.unitLabel }}
-              </span>
+              <ImageIcon class="w-8 h-8" :stroke-width="1.25" />
             </div>
 
             <span

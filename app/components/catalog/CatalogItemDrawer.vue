@@ -94,28 +94,16 @@ onUnmounted(() => {
           </div>
 
           <div class="flex-1 overflow-y-auto p-6 space-y-6 text-right">
-            <div class="overflow-hidden rounded-xl bg-surface-elevated aspect-square">
+            <div
+              v-if="hasValidImage"
+              class="overflow-hidden rounded-xl bg-surface-elevated aspect-square"
+            >
               <img
-                v-if="hasValidImage"
                 :src="props.item.imageUrl!"
                 :alt="props.item.title"
                 class="w-full h-full object-cover"
                 @error="markFailed(props.item.imageUrl)"
               />
-              <div
-                v-else
-                class="w-full h-full p-7 flex flex-col justify-between border border-hairline rounded-xl"
-              >
-                <span class="text-[11px] font-semibold text-brass">
-                  {{ props.sectionTitle }}
-                </span>
-                <p class="text-2xl font-black text-ink leading-snug">
-                  {{ props.item.title }}
-                </p>
-                <span class="text-xs text-ink-muted font-medium">
-                  {{ props.item.unitLabel }}
-                </span>
-              </div>
             </div>
 
             <div class="space-y-3">

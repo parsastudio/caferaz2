@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Image as ImageIcon } from 'lucide-vue-next';
+
 interface Props {
   items: CatalogItemDto[];
   viewMode: CatalogViewMode;
@@ -94,14 +96,10 @@ function markFailed(url: string | null) {
         />
         <div
           v-else
-          class="w-full h-full p-4 flex flex-col justify-between border border-hairline rounded-xl"
+          class="w-full h-full flex items-center justify-center border border-hairline rounded-xl bg-surface text-ink-muted/30"
+          aria-hidden="true"
         >
-          <span class="text-lg font-black text-brass/80 tabular-nums">
-            {{ formatMenuIndex(idx) }}
-          </span>
-          <span class="text-[11px] font-medium text-ink-muted leading-snug">
-            {{ item.unitLabel }}
-          </span>
+          <ImageIcon class="w-6 h-6" :stroke-width="1.3" />
         </div>
 
         <span

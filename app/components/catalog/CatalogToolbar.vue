@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LayoutGrid, List, ArrowUpDown } from 'lucide-vue-next';
+import { LayoutGrid, List, ArrowUpDown, Check } from 'lucide-vue-next';
 
 interface Props {
   badges: string[];
@@ -75,8 +75,19 @@ const hasActiveFilter = computed(
         <input
           v-model="inStockOnly"
           type="checkbox"
-          class="size-3.5 rounded accent-brass bg-surface-sunken border-hairline-strong cursor-pointer"
+          class="sr-only"
         />
+        <span
+          :class="[
+            'size-4 rounded-sm border inline-flex items-center justify-center transition-colors',
+            inStockOnly
+              ? 'bg-brass border-brass text-primary-foreground'
+              : 'bg-surface-sunken border-hairline-strong text-transparent',
+          ]"
+          aria-hidden="true"
+        >
+          <Check class="w-3 h-3" :stroke-width="2.5" />
+        </span>
         <span class="text-xs font-medium">فقط موجودها</span>
       </label>
 

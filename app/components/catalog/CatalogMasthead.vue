@@ -24,27 +24,26 @@ function markFailed(url: string | null) {
 
 <template>
   <header
-    class="border-b border-hairline pb-10 sm:pb-14 pt-2 sm:pt-4"
+    class="border-b border-hairline pb-9 sm:pb-12 pt-2 sm:pt-4"
     dir="rtl"
   >
     <div
       :class="[
         'grid grid-cols-1 gap-8 lg:gap-14 items-center',
-        props.variant === 'instant'
-          ? 'lg:grid-cols-12'
-          : 'lg:grid-cols-12',
+        hasValidImage ? 'lg:grid-cols-12' : 'max-w-3xl',
       ]"
     >
       <div
         :class="[
-          'space-y-5 text-right',
-          props.variant === 'instant'
-            ? 'lg:col-span-7'
-            : 'lg:col-span-7 lg:order-2',
+          'space-y-4 sm:space-y-5 text-right',
+          hasValidImage &&
+            (props.variant === 'instant'
+              ? 'lg:col-span-7'
+              : 'lg:col-span-7 lg:order-2'),
         ]"
       >
-        <div class="flex items-center gap-3 text-[11px] font-semibold text-brass tracking-wide">
-          <span class="w-6 h-px bg-brass/70" aria-hidden="true" />
+        <div class="flex items-center gap-3 text-[11px] font-semibold text-brass">
+          <span class="w-5 h-px bg-brass/70" aria-hidden="true" />
           <span>{{ props.variant === 'instant' ? 'قفسه مصرف روزانه' : 'منوی بار گرم' }}</span>
         </div>
 
@@ -93,16 +92,14 @@ function markFailed(url: string | null) {
       </div>
 
       <div
+        v-if="hasValidImage"
         :class="[
           props.variant === 'instant'
             ? 'lg:col-span-5'
             : 'lg:col-span-5 lg:order-1',
         ]"
       >
-        <div
-          v-if="hasValidImage"
-          class="overflow-hidden rounded-xl bg-surface aspect-[4/3]"
-        >
+        <div class="overflow-hidden rounded-xl bg-surface aspect-[4/3]">
           <img
             :src="props.section.coverImageUrl!"
             :alt="props.section.title"
@@ -110,58 +107,6 @@ function markFailed(url: string | null) {
             loading="eager"
             @error="markFailed(props.section.coverImageUrl)"
           />
-        </div>
-
-        <div
-          v-else-if="props.variant === 'instant'"
-          class="rounded-xl bg-paper text-paper-ink aspect-[4/3] p-7 sm:p-9 flex flex-col justify-between border border-paper-ink/10"
-        >
-          <div class="flex items-center justify-between text-[11px] font-bold tracking-wider border-b border-paper-ink/15 pb-3">
-            <span>کافه راز</span>
-            <span class="tabular-nums">INSTANT / 02</span>
-          </div>
-
-          <div class="space-y-2 py-4">
-            <p class="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
-              آماده‌سازی سریع،
-              <br />
-              طعم بی‌نقص
-            </p>
-            <p class="text-xs text-paper-ink/70 leading-relaxed max-w-xs">
-              بسته‌بندی پلمپ برای مصرف روزانه خانه، سفر و محیط کار.
-            </p>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] font-semibold border-t border-paper-ink/15 pt-3 text-paper-ink/75 tabular-nums">
-            <span>{{ toPersianDigits(props.totalItems) }} محصول منتخب</span>
-            <span>پلمپ کارگاهی</span>
-          </div>
-        </div>
-
-        <div
-          v-else
-          class="rounded-xl bg-surface border border-hairline-strong/80 aspect-[4/3] p-7 sm:p-9 flex flex-col justify-between"
-        >
-          <div class="flex items-center justify-between text-[11px] font-semibold text-ink-muted border-b border-hairline pb-3">
-            <span class="text-brass font-bold">بار نوشیدنی‌های گرم</span>
-            <span class="tabular-nums">03 / WARM BAR</span>
-          </div>
-
-          <div class="space-y-2 py-4">
-            <p class="text-2xl sm:text-3xl font-black text-ink leading-tight">
-              عطر گرم،
-              <br />
-              بافت مخملی
-            </p>
-            <p class="text-xs text-ink-muted leading-relaxed max-w-xs">
-              ترکیب‌های محبوب کافه‌ای، آماده سرو با آب جوش یا شیر داغ.
-            </p>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] text-ink-muted border-t border-hairline pt-3 tabular-nums">
-            <span>{{ toPersianDigits(props.totalItems) }} نوشیدنی</span>
-            <span>مناسب سرو خانگی و کافه‌ای</span>
-          </div>
         </div>
       </div>
     </div>

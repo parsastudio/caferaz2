@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Trash2, Plus, Minus } from 'lucide-vue-next';
+import { Trash2, Plus, Minus, Image as ImageIcon } from 'lucide-vue-next';
 import type { DetailedCartLine } from '~/composables/useCart';
 
 interface Props {
@@ -38,11 +38,10 @@ function markFailed(url: string | null) {
       />
       <div
         v-else
-        class="w-full h-full flex items-center justify-center p-1.5 text-center border border-hairline rounded-lg"
+        class="w-full h-full flex items-center justify-center border border-hairline rounded-lg bg-surface text-ink-muted/35"
+        aria-hidden="true"
       >
-        <span class="text-[9px] font-semibold text-ink-muted leading-tight">
-          {{ props.line.unitLabel || 'کافه راز' }}
-        </span>
+        <ImageIcon class="w-4 h-4" :stroke-width="1.4" />
       </div>
     </div>
 
