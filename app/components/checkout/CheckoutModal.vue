@@ -33,9 +33,7 @@ const {
   checkoutFinalPrice,
   directDiscountAmount,
   conditionalDiscountAmount,
-  tehranDeliveryFee,
-  otherCitiesDeliveryFee,
-  currentShippingFee,
+  shippingResolution,
   payableFinalPrice,
   otpTimer,
   setDestination,
@@ -192,9 +190,10 @@ async function handleViewProfile() {
           :direct-discount-amount="directDiscountAmount"
           :conditional-discount-amount="conditionalDiscountAmount"
           :payable-final-price="payableFinalPrice"
-          :tehran-delivery-fee="tehranDeliveryFee"
-          :other-cities-delivery-fee="otherCitiesDeliveryFee"
-          :current-shipping-fee="currentShippingFee"
+          :shipping-label="shippingResolution.shippingLabel"
+          :is-free-shipping="shippingResolution.isFreeShipping"
+          :remaining-for-free-shipping="shippingResolution.remainingForFreeShipping"
+          :free-shipping-target="shippingResolution.freeShippingTarget"
           :is-logged-in="isLoggedInUser"
           :is-submitting="isSubmitting"
           :applied-coupon="appliedCoupon"
@@ -242,7 +241,7 @@ async function handleViewProfile() {
           :payment-method="confirmedOrder?.paymentMethod ?? paymentMethod"
           :payment-status="confirmedOrder?.paymentStatus ?? 'unpaid'"
           :destination="confirmedOrder?.destination ?? destination"
-          :shipping-fee="confirmedOrder?.shippingFee ?? currentShippingFee"
+          :shipping-label="confirmedOrder?.shippingLabel ?? shippingResolution.shippingLabel"
           :checkout-copy="checkoutCopy"
           :roast-info="roastInfo"
           @close="closeAndResetModal"

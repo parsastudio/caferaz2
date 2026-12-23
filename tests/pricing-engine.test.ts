@@ -3,7 +3,7 @@ import {
   calculateCartPriceMetrics,
   calculateCustomBlendLinePrice,
   allocateFinalPriceAcrossLines,
-  calculateOrderShippingFee,
+  resolveOrderShipping,
 } from '../app/core/pricing-engine';
 import type { AdminCouponDto } from '../app/domain/coupon.schema';
 
@@ -186,29 +186,47 @@ describe('pricing-engine v2', () => {
     expect(sum).toBe(700_001);
   });
 
-  it('calculates fixed shipping fees with no free-shipping threshold', () => {
+  it('resolves postpaid Tipax or free shipping based on a single threshold', () => {
     expect(
-      calculateOrderShippingFee({
-        destination: 'tehran',
-        tehranDeliveryFee: 100_000,
-        otherCitiesDeliveryFee: 200_000,
+      resolveOrderShipping({
+        orderSubtotal: 3_000_000,
+        freeShippingEnabled: false,
+        freeShippingMinAmount: 2_000_000,
       }),
-    ).toEqual({ shippingFee: 100_000 });
+    ).toEqual({
+      shippingFee: 0,
+      isFreeShipping: false,
+      shippingLabel: 'پس‌کرایه (تیپاکس)',
+      remainingForFreeShipping: 0,
+      freeShippingTarget: null,
+    });
 
     expect(
-      calculateOrderShippingFee({
-        destination: 'other',
-        tehranDeliveryFee: 100_000,
-        otherCitiesDeliveryFee: 200_000,
+      resolveOrderShipping({
+        orderSubtotal: 1_500_000,
+        freeShippingEnabled: true,
+        freeShippingMinAmount: 2_000_000,
       }),
-    ).toEqual({ shippingFee: 200_000 });
+    ).toEqual({
+      shippingFee: 0,
+      isFreeShipping: false,
+      shippingLabel: 'پس‌کرایه (تیپاکس)',
+      remainingForFreeShipping: 500_000,
+      freeShippingTarget: 2_000_000,
+    });
 
     expect(
-      calculateOrderShippingFee({
-        destination: 'tehran',
-        tehranDeliveryFee: -50,
-        otherCitiesDeliveryFee: 200_000,
+      resolveOrderShipping({
+        orderSubtotal: 2_000_000,
+        freeShippingEnabled: true,
+        freeShippingMinAmount: 2_000_000,
       }),
-    ).toEqual({ shippingFee: 0 });
+    ).toEqual({
+      shippingFee: 0,
+      isFreeShipping: true,
+      shippingLabel: 'رایگان',
+      remainingForFreeShipping: 0,
+      freeShippingTarget: 2_000_000,
+    });
   });
 });

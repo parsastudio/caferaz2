@@ -1,9 +1,5 @@
 import { z } from 'zod';
 import { parseJalaliString } from '../core/jalali';
-import {
-  DEFAULT_TEHRAN_DELIVERY_FEE,
-  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-} from './shipping.schema';
 
 export const DEFAULT_PRODUCT_PRICING = {
   pricePerKgArabica: 2200000,
@@ -39,12 +35,6 @@ export const ProductDtoSchema = z.object({
     .min(100)
     .default(DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS),
   pricing: ProductPricingSchema.nullable(),
-  tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
-  otherCitiesDeliveryFee: z
-    .number()
-    .int()
-    .min(0)
-    .default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
   lastRoastDate: z.string().nullable().optional(),
 });
 
@@ -102,18 +92,6 @@ export const UpdateProductDetailsInputSchema = z.object({
   allowCustomWeight: z.boolean().optional(),
   minCustomWeightGrams: z.number().int().min(100).max(50000).optional(),
   maxCustomWeightGrams: z.number().int().min(100).max(50000).optional(),
-  tehranDeliveryFee: z
-    .number()
-    .int()
-    .min(0, 'کرایه ارسال تهران نمی‌تواند منفی باشد.')
-    .max(MAX_SAFE_PG_INT, 'کرایه ارسال تهران بیش از حد مجاز است.')
-    .optional(),
-  otherCitiesDeliveryFee: z
-    .number()
-    .int()
-    .min(0, 'کرایه ارسال شهرستان نمی‌تواند منفی باشد.')
-    .max(MAX_SAFE_PG_INT, 'کرایه ارسال شهرستان بیش از حد مجاز است.')
-    .optional(),
   lastRoastDate: z
     .string()
     .nullable()

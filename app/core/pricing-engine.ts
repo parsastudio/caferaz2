@@ -13,7 +13,10 @@ import type {
   CouponScope,
   EvaluableCoupon,
 } from '../domain/coupon.schema';
-import type { DeliveryDestination } from '../domain/order.schema';
+import {
+  FREE_SHIPPING_LABEL,
+  POSTPAID_SHIPPING_LABEL,
+} from '../domain/shipping.schema';
 import { getTehranTodayString } from './jalali';
 import { normalizeBlendPercentages } from './espresso-stock';
 
@@ -360,17 +363,41 @@ export function allocateFinalPriceAcrossLines(
   });
 }
 
-export function calculateOrderShippingFee(params: {
-  destination: DeliveryDestination;
-  tehranDeliveryFee: number;
-  otherCitiesDeliveryFee: number;
-}): { shippingFee: number } {
-  const fee =
-    params.destination === 'other'
-      ? params.otherCitiesDeliveryFee
-      : params.tehranDeliveryFee;
+export function resolveOrderShipping(params: {
+  orderSubtotal: number;
+  freeShippingEnabled: boolean;
+  freeShippingMinAmount: number;
+}): {
+  shippingFee: number;
+  isFreeShipping: boolean;
+  shippingLabel: string;
+  remainingForFreeShipping: number;
+  freeShippingTarget: number | null;
+} {
+  const safeSubtotal = Math.max(0, Math.floor(params.orderSubtotal));
+  const safeThreshold = Math.max(0, Math.floor(params.freeShippingMinAmount));
+  const isActive = Boolean(params.freeShippingEnabled && safeThreshold > 0);
 
+  if (!isActive) {
+    return {
+      shippingFee: 0,
+      isFreeShipping: false,
+      shippingLabel: POSTPAID_SHIPPING_LABEL,
+      remainingForFreeShipping: 0,
+      freeShippingTarget: null,
+    };
+  }
+
+  const isFreeShipping = safeSubtotal >= safeThreshold;
   return {
-    shippingFee: Math.max(0, Math.floor(fee)),
+    shippingFee: 0,
+    isFreeShipping,
+    shippingLabel: isFreeShipping
+      ? FREE_SHIPPING_LABEL
+      : POSTPAID_SHIPPING_LABEL,
+    remainingForFreeShipping: isFreeShipping
+      ? 0
+      : Math.max(0, safeThreshold - safeSubtotal),
+    freeShippingTarget: safeThreshold,
   };
 }

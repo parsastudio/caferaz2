@@ -12,6 +12,7 @@ const {
   activeSections,
   storeSections,
   featuredItems,
+  shippingConfig,
   hydrateFromSiteShell,
 } = useSiteData();
 const {
@@ -118,6 +119,7 @@ async function handleDrawerNavigate(path: string) {
       :price-metrics="priceMetrics"
       :active-sections="activeSections"
       :suggestions="drawerSuggestions"
+      :shipping="shippingConfig"
       @close="closeDrawer"
       @increment="handleIncrementLine"
       @decrement="handleDecrementLine"

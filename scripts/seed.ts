@@ -32,8 +32,8 @@ import {
   DEFAULT_MAX_CUSTOM_WEIGHT_GRAMS,
 } from '../app/domain/product.schema';
 import {
-  DEFAULT_TEHRAN_DELIVERY_FEE,
-  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+  DEFAULT_FREE_SHIPPING_ENABLED,
+  DEFAULT_FREE_SHIPPING_MIN_AMOUNT,
 } from '../app/domain/shipping.schema';
 import {
   DEFAULT_STORE_SECTIONS,
@@ -353,10 +353,10 @@ async function main() {
       destination: 'tehran',
       paymentMethod: 'cod',
       paymentStatus: 'cod',
-      shippingFee: DEFAULT_TEHRAN_DELIVERY_FEE,
+      shippingFee: 0,
       createdAt: new Date('2026-05-30T10:15:00.000Z'),
       status: 'completed',
-      finalPrice: 3600000 + DEFAULT_TEHRAN_DELIVERY_FEE,
+      finalPrice: 3600000,
     },
     {
       id: 'ORD-7612',
@@ -369,10 +369,10 @@ async function main() {
       paymentMethod: 'online',
       paymentStatus: 'unpaid',
       postalCode: '7145698231',
-      shippingFee: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+      shippingFee: 0,
       createdAt: new Date('2026-05-29T18:40:00.000Z'),
       status: 'unreviewed',
-      finalPrice: 1980000 + DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+      finalPrice: 1980000,
     },
   ]);
 
@@ -472,12 +472,12 @@ async function main() {
       value: DEFAULT_FAQS,
     },
     {
-      key: 'tehran_delivery_fee',
-      value: DEFAULT_TEHRAN_DELIVERY_FEE,
+      key: 'free_shipping_enabled',
+      value: DEFAULT_FREE_SHIPPING_ENABLED,
     },
     {
-      key: 'other_cities_delivery_fee',
-      value: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+      key: 'free_shipping_min_amount',
+      value: DEFAULT_FREE_SHIPPING_MIN_AMOUNT,
     },
   ]);
 

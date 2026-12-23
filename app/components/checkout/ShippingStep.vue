@@ -13,9 +13,10 @@ interface Props {
   directDiscountAmount: number;
   conditionalDiscountAmount: number;
   payableFinalPrice: number;
-  tehranDeliveryFee: number;
-  otherCitiesDeliveryFee: number;
-  currentShippingFee: number;
+  shippingLabel: string;
+  isFreeShipping: boolean;
+  remainingForFreeShipping: number;
+  freeShippingTarget: number | null;
   isLoggedIn: boolean;
   isSubmitting: boolean;
   appliedCoupon: { code: string; discountAmount: number } | null;
@@ -80,8 +81,13 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-bold text-ink block">
                 {{ checkoutCopy.destinationTehranTitle }}
               </span>
-              <span class="text-[11px] text-ink-muted block tabular-nums">
-                {{ checkoutCopy.destinationTehranSubPrefix }} — {{ formatPersianNumber(tehranDeliveryFee) }} ت
+              <span
+                :class="[
+                  'text-[11px] block',
+                  isFreeShipping ? 'text-emerald-400 font-medium' : 'text-ink-muted',
+                ]"
+              >
+                {{ shippingLabel }}
               </span>
             </div>
             <span
@@ -109,8 +115,13 @@ function handlePostalCodeInput(event: Event) {
               <span class="text-xs font-bold text-ink block">
                 {{ checkoutCopy.destinationOtherTitle }}
               </span>
-              <span class="text-[11px] text-ink-muted block tabular-nums">
-                {{ checkoutCopy.destinationOtherSubPrefix }} — {{ formatPersianNumber(otherCitiesDeliveryFee) }} ت
+              <span
+                :class="[
+                  'text-[11px] block',
+                  isFreeShipping ? 'text-emerald-400 font-medium' : 'text-ink-muted',
+                ]"
+              >
+                {{ shippingLabel }}
               </span>
             </div>
             <span
@@ -369,12 +380,23 @@ function handlePostalCodeInput(event: Event) {
             −{{ formatPersianNumber(appliedCoupon.discountAmount) }} تومان
           </span>
         </div>
-        <div class="flex justify-between items-center text-ink-muted">
+        <div class="flex justify-between items-center gap-3 text-ink-muted">
           <span>{{ checkoutCopy.shippingCostLabel }}</span>
-          <span class="tabular-nums text-ink-soft font-medium">
-            {{ formatPersianNumber(currentShippingFee) }} تومان
+          <span
+            :class="[
+              'font-medium',
+              isFreeShipping ? 'text-emerald-400' : 'text-ink-soft',
+            ]"
+          >
+            {{ shippingLabel }}
           </span>
         </div>
+        <p
+          v-if="freeShippingTarget && !isFreeShipping"
+          class="text-[11px] text-ink-muted tabular-nums"
+        >
+          {{ formatPersianNumber(remainingForFreeShipping) }} تومان مانده تا ارسال رایگان.
+        </p>
         <div class="border-t-2 border-brass/70 pt-3 flex justify-between items-baseline">
           <span class="text-xs font-bold text-ink">
             {{ checkoutCopy.finalPayableLabel }}

@@ -108,8 +108,6 @@ export function toMediaAssetDto(row: DbMediaAssetRow): MediaAssetDto {
 export function toProductDto(
   product: DbProductRow,
   pricingRow: DbPricingRow | null | undefined,
-  tehranDeliveryFee = DEFAULT_TEHRAN_DELIVERY_FEE,
-  otherCitiesDeliveryFee = DEFAULT_OTHER_CITIES_DELIVERY_FEE,
   lastRoastDate: string | null = null,
 ): ProductDto {
   return {
@@ -122,8 +120,6 @@ export function toProductDto(
     allowCustomWeight: product.allowCustomWeight,
     minCustomWeightGrams: product.minCustomWeightGrams,
     maxCustomWeightGrams: product.maxCustomWeightGrams,
-    tehranDeliveryFee,
-    otherCitiesDeliveryFee,
     lastRoastDate,
     pricing: pricingRow
       ? {
@@ -178,24 +174,26 @@ export function formatOrderDisplayAddress(params: {
     return cleanAddress;
   }
 
-  const shippingText = `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`;
+  const shippingText =
+    params.shippingFee > 0
+      ? `هزینه ارسال: ${formatPersianNumber(params.shippingFee)} ت`
+      : `هزینه ارسال: ${POSTPAID_SHIPPING_LABEL}`;
 
   const onlineLabel =
     params.paymentStatus === 'paid'
       ? 'پرداخت آنلاین (تسویه‌شده)'
       : 'پرداخت آنلاین (در انتظار هماهنگی/تسویه)';
 
-  if (params.destination === 'other') {
-    const postalText = params.postalCode?.trim()
-      ? ` | کد پستی: ${params.postalCode.trim()}`
-      : '';
-    return `[سایر شهرها - پست پیشتاز (${shippingText}) | ${onlineLabel}] ${cleanAddress}${postalText}`;
-  }
-
+  const areaLabel = params.destination === 'other' ? 'سایر شهرها (تیپاکس)' : 'تهران (تیپاکس)';
   const payText =
-    params.paymentMethod === 'online' ? onlineLabel : 'پرداخت در محل';
+    params.destination === 'other' || params.paymentMethod === 'online'
+      ? onlineLabel
+      : 'پرداخت مبلغ کالا در محل';
+  const postalText = params.postalCode?.trim()
+    ? ` | کد پستی: ${params.postalCode.trim()}`
+    : '';
 
-  return `[تحویل پیک تهران (${shippingText}) | ${payText}] ${cleanAddress}`;
+  return `[${areaLabel} | ${shippingText} | ${payText}] ${cleanAddress}${postalText}`;
 }
 
 export function toOrderDto(
@@ -213,6 +211,13 @@ export function toOrderDto(
       : orderRow.paymentStatus === 'cod'
         ? 'cod'
         : 'unpaid';
+
+  const shippingLabel =
+    orderRow.shippingFee > 0
+      ? `${formatPersianNumber(orderRow.shippingFee)} تومان`
+      : orderRow.customerAddress.includes(`هزینه ارسال: ${FREE_SHIPPING_LABEL}`)
+        ? FREE_SHIPPING_LABEL
+        : POSTPAID_SHIPPING_LABEL;
 
   const displayAddress = formatOrderDisplayAddress({
     rawAddress: orderRow.customerAddress,
@@ -282,6 +287,7 @@ export function toOrderDto(
     grindType: grindTypeSummary,
     finalPrice: orderRow.finalPrice,
     shippingFee: orderRow.shippingFee,
+    shippingLabel,
     destination,
     paymentMethod,
     paymentStatus,

@@ -8,10 +8,15 @@ interface Props {
   priceMetrics: AdvancedPriceMetrics;
   activeSections: StoreSectionDto[];
   suggestions?: CatalogItemDto[];
+  shipping?: ShippingConfig;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   suggestions: () => [],
+  shipping: () => ({
+    freeShippingEnabled: DEFAULT_FREE_SHIPPING_ENABLED,
+    freeShippingMinAmount: DEFAULT_FREE_SHIPPING_MIN_AMOUNT,
+  }),
 });
 
 const emit = defineEmits<{
@@ -39,6 +44,23 @@ const totalCount = computed(() =>
 const discountAmount = computed(() =>
   Math.max(0, props.priceMetrics.basePrice - props.priceMetrics.finalPrice),
 );
+
+const shippingStatus = computed(() =>
+  resolveOrderShipping({
+    orderSubtotal: props.priceMetrics.finalPrice,
+    freeShippingEnabled: props.shipping.freeShippingEnabled,
+    freeShippingMinAmount: props.shipping.freeShippingMinAmount,
+  }),
+);
+
+const freeShippingProgressPct = computed(() => {
+  const target = shippingStatus.value.freeShippingTarget;
+  if (!target || target <= 0) return 0;
+  return Math.min(
+    100,
+    Math.round((props.priceMetrics.finalPrice / target) * 100),
+  );
+});
 
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key === 'Escape' && props.open) {
@@ -212,8 +234,32 @@ onUnmounted(() => {
                   <span class="text-[11px] font-normal text-ink-muted mr-0.5">تومان</span>
                 </span>
               </div>
-              <p class="text-[11px] text-ink-muted">
-                هزینه ارسال و کد تخفیف در مرحله تسویه حساب اعمال می‌شوند.
+
+              <div
+                v-if="shippingStatus.freeShippingTarget"
+                class="pt-1.5 space-y-1.5"
+              >
+                <div class="h-[3px] w-full bg-hairline overflow-hidden">
+                  <div
+                    :style="{ width: `${freeShippingProgressPct}%` }"
+                    :class="[
+                      'h-full transition-all duration-300',
+                      shippingStatus.isFreeShipping ? 'bg-emerald-400' : 'bg-brass',
+                    ]"
+                  />
+                </div>
+                <p
+                  v-if="shippingStatus.isFreeShipping"
+                  class="text-[11px] font-medium text-emerald-400"
+                >
+                  این سفارش شامل ارسال رایگان است.
+                </p>
+                <p v-else class="text-[11px] text-ink-muted tabular-nums">
+                  {{ formatPersianNumber(shippingStatus.remainingForFreeShipping) }} تومان تا ارسال رایگان (فعلاً: {{ POSTPAID_SHIPPING_LABEL }})
+                </p>
+              </div>
+              <p v-else class="text-[11px] text-ink-muted">
+                هزینه ارسال: {{ shippingStatus.shippingLabel }} — کد تخفیف در مرحله تسویه اعمال می‌شود.
               </p>
             </div>
 

@@ -46,38 +46,13 @@ export async function getFullProductDto(
       .from(pricing)
       .where(eq(pricing.productId, target.id))
       .limit(1),
-    getOptionsMap([
-      'tehran_delivery_fee',
-      'other_cities_delivery_fee',
-      'last_roast_date',
-    ]),
+    getOptionsMap(['last_roast_date']),
   ]);
 
-  const tehranFeeRaw = opts.get('tehran_delivery_fee');
-  const otherFeeRaw = opts.get('other_cities_delivery_fee');
   const roastRaw = opts.get('last_roast_date');
-
-  const tehranDeliveryFee =
-    typeof tehranFeeRaw === 'number' &&
-    Number.isFinite(tehranFeeRaw) &&
-    tehranFeeRaw >= 0
-      ? Math.floor(tehranFeeRaw)
-      : DEFAULT_TEHRAN_DELIVERY_FEE;
-  const otherCitiesDeliveryFee =
-    typeof otherFeeRaw === 'number' &&
-    Number.isFinite(otherFeeRaw) &&
-    otherFeeRaw >= 0
-      ? Math.floor(otherFeeRaw)
-      : DEFAULT_OTHER_CITIES_DELIVERY_FEE;
   const lastRoastDate = typeof roastRaw === 'string' ? roastRaw : null;
 
-  return toProductDto(
-    target,
-    pricingRows[0] ?? null,
-    tehranDeliveryFee,
-    otherCitiesDeliveryFee,
-    lastRoastDate,
-  );
+  return toProductDto(target, pricingRows[0] ?? null, lastRoastDate);
 }
 
 export async function getOrdersWithItems(

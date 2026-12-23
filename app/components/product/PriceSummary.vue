@@ -33,7 +33,7 @@ const discountPercent = computed(() =>
           {{ productCopy.pricePayableLabel }}
         </span>
         <span class="text-[11px] text-ink-muted block">
-          پرداخت در محل در تهران و ارسال با پست پیشتاز به سراسر کشور
+          ارسال به تهران و سراسر کشور: {{ POSTPAID_SHIPPING_LABEL }} (یا رایگان برای سفارش‌های مشمول)
         </span>
       </div>
 

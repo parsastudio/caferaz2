@@ -51,26 +51,24 @@ export async function getShippingOptionsFromDb(
   executor: DbClient | DbTransaction = db,
 ): Promise<ShippingConfig> {
   const map = await getOptionsMap(
-    ['tehran_delivery_fee', 'other_cities_delivery_fee'],
+    ['free_shipping_enabled', 'free_shipping_min_amount'],
     executor,
   );
 
-  const tehranRaw = map.get('tehran_delivery_fee');
-  const otherRaw = map.get('other_cities_delivery_fee');
+  const enabledRaw = map.get('free_shipping_enabled');
+  const minAmountRaw = map.get('free_shipping_min_amount');
 
   return {
-    tehranDeliveryFee:
-      typeof tehranRaw === 'number' &&
-      Number.isFinite(tehranRaw) &&
-      tehranRaw >= 0
-        ? Math.floor(tehranRaw)
-        : DEFAULT_TEHRAN_DELIVERY_FEE,
-    otherCitiesDeliveryFee:
-      typeof otherRaw === 'number' &&
-      Number.isFinite(otherRaw) &&
-      otherRaw >= 0
-        ? Math.floor(otherRaw)
-        : DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+    freeShippingEnabled:
+      typeof enabledRaw === 'boolean'
+        ? enabledRaw
+        : DEFAULT_FREE_SHIPPING_ENABLED,
+    freeShippingMinAmount:
+      typeof minAmountRaw === 'number' &&
+      Number.isFinite(minAmountRaw) &&
+      minAmountRaw >= 0
+        ? Math.floor(minAmountRaw)
+        : DEFAULT_FREE_SHIPPING_MIN_AMOUNT,
   };
 }
 

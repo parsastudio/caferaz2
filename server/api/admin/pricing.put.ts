@@ -76,18 +76,6 @@ export default defineEventHandler(async (event) => {
         },
       });
 
-    if (input.tehranDeliveryFee !== undefined) {
-      await setOption('tehran_delivery_fee', input.tehranDeliveryFee, tx);
-    }
-
-    if (input.otherCitiesDeliveryFee !== undefined) {
-      await setOption(
-        'other_cities_delivery_fee',
-        input.otherCitiesDeliveryFee,
-        tx,
-      );
-    }
-
     if (input.lastRoastDate !== undefined) {
       await setOption('last_roast_date', input.lastRoastDate?.trim() || null, tx);
     }

@@ -27,8 +27,8 @@ export function useSiteData() {
   const shippingConfig = useState<ShippingConfig>(
     'caferaz_shipping_config',
     () => ({
-      tehranDeliveryFee: DEFAULT_TEHRAN_DELIVERY_FEE,
-      otherCitiesDeliveryFee: DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+      freeShippingEnabled: DEFAULT_FREE_SHIPPING_ENABLED,
+      freeShippingMinAmount: DEFAULT_FREE_SHIPPING_MIN_AMOUNT,
     }),
   );
   const activeCoupons = useState<PublicCouponDto[]>(

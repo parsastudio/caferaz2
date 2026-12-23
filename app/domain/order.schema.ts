@@ -6,10 +6,7 @@ import {
   OtpCodeSchema,
   RoastInfoSchema,
 } from './shared.schema';
-import {
-  DEFAULT_TEHRAN_DELIVERY_FEE,
-  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-} from './shipping.schema';
+import { POSTPAID_SHIPPING_LABEL } from './shipping.schema';
 
 export const OrderStatusSchema = z.enum([
   'unreviewed',
@@ -105,8 +102,6 @@ export const CheckoutSessionDataSchema = z.object({
   basePrice: z.number().int().min(0),
   directDiscountAmount: z.number().int().min(0),
   conditionalDiscountAmount: z.number().int().min(0),
-  tehranDeliveryFee: z.number().int().min(0).default(DEFAULT_TEHRAN_DELIVERY_FEE),
-  otherCitiesDeliveryFee: z.number().int().min(0).default(DEFAULT_OTHER_CITIES_DELIVERY_FEE),
   roastInfo: RoastInfoSchema.nullable().optional(),
 });
 
@@ -232,6 +227,7 @@ export const OrderDtoSchema = z.object({
   grindType: z.string(),
   finalPrice: z.number().int(),
   shippingFee: z.number().int().default(0),
+  shippingLabel: z.string().default(POSTPAID_SHIPPING_LABEL),
   destination: DeliveryDestinationSchema.default('tehran'),
   paymentMethod: PaymentMethodSchema.default('cod'),
   paymentStatus: PaymentStatusSchema.default('unpaid'),

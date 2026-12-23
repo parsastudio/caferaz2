@@ -76,18 +76,25 @@ function markFailed(url: string | null) {
           </div>
           <span class="hidden sm:block h-7 w-px bg-hairline" aria-hidden="true" />
           <div>
-            <dt class="text-[11px] text-ink-muted">ارسال تهران</dt>
-            <dd class="font-bold text-ink mt-0.5 tabular-nums">
-              {{ formatPersianNumber(props.shipping.tehranDeliveryFee) }} تومان
+            <dt class="text-[11px] text-ink-muted">نحوه ارسال</dt>
+            <dd class="font-bold text-ink mt-0.5">
+              {{ POSTPAID_SHIPPING_LABEL }}
             </dd>
           </div>
-          <span class="hidden sm:block h-7 w-px bg-hairline" aria-hidden="true" />
-          <div>
-            <dt class="text-[11px] text-ink-muted">پست پیشتاز</dt>
-            <dd class="font-bold text-ink mt-0.5 tabular-nums">
-              {{ formatPersianNumber(props.shipping.otherCitiesDeliveryFee) }} تومان
-            </dd>
-          </div>
+          <template
+            v-if="
+              props.shipping.freeShippingEnabled &&
+              props.shipping.freeShippingMinAmount > 0
+            "
+          >
+            <span class="hidden sm:block h-7 w-px bg-hairline" aria-hidden="true" />
+            <div>
+              <dt class="text-[11px] text-ink-muted">ارسال رایگان</dt>
+              <dd class="font-bold text-emerald-400 mt-0.5 tabular-nums">
+                بالای {{ formatPersianNumber(props.shipping.freeShippingMinAmount) }} تومان
+              </dd>
+            </div>
+          </template>
         </dl>
       </div>
 

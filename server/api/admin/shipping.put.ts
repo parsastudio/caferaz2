@@ -8,17 +8,17 @@ export default defineEventHandler(async (event) => {
   );
 
   await db.transaction(async (tx) => {
-    await setOption('tehran_delivery_fee', input.tehranDeliveryFee, tx);
+    await setOption('free_shipping_enabled', input.freeShippingEnabled, tx);
     await setOption(
-      'other_cities_delivery_fee',
-      input.otherCitiesDeliveryFee,
+      'free_shipping_min_amount',
+      input.freeShippingMinAmount,
       tx,
     );
   });
 
   return {
     success: true,
-    message: 'هزینه‌های ارسال تهران و سایر شهرها با موفقیت ذخیره شد.',
+    message: 'تنظیمات ارسال (تیپاکس پس‌کرایه و سقف ارسال رایگان) با موفقیت ذخیره شد.',
     shipping: input,
   };
 });

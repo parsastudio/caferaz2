@@ -179,15 +179,6 @@ export function useCheckoutFlow() {
 
   const summaryLines = computed<DetailedCartLine[]>(() => detailedLines.value);
   const basePrice = computed(() => cartPriceMetrics.value.basePrice);
-  const tehranDeliveryFee = computed(
-    () =>
-      shippingConfig.value.tehranDeliveryFee ?? DEFAULT_TEHRAN_DELIVERY_FEE,
-  );
-  const otherCitiesDeliveryFee = computed(
-    () =>
-      shippingConfig.value.otherCitiesDeliveryFee ??
-      DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-  );
   const roastInfo = computed(() =>
     getRoastDateDisplayInfo(
       mainProduct.value?.lastRoastDate,
@@ -195,18 +186,15 @@ export function useCheckoutFlow() {
     ),
   );
 
-  const currentShippingFee = computed(
-    () =>
-      calculateOrderShippingFee({
-        destination: destination.value,
-        tehranDeliveryFee: tehranDeliveryFee.value,
-        otherCitiesDeliveryFee: otherCitiesDeliveryFee.value,
-      }).shippingFee,
+  const shippingResolution = computed(() =>
+    resolveOrderShipping({
+      orderSubtotal: checkoutFinalPrice.value,
+      freeShippingEnabled: shippingConfig.value.freeShippingEnabled,
+      freeShippingMinAmount: shippingConfig.value.freeShippingMinAmount,
+    }),
   );
 
-  const payableFinalPrice = computed(
-    () => checkoutFinalPrice.value + currentShippingFee.value,
-  );
+  const payableFinalPrice = computed(() => checkoutFinalPrice.value);
 
   function setDestination(nextDest: DeliveryDestination) {
     destination.value = nextDest;
@@ -616,9 +604,7 @@ export function useCheckoutFlow() {
     checkoutFinalPrice,
     directDiscountAmount,
     conditionalDiscountAmount,
-    tehranDeliveryFee,
-    otherCitiesDeliveryFee,
-    currentShippingFee,
+    shippingResolution,
     payableFinalPrice,
     otpTimer,
     setDestination,

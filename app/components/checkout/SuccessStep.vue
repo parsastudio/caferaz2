@@ -13,7 +13,7 @@ interface Props {
   paymentMethod?: string;
   paymentStatus?: PaymentStatus;
   destination?: string;
-  shippingFee?: number;
+  shippingLabel?: string;
   checkoutCopy: SiteCheckoutContent;
   roastInfo?: RoastInfo | null;
 }
@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<Props>(), {
   paymentMethod: 'cod',
   paymentStatus: 'unpaid',
   destination: 'tehran',
-  shippingFee: 0,
+  shippingLabel: POSTPAID_SHIPPING_LABEL,
   roastInfo: null,
 });
 
@@ -142,12 +142,8 @@ async function copyTrackingCode() {
       <div class="border-t border-paper-ink/15 pt-3 space-y-2 text-xs">
         <div class="flex justify-between gap-3 text-paper-ink/70">
           <span>{{ checkoutCopy.deliveryMethodLabel }}</span>
-          <span class="tabular-nums">
-            {{
-              destination === 'other'
-                ? `${checkoutCopy.destinationOtherSubPrefix} (${formatPersianNumber(shippingFee)} ت)`
-                : `${checkoutCopy.destinationTehranSubPrefix} (${formatPersianNumber(shippingFee)} ت)`
-            }}
+          <span class="font-semibold text-paper-ink">
+            {{ shippingLabel }}
           </span>
         </div>
         <div class="flex justify-between items-baseline pt-2 border-t border-paper-ink/20">

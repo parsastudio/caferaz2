@@ -288,23 +288,34 @@ export default defineEventHandler(async (event) => {
       if (updatedUser) userRow = updatedUser;
     }
 
-    // ۶. محاسبه کرایه ارسال ثابت (تهران / سایر شهرها) از دیتابیس
-    const { tehranDeliveryFee, otherCitiesDeliveryFee } =
-      await getShippingOptionsFromDb(tx);
-
-    const { shippingFee } = calculateOrderShippingFee({
-      destination: payload.destination,
-      tehranDeliveryFee,
-      otherCitiesDeliveryFee,
+    // ۶. تعیین وضعیت ارسال (رایگان بالای سقف / پس‌کرایه تیپاکس) از دیتابیس
+    const shippingConfig = await getShippingOptionsFromDb(tx);
+    const shippingResolution = resolveOrderShipping({
+      orderSubtotal: pricingBreakdown.finalPrice,
+      freeShippingEnabled: shippingConfig.freeShippingEnabled,
+      freeShippingMinAmount: shippingConfig.freeShippingMinAmount,
     });
 
-    const totalOrderFinalPrice = pricingBreakdown.finalPrice + shippingFee;
+    const totalOrderFinalPrice = pricingBreakdown.finalPrice;
     const secureOrderId = `ORD-${crypto.randomInt(100000000000, 1000000000000)}`;
 
     const effectivePaymentMethod =
       payload.destination === 'other' ? 'online' : payload.paymentMethod;
     const initialPaymentStatus: PaymentStatus =
       effectivePaymentMethod === 'cod' ? 'cod' : 'unpaid';
+
+    const areaSnapshot =
+      payload.destination === 'other'
+        ? 'سایر شهرها (تیپاکس)'
+        : 'تهران (تیپاکس)';
+    const paymentSnapshot =
+      effectivePaymentMethod === 'online'
+        ? 'پرداخت آنلاین (در انتظار هماهنگی/تسویه)'
+        : 'پرداخت مبلغ کالا در محل';
+    const postalSnapshot = payload.postalCode?.trim()
+      ? ` | کد پستی: ${payload.postalCode.trim()}`
+      : '';
+    const storedOrderAddress = `[${areaSnapshot} | هزینه ارسال: ${shippingResolution.shippingLabel} | ${paymentSnapshot}] ${rawCleanAddress}${postalSnapshot}`;
 
     const [insertedOrder] = await tx
       .insert(orders)
@@ -316,7 +327,7 @@ export default defineEventHandler(async (event) => {
             ? matchedCoupon.id
             : null,
         finalPrice: totalOrderFinalPrice,
-        shippingFee,
+        shippingFee: shippingResolution.shippingFee,
         destination: payload.destination,
         paymentMethod: effectivePaymentMethod,
         paymentStatus: initialPaymentStatus,
@@ -324,7 +335,7 @@ export default defineEventHandler(async (event) => {
         postalCode: payload.postalCode?.trim() || null,
         customerName: payload.customerName,
         customerPhone: cleanPhone,
-        customerAddress: rawCleanAddress,
+        customerAddress: storedOrderAddress,
         status: 'unreviewed',
       })
       .returning();
