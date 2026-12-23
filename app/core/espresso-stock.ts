@@ -1,3 +1,5 @@
+import { toEnglishDigits } from './normalizers';
+
 export interface BlendBeanRequirement {
   arabicaGrams: number;
   robustaGrams: number;
@@ -96,9 +98,7 @@ export function parseBlendPercentagesFromLabel(
 ): { arabicaPct: number; robustaPct: number } | null {
   if (!blendLabel) return null;
 
-  const english = blendLabel
-    .replace(/[۰-۹]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1776))
-    .replace(/[٠-٩]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 1632));
+  const english = toEnglishDigits(blendLabel);
 
   const arabicaMatch = english.match(/(\d{1,3})\s*[%٪]?\s*(?:عربیکا|arabica)/i);
   const robustaMatch = english.match(/(\d{1,3})\s*[%٪]?\s*(?:روبوستا|robusta)/i);

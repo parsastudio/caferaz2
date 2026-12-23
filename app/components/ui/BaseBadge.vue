@@ -12,16 +12,16 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const variantClasses: Record<NonNullable<Props['variant']>, string> = {
-  default: 'bg-primary text-primary-foreground',
-  secondary: 'bg-secondary text-secondary-foreground',
-  destructive: 'bg-destructive/10 text-destructive',
-  outline: 'border-border text-foreground',
-  ghost: 'hover:bg-muted hover:text-muted-foreground',
+  default: 'bg-brass text-primary-foreground border-transparent',
+  secondary: 'bg-surface-elevated text-ink-soft border-hairline',
+  destructive: 'bg-destructive/10 text-destructive border-destructive/20',
+  outline: 'border-hairline-strong text-ink-soft bg-transparent',
+  ghost: 'bg-transparent text-ink-muted border-transparent',
 };
 
 const computedClass = computed(() =>
   cn(
-    'inline-flex min-h-5 w-fit shrink-0 items-center justify-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all',
+    'inline-flex min-h-5 w-fit shrink-0 items-center justify-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap transition-colors',
     variantClasses[props.variant],
     props.class,
   ),

@@ -64,13 +64,13 @@ onUnmounted(() => {
         dir="rtl"
       >
         <div
-          class="fixed inset-0 bg-black/70 backdrop-blur-xs"
+          class="fixed inset-0 bg-black/65 backdrop-blur-xs"
           @click="handleClose"
         />
         <div
           :class="
             cn(
-              'relative z-10 w-full max-h-[92dvh] overflow-y-auto rounded-2xl bg-stone-900 border border-stone-800/90 text-stone-100 text-right shadow-2xl shadow-black/90 ring-1 ring-white/5',
+              'relative z-10 w-full max-h-[92dvh] overflow-y-auto rounded-xl bg-surface border border-hairline-strong text-ink text-right shadow-2xl shadow-black/50',
               props.maxWidthClass,
               props.contentClass,
             )
@@ -81,7 +81,7 @@ onUnmounted(() => {
           <button
             v-if="showCloseButton"
             type="button"
-            class="absolute top-3 left-3 z-20 p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-stone-800/60 transition-colors cursor-pointer"
+            class="absolute top-3.5 left-3.5 z-20 size-8 flex items-center justify-center rounded-md text-ink-muted hover:text-ink hover:bg-surface-elevated transition-colors cursor-pointer"
             aria-label="بستن"
             @click="handleClose"
           >

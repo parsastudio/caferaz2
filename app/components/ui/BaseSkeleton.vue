@@ -9,5 +9,5 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <div :class="cn('animate-pulse rounded-xl bg-stone-900/70', props.class)" />
+  <div :class="cn('skeleton-shimmer rounded-lg', props.class)" />
 </template>

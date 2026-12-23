@@ -22,26 +22,30 @@ const props = withDefaults(defineProps<Props>(), {
 <template>
   <BaseBadge
     v-if="props.status === 'completed'"
-    class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px]"
+    class="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[11px]"
   >
+    <span class="size-1.5 rounded-full bg-emerald-400" />
     {{ props.labels.completed }}
   </BaseBadge>
   <BaseBadge
     v-else-if="props.status === 'pending'"
-    class="bg-gold-500/10 text-gold-500 border-gold-500/20 text-[10px] animate-pulse"
+    class="bg-brass/10 text-brass border-brass/25 text-[11px]"
   >
+    <span class="size-1.5 rounded-full bg-brass" />
     {{ props.labels.pending }}
   </BaseBadge>
   <BaseBadge
     v-else-if="props.status === 'unreviewed'"
-    class="bg-red-500/10 text-red-400 border-red-500/20 text-[10px] animate-pulse"
+    class="bg-destructive/10 text-destructive border-destructive/25 text-[11px]"
   >
+    <span class="size-1.5 rounded-full bg-destructive" />
     {{ props.labels.unreviewed }}
   </BaseBadge>
   <BaseBadge
     v-else
-    class="bg-stone-500/10 text-stone-400 border-stone-500/20 text-[10px]"
+    class="bg-surface-elevated text-ink-muted border-hairline text-[11px]"
   >
+    <span class="size-1.5 rounded-full bg-ink-muted" />
     {{ props.labels.cancelled }}
   </BaseBadge>
 </template>

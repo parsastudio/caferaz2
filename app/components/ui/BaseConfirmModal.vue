@@ -39,26 +39,26 @@ function handleCancel() {
     @update:open="handleCancel"
   >
     <div class="space-y-4 text-right" dir="rtl">
-      <div class="flex items-center gap-3">
+      <div class="flex items-start gap-3">
         <div
-          class="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center shrink-0"
+          class="size-10 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive flex items-center justify-center shrink-0"
         >
-          <AlertTriangle class="w-5 h-5" />
+          <AlertTriangle class="w-4 h-4" />
         </div>
-        <div>
-          <h3 class="text-sm font-black text-stone-100">{{ title }}</h3>
-          <p class="text-xs text-stone-400 mt-1 leading-relaxed">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-ink">{{ title }}</h3>
+          <p class="text-xs text-ink-muted mt-1 leading-relaxed">
             {{ description }}
           </p>
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-stone-800/80">
+      <div class="flex items-center justify-end gap-2 pt-4 border-t border-hairline">
         <BaseButton
           type="button"
           variant="ghost"
+          size="sm"
           :disabled="isLoading"
-          class="text-stone-400 hover:text-stone-200 text-xs"
           @click="handleCancel"
         >
           {{ cancelText }}
@@ -66,8 +66,9 @@ function handleCancel() {
         <BaseButton
           type="button"
           variant="destructive"
+          size="sm"
           :disabled="isLoading"
-          class="bg-red-500 hover:bg-red-600 text-white font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
+          class="bg-destructive hover:bg-destructive/90 text-destructive-foreground border-transparent px-4"
           @click="emit('confirm')"
         >
           <Loader2 v-if="isLoading" class="w-3.5 h-3.5 animate-spin" />

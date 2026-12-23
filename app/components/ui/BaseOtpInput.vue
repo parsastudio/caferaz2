@@ -108,10 +108,10 @@ function handlePaste(event: ClipboardEvent) {
       :value="digit"
       :disabled="disabled"
       :class="[
-        'w-12 h-14 text-center text-xl font-black bg-stone-950 border-2 rounded-xl outline-none text-gold-400 transition-all shadow-inner tabular-nums',
+        'w-12 h-14 text-center text-xl font-bold bg-surface-sunken border rounded-lg outline-none text-ink transition-colors tabular-nums',
         hasError
-          ? 'border-destructive/60 focus:border-destructive focus:ring-2 focus:ring-destructive/30'
-          : 'border-stone-800/80 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/40',
+          ? 'border-destructive/70 focus:border-destructive focus:ring-2 focus:ring-destructive/20'
+          : 'border-hairline-strong focus:border-brass focus:ring-2 focus:ring-brass/20',
       ]"
       @input="handleDigitInput($event, index)"
       @keydown="handleKeyDown($event, index)"

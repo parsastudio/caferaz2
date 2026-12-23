@@ -92,11 +92,11 @@ const DEFAULT_PRODUCT_STRINGS = {
   removePackTitle: 'حذف این بسته',
   nextPackStepPrefix: 'تعداد بسته',
   nextPackStepSuffix: '(با ترکیب فعلی):',
-  stockWarningText: 'تنها چند بسته دیگر در انبار باقی مانده است!',
+  stockWarningText: 'موجودی این ترکیب محدود است.',
   pricePayableLabel: 'مبلغ قابل پرداخت نهایی:',
-  freeShippingSubLabel: 'امکان ارسال رایگان در خریدهای حجمی و پرداخت در محل (تهران)',
-  freeShippingUnlockedText: '🎉 سفارش شما شامل ارسال کاملاً رایگان است!',
-  freeShippingThresholdPrefix: 'ارسال رایگان برای سفارش‌های بالای',
+  freeShippingSubLabel: 'پرداخت در محل در تهران و ارسال با پست پیشتاز به سراسر کشور',
+  freeShippingUnlockedText: 'هزینه ارسال بر اساس مقصد در مرحله تسویه محاسبه می‌شود.',
+  freeShippingThresholdPrefix: 'ارسال سریع برای سفارش‌های بالای',
   freeShippingThresholdSuffix: 'کیلوگرم',
   discountBadge: 'تخفیف',
   currency: 'تومان',
@@ -108,7 +108,7 @@ const DEFAULT_PRODUCT_STRINGS = {
   descriptionTabLabel: 'توضیحات تخصصی محصول',
   commentsSectionTitle: 'نظرات و پرسش‌های کاربران',
   newCommentButton: 'ثبت دیدگاه جدید',
-  emptyCommentsText: 'تاکنون دیدگاهی ثبت نشده است. اولین دیدگاه را شما ثبت کنید!',
+  emptyCommentsText: 'هنوز دیدگاهی ثبت نشده است. تجربه خود را بنویسید.',
   noDescriptionText: 'توضیحات تکمیلی برای این محصول ثبت نشده است.',
   pendingCommentBadge: 'در انتظار تایید',
   replyButtonText: 'پاسخ به این نظر',
@@ -130,10 +130,10 @@ const DEFAULT_PRODUCT_STRINGS = {
 };
 
 const DEFAULT_FAQ_HEADER_STRINGS = {
-  badge: 'پاسخ به ابهامات شما',
-  title: 'سوالات متداول مشتریان',
+  badge: 'راهنمای خرید',
+  title: 'سوالات متداول',
   description:
-    'پاسخ به رایج‌ترین پرسش‌های ثبت سفارش، نوع ارسال و فرآیند دم‌آوری قهوه‌های کافه راز.',
+    'پاسخ به رایج‌ترین پرسش‌ها درباره سفارش، ارسال و آسیاب قهوه‌های کافه راز.',
 };
 
 const DEFAULT_CHECKOUT_STRINGS = {
@@ -167,7 +167,7 @@ const DEFAULT_CHECKOUT_STRINGS = {
   destinationTehranSubPrefix: 'پیک تهران',
   destinationOtherTitle: 'سایر شهرها',
   destinationOtherSubPrefix: 'پست پیشتاز',
-  freeShippingByWeightBadge: 'ارسال رایگان حجمی 🎉',
+  freeShippingByWeightBadge: 'ارسال با پست پیشتاز',
   shippingAddressLabel: 'آدرس دقیق محل تحویل',
   tehranAddressPlaceholder: 'تهران، منطقه/محله، خیابان، کوچه، پلاک، واحد...',
   shippingAddressPlaceholder: 'استان، شهر، خیابان، کوچه، پلاک، واحد...',
@@ -192,7 +192,7 @@ const DEFAULT_CHECKOUT_STRINGS = {
   conditionalDiscountLabel: 'تخفیف خرید حجمی:',
   userCouponDiscountPrefix: 'کد تخفیف خریدار',
   shippingCostLabel: 'هزینه ارسال:',
-  freeShippingValue: 'رایگان (سفارش حجمی) 🎉',
+  freeShippingValue: 'مطابق تعرفه مقصد',
   finalPayableLabel: 'مبلغ نهایی قابل پرداخت:',
   payableAmountPrefix: 'مبلغ قابل پرداخت:',
   backButton: 'بازگشت',
@@ -276,7 +276,7 @@ const DEFAULT_PROFILE_STRINGS = {
 
 const DEFAULT_ERROR_STRINGS = {
   notFoundCode: 'خطای ۴۰۴',
-  notFoundTitle: 'صفحه مورد نظر شما پیدا نشد!',
+  notFoundTitle: 'این صفحه پیدا نشد',
   notFoundDesc:
     'آدرسی که به دنبال آن هستید تغییر یافته یا به طور کلی از فروشگاه کافه راز حذف شده است.',
   notFoundHomeBtn: 'بازگشت به صفحه اصلی',
@@ -462,15 +462,15 @@ export type ContentCategoryTag = z.infer<typeof ContentCategoryTagSchema>;
 export type FlattenedContentItem = z.infer<typeof FlattenedContentItemSchema>;
 
 export const CATEGORY_TAGS: ContentCategoryTag[] = [
-  { id: 'product_basic', label: 'مشخصات کالا', emoji: '☕' },
-  { id: 'layout', label: 'عمومی و فوتر', emoji: '⚙️' },
-  { id: 'hero', label: 'بخش هیرو', emoji: '✨' },
-  { id: 'config', label: 'شخصی‌سازی قهوه', emoji: '🎛️' },
-  { id: 'whyUs', label: 'مزایای کافه راز', emoji: '💎' },
-  { id: 'checkout', label: 'تسویه و سبد خرید', emoji: '🛍️' },
-  { id: 'auth', label: 'ورود و ثبت‌نام', emoji: '🔑' },
-  { id: 'profile', label: 'پیشخوان کاربری', emoji: '👤' },
-  { id: 'error', label: 'پیام‌های خطا و سیستم', emoji: '⚠️' },
+  { id: 'product_basic', label: 'مشخصات کالا', emoji: '' },
+  { id: 'layout', label: 'عمومی و فوتر', emoji: '' },
+  { id: 'hero', label: 'بخش معرفی', emoji: '' },
+  { id: 'config', label: 'شخصی‌سازی قهوه', emoji: '' },
+  { id: 'whyUs', label: 'اصول کافه راز', emoji: '' },
+  { id: 'checkout', label: 'تسویه و سبد خرید', emoji: '' },
+  { id: 'auth', label: 'ورود و ثبت‌نام', emoji: '' },
+  { id: 'profile', label: 'پیشخوان کاربری', emoji: '' },
+  { id: 'error', label: 'پیام‌های خطا و سیستم', emoji: '' },
 ];
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
@@ -485,38 +485,38 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     grinds: STATIC_GRINDS,
   },
   whyUs: {
-    badge: 'ارزش خرید بالا و تحویل سریع',
-    title: 'چرا خرید از کافه راز؟',
+    badge: 'استاندارد کافه راز',
+    title: 'چرا کافه راز؟',
     description:
-      'ما با کوتاه‌کردن مسیر عرضه و تمرکز روی کیفیت و قیمت منصفانه، لذت نوشیدن یک فنجان قهوه خوش‌طعم و اقتصادی را برای شما فراهم کرده‌ایم.',
+      'تمرکز ما بر برشته‌کاری مستقیم، قیمت‌گذاری شفاف و آسیاب دقیق متناسب با روش دم‌آوری شماست.',
     items: [
       {
         id: 'usp_1',
         icon: 'Coins',
-        title: 'قیمت فوق‌العاده اقتصادی',
+        title: 'عرضه مستقیم بدون واسطه',
         description:
-          'تأمین مستقیم قهوه با حاشیه سود حداقلی و حذف واسطه‌ها، قیمتی کاملاً رقابتی و اقتصادی‌تر از بازار را تضمین می‌کند.',
+          'تأمین مستقیم دانه و حذف واسطه‌ها، کیفیت پایدار را با هزینه‌ای شفاف و منصفانه در دسترس شما قرار می‌دهد.',
       },
       {
         id: 'usp_2',
         icon: 'MapPin',
-        title: 'ارسال رایگان برای سفارش‌های حجمی',
+        title: 'ارسال شفاف به سراسر کشور',
         description:
-          'با ثبت سفارش به میزان حداقل وزن تعیین‌شده، هزینه ارسال شما در سراسر تهران و شهرستان‌ها کاملاً رایگان خواهد بود.',
+          'تحویل با پیک در تهران (با امکان پرداخت در محل) و ارسال منظم با پست پیشتاز به تمام شهرها با تعرفه ثابت.',
       },
       {
         id: 'usp_3',
         icon: 'Sliders',
-        title: 'شخصی‌سازی بالانس طعمی',
+        title: 'تنظیم دقیق نسبت ترکیب',
         description:
-          'امکان تعیین نسبت دقیق عربیکا و روبوستا برای رسیدن به تلخی، کافئین و بادی دلخواه شما.',
+          'انتخاب آزادانه درصد عربیکا و روبوستا برای رسیدن به تلخی، کافئین و غلظت دلخواه شما.',
       },
       {
         id: 'usp_4',
         icon: 'Coffee',
-        title: 'آسیاب دقیق دانه قهوه',
+        title: 'آسیاب متناسب با دستگاه',
         description:
-          'آسیاب همگن دانه‌ها متناسب با تجهیزات و روش‌های گوناگون دم‌آوری شما اعم از خانگی و صنعتی.',
+          'آسیاب یکدست دانه‌ها پیش از بسته‌بندی، دقیقاً مطابق ابزار دم‌آوری خانگی یا کافه‌ای شما.',
       },
     ],
   },

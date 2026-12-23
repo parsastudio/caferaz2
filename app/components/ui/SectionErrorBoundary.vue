@@ -23,16 +23,16 @@ const { siteContent } = useSiteData();
       <div
         :class="
           cn(
-            'bg-stone-900/30 border border-stone-850 rounded-2xl p-6 text-center space-y-3',
+            'border-y border-hairline py-8 px-4 text-center space-y-3',
             props.wrapperClass,
           )
         "
       >
-        <p class="text-xs font-bold text-stone-300">
+        <p class="text-xs font-medium text-ink-soft">
           {{ props.fallbackMessage || siteContent.error.widgetErrorDefault }}
         </p>
         <BaseButton size="sm" variant="outline" @click="clearError()">
-          <RotateCcw class="w-3.5 h-3.5 ml-1.5" />
+          <RotateCcw class="w-3.5 h-3.5 ml-1" />
           {{ props.retryLabel || siteContent.error.widgetErrorRetry }}
         </BaseButton>
       </div>

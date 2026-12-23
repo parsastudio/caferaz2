@@ -18,28 +18,31 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const variantClasses: Record<NonNullable<Props['variant']>, string> = {
-  default: 'bg-primary text-primary-foreground hover:bg-primary/85',
+  default:
+    'bg-brass text-primary-foreground hover:bg-brass-hover border-transparent',
   outline:
-    'border-border bg-background hover:bg-muted hover:text-foreground',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-  ghost: 'hover:bg-muted hover:text-foreground',
+    'border-hairline-strong bg-transparent text-ink hover:bg-surface-elevated hover:border-ink-muted/40',
+  secondary:
+    'border-hairline bg-surface-elevated text-ink hover:bg-surface-elevated/80',
+  ghost:
+    'border-transparent bg-transparent text-ink-soft hover:bg-surface-elevated/70 hover:text-ink',
   destructive:
-    'bg-destructive/10 text-destructive hover:bg-destructive/20 border-destructive/20',
-  link: 'text-primary underline-offset-4 hover:underline',
+    'bg-destructive/10 text-destructive hover:bg-destructive/20 border-destructive/25',
+  link: 'border-transparent text-brass underline-offset-4 hover:underline px-0 min-h-0',
 };
 
 const sizeClasses: Record<NonNullable<Props['size']>, string> = {
-  default: 'min-h-9 gap-1.5 px-3.5 py-2',
-  xs: 'min-h-6 gap-1 rounded-md px-2 text-xs',
-  sm: 'min-h-8 gap-1 rounded-lg px-3 text-xs',
-  lg: 'min-h-11 gap-2 px-5 text-sm',
-  icon: 'size-9',
-  'icon-sm': 'size-8 rounded-lg',
+  default: 'min-h-10 gap-1.5 px-4 py-2 text-sm',
+  xs: 'min-h-6 gap-1 rounded-md px-2 text-[11px]',
+  sm: 'min-h-8 gap-1.5 rounded-md px-3 text-xs',
+  lg: 'min-h-12 gap-2 px-6 text-sm',
+  icon: 'size-9 rounded-lg',
+  'icon-sm': 'size-8 rounded-md',
 };
 
 const computedClass = computed(() =>
   cn(
-    'inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent text-sm font-bold whitespace-nowrap transition-all outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/50 active:translate-y-px disabled:pointer-events-none disabled:opacity-50',
+    'inline-flex shrink-0 items-center justify-center rounded-lg border font-bold whitespace-nowrap transition-colors duration-150 outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
     variantClasses[props.variant],
     sizeClasses[props.size],
     props.class,
