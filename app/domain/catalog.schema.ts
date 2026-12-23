@@ -79,6 +79,23 @@ export type CreateCatalogItemInput = z.infer<
 export type UpdateCatalogItemInput = z.infer<
   typeof UpdateCatalogItemInputSchema
 >;
+export const CatalogSortOptionSchema = z.enum([
+  'recommended',
+  'price_asc',
+  'price_desc',
+]);
+
+export const CatalogViewModeSchema = z.enum(['gallery', 'ledger']);
+
+export const CatalogFilterOptionsSchema = z.object({
+  badge: z.string().nullable().default(null),
+  inStockOnly: z.boolean().default(false),
+  sortBy: CatalogSortOptionSchema.default('recommended'),
+});
+
 export type PatchCatalogItemFlagsInput = z.infer<
   typeof PatchCatalogItemFlagsSchema
 >;
+export type CatalogSortOption = z.infer<typeof CatalogSortOptionSchema>;
+export type CatalogViewMode = z.infer<typeof CatalogViewModeSchema>;
+export type CatalogFilterOptions = z.infer<typeof CatalogFilterOptionsSchema>;

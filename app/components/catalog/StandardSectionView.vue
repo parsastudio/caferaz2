@@ -32,6 +32,46 @@ watch(
   { immediate: true },
 );
 
+const selectedBadge = ref<string | null>(null);
+const inStockOnly = ref(false);
+const sortBy = ref<CatalogSortOption>('recommended');
+const viewMode = ref<CatalogViewMode>('gallery');
+const inspectedItemId = ref<string | null>(null);
+
+const availableBadges = computed(() =>
+  extractCatalogBadges(data.value?.items ?? []),
+);
+
+const filteredItems = computed(() =>
+  filterAndSortCatalogItems(data.value?.items ?? [], {
+    badge: selectedBadge.value,
+    inStockOnly: inStockOnly.value,
+    sortBy: sortBy.value,
+  }),
+);
+
+const isFiltered = computed(
+  () => selectedBadge.value !== null || inStockOnly.value,
+);
+
+const availableCount = computed(
+  () =>
+    (data.value?.items ?? []).filter((item) => !isCatalogItemOutOfStock(item))
+      .length,
+);
+
+const inspectedItem = computed(
+  () =>
+    (data.value?.items ?? []).find((item) => item.id === inspectedItemId.value) ??
+    null,
+);
+
+function resetFilters() {
+  selectedBadge.value = null;
+  inStockOnly.value = false;
+  sortBy.value = 'recommended';
+}
+
 const siteBaseUrl = computed(() =>
   (runtimeConfig.public.siteUrl || 'https://caferaz.ir').replace(/\/+$/, ''),
 );
@@ -104,69 +144,129 @@ function handleDecrement(item: CatalogItemDto) {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground py-6 sm:py-10 px-4" dir="rtl">
-    <div class="max-w-7xl mx-auto space-y-8">
-      <!-- اسکلتون هم‌اندازه (CLS = 0) -->
-      <div v-if="status === 'pending' && !data" class="space-y-8">
-        <BaseSkeleton class="h-56 sm:h-64 w-full rounded-3xl" />
-        <div class="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          <BaseSkeleton v-for="i in 4" :key="i" class="h-80 rounded-3xl" />
-        </div>
-      </div>
+  <div class="min-h-screen bg-canvas text-ink py-8 sm:py-12 px-4 sm:px-6" dir="rtl">
+    <div class="max-w-7xl mx-auto">
+      <CatalogSectionSkeleton
+        v-if="status === 'pending' && !data"
+        :variant="props.slug"
+      />
 
-      <!-- بخش غیرفعال یا ناموجود -->
       <div
         v-else-if="error?.statusCode === 404"
-        class="max-w-lg mx-auto my-16 p-8 bg-stone-900/35 border border-stone-800 rounded-3xl text-center space-y-4"
+        class="max-w-md mx-auto my-24 text-center space-y-5 border-y border-hairline py-12"
       >
-        <div class="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/20 text-gold-400 flex items-center justify-center mx-auto">
-          <AlertCircle class="w-7 h-7" />
-        </div>
-        <h1 class="text-lg font-black text-stone-100">
+        <AlertCircle class="w-7 h-7 text-brass mx-auto" :stroke-width="1.5" />
+        <h1 class="text-xl font-black text-ink">
           این بخش در حال حاضر فعال نیست
         </h1>
-        <p class="text-xs text-stone-400 leading-relaxed">
+        <p class="text-xs text-ink-muted leading-7">
           این دسته‌بندی موقتاً غیرفعال شده است. می‌توانید سایر محصولات کافه راز را مشاهده کنید.
         </p>
         <NuxtLink
           to="/"
-          class="inline-flex items-center justify-center gap-1.5 bg-gold-500 hover:bg-gold-600 text-stone-950 font-black px-5 py-2.5 rounded-xl text-xs transition-colors"
+          class="inline-flex items-center justify-center gap-1.5 bg-brass hover:bg-brass-hover text-primary-foreground font-bold px-5 h-10 rounded-lg text-xs transition-colors"
         >
           <ArrowRight class="w-4 h-4" />
           بازگشت به صفحه اصلی
         </NuxtLink>
       </div>
 
-      <!-- خطای عمومی -->
       <div
         v-else-if="error && !data"
-        class="max-w-lg mx-auto my-16 p-8 bg-stone-900/35 border border-stone-800 rounded-3xl text-center space-y-4"
+        class="max-w-md mx-auto my-24 text-center space-y-5 border-y border-hairline py-12"
       >
-        <AlertCircle class="w-8 h-8 text-red-400 mx-auto" />
-        <p class="text-sm font-bold text-stone-200">
+        <AlertCircle class="w-7 h-7 text-destructive mx-auto" :stroke-width="1.5" />
+        <p class="text-sm font-bold text-ink">
           {{ siteContent.error.errorTitle }}
         </p>
         <BaseButton size="sm" @click="refresh()">
-          <RotateCcw class="w-4 h-4 ml-1.5" />
+          <RotateCcw class="w-3.5 h-3.5 ml-1" />
           {{ siteContent.error.errorRetryBtn }}
         </BaseButton>
       </div>
 
-      <!-- نمایش بخش -->
       <template v-else-if="data">
-        <SectionErrorBoundary>
-          <SectionHero :section="data.section" />
-        </SectionErrorBoundary>
-
-        <SectionErrorBoundary>
-          <CatalogSectionGrid
-            :items="data.items"
-            :get-quantity="getSkuQuantityInCart"
-            @add="(item) => addStandardSku(item, 1)"
-            @increment="handleIncrement"
-            @decrement="handleDecrement"
+        <SectionErrorBoundary wrapper-class="my-0">
+          <CatalogMasthead
+            :section="data.section"
+            :variant="props.slug"
+            :total-items="data.items.length"
+            :available-items="availableCount"
+            :shipping="data.shipping"
           />
         </SectionErrorBoundary>
+
+        <template v-if="data.items.length === 0">
+          <div class="py-24 text-center border-b border-hairline space-y-2">
+            <p class="text-sm font-bold text-ink-soft">
+              در حال حاضر محصولی در این بخش ثبت نشده است.
+            </p>
+            <p class="text-xs text-ink-muted">
+              به زودی اقلام جدید اضافه می‌شوند.
+            </p>
+          </div>
+        </template>
+
+        <template v-else>
+          <CatalogToolbar
+            v-model:selected-badge="selectedBadge"
+            v-model:in-stock-only="inStockOnly"
+            v-model:sort-by="sortBy"
+            v-model:view-mode="viewMode"
+            :badges="availableBadges"
+            :total-count="data.items.length"
+            :filtered-count="filteredItems.length"
+          />
+
+          <SectionErrorBoundary wrapper-class="my-8">
+            <div
+              v-if="filteredItems.length === 0"
+              class="py-20 text-center space-y-4 border-b border-hairline"
+            >
+              <p class="text-sm font-bold text-ink-soft">
+                محصولی مطابق فیلتر انتخاب‌شده پیدا نشد.
+              </p>
+              <BaseButton size="sm" variant="outline" @click="resetFilters">
+                نمایش همه محصولات
+              </BaseButton>
+            </div>
+
+            <div v-else class="pt-8 sm:pt-10 pb-10">
+              <CatalogInstantShowcase
+                v-if="props.slug === 'instant'"
+                :items="filteredItems"
+                :view-mode="viewMode"
+                :is-filtered="isFiltered"
+                :get-quantity="getSkuQuantityInCart"
+                @add="(item) => addStandardSku(item, 1)"
+                @increment="handleIncrement"
+                @decrement="handleDecrement"
+                @inspect="(item) => (inspectedItemId = item.id)"
+              />
+
+              <CatalogPowdersMenu
+                v-else
+                :items="filteredItems"
+                :view-mode="viewMode"
+                :get-quantity="getSkuQuantityInCart"
+                @add="(item) => addStandardSku(item, 1)"
+                @increment="handleIncrement"
+                @decrement="handleDecrement"
+                @inspect="(item) => (inspectedItemId = item.id)"
+              />
+            </div>
+          </SectionErrorBoundary>
+        </template>
+
+        <CatalogItemDrawer
+          :item="inspectedItem"
+          :section-title="data.section.title"
+          :quantity-in-cart="inspectedItem ? getSkuQuantityInCart(inspectedItem.id) : 0"
+          @close="inspectedItemId = null"
+          @add="(item) => addStandardSku(item, 1)"
+          @increment="handleIncrement"
+          @decrement="handleDecrement"
+        />
       </template>
     </div>
   </div>
