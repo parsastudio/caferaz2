@@ -155,7 +155,7 @@ export function calculateCartPriceMetrics(params: {
     const safeQty = Math.max(0, Math.floor(line.quantity));
     if (safeQty === 0) continue;
 
-    let lineBase = 0;
+    let lineBase: number;
     if (line.itemType === 'custom_blend') {
       const weight = Math.max(0, Math.floor(line.weightGrams ?? 0));
       const { lineBasePrice } = calculateCustomBlendLinePrice({

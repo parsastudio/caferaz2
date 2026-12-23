@@ -317,9 +317,9 @@ export async function resolveCartLinesForServer(params: {
     }
 
     const prodBlends = blendRows.filter((b) => b.productId === productRow.id);
-    let blendTitle = '';
-    let arabicaPct = 50;
-    let robustaPct = 50;
+    let blendTitle: string;
+    let arabicaPct: number;
+    let robustaPct: number;
 
     if (prodBlends.length > 0) {
       const matchedBlend =

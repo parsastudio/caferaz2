@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { parseJalaliString } from '../core/jalali';
+import {
+  DEFAULT_TEHRAN_DELIVERY_FEE,
+  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
+} from './shipping.schema';
 
 export const DEFAULT_PRODUCT_PRICING = {
   pricePerKgArabica: 2200000,
   pricePerKgRobusta: 1800000,
 } as const;
-
-import {
-  DEFAULT_TEHRAN_DELIVERY_FEE,
-  DEFAULT_OTHER_CITIES_DELIVERY_FEE,
-} from './shipping.schema';
 
 export const DEFAULT_STOCK_ARABICA_GRAMS = 75000;
 export const DEFAULT_STOCK_ROBUSTA_GRAMS = 75000;

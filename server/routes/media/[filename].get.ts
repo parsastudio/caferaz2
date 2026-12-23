@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const etag = `"${fileInfo.stat.size.toString(16)}-${Math.floor(fileInfo.stat.mtimeMs).toString(16)}"`;
   setHeader(event, 'ETag', etag);
   setHeader(event, 'Content-Type', 'image/webp');
-  setHeader(event, 'Content-Length', String(fileInfo.stat.size));
+  setHeader(event, 'Content-Length', fileInfo.stat.size);
   setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable');
   setHeader(event, 'X-Content-Type-Options', 'nosniff');
   setHeader(event, 'Content-Security-Policy', "default-src 'none'");

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import sharp from 'sharp';
+import sharp, { type OutputInfo } from 'sharp';
 import type { MediaPurpose } from '../../app/domain/media.schema';
 import { saveMediaBufferAtomic } from './storage';
 
@@ -78,7 +78,7 @@ export async function processAndStoreUploadedImage(
   const maxDims = MAX_DIMENSIONS_BY_PURPOSE[purpose];
 
   let processedBuffer: Buffer;
-  let info: sharp.OutputInfo;
+  let info: OutputInfo;
   try {
     const result = await sharp(rawBuffer, {
       limitInputPixels: MAX_INPUT_PIXELS,
