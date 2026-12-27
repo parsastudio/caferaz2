@@ -1,46 +1,21 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-caferaz}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-caferaz}']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-ghcr.io/parsastudio/caferaz2:latest}
+    container_name: caferaz2_app
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
-      PORT: 3000
-      HOST: 0.0.0.0
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-caferaz}
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
-      TRUST_PROXY: ${TRUST_PROXY:-false}
-      SMS_PROVIDER: ${SMS_PROVIDER:-kavenegar}
-      SMS_API_KEY: ${SMS_API_KEY:-}
-      SMS_SENDER: ${SMS_SENDER:-}
-      SMS_PATTERN_CODE: ${SMS_PATTERN_CODE:-verify}
-      NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-https://caferaz.ir}
+      PORT: '3000'
+      HOST: '0.0.0.0'
       UPLOAD_DIR: /app/data/uploads
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     ports:
-      - '127.0.0.1:3000:3000'
+      - '127.0.0.1:${HOST_PORT:-3093}:3000'
     volumes:
       - uploads_data:/app/data/uploads
 
 volumes:
-  pgdata:
   uploads_data:
