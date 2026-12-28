@@ -28,9 +28,12 @@ export function parseUnitWeightGrams(unitLabel: string): number {
   return Number.MAX_SAFE_INTEGER;
 }
 
-function extractBaseCatalogTitle(title: string): string {
+export function extractBaseCatalogTitle(title: string): string {
   const cleaned = title
-    .replace(/\s*[-–—|]\s*(?:\d+|[۰-۹]+)\s*(?:گرمی|گرم|کیلوگرمی|کیلوگرم|کیلو|عددی|g|kg)\s*$/i, '')
+    .replace(
+      /\s*(?:[-–—|]\s*(?:\d+|[۰-۹]+)\s*(?:گرمی|گرم|کیلوگرمی|کیلوگرم|کیلو|عددی|g|kg)|\(\s*(?:\d+|[۰-۹]+)\s*(?:گرمی|گرم|کیلوگرمی|کیلوگرم|کیلو|عددی|g|kg)\s*\))\s*$/i,
+      '',
+    )
     .trim();
   return cleaned || title.trim();
 }

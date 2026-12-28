@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import {
-  ChevronRight,
-  ChevronLeft,
   X,
   Info,
   Image as ImageIcon,
@@ -24,7 +22,6 @@ const emit = defineEmits<{
 }>();
 
 const failedUrls = ref<Record<string, boolean>>({});
-const sliderRef = ref<HTMLElement | null>(null);
 const selectedVariantByGroup = ref<Record<string, string>>({});
 const activePanelGroupKey = ref<string | null>(null);
 
@@ -86,16 +83,6 @@ function formatCompactUnitLabel(label: string): string {
     return `${toPersianDigits(grams)} گرم`;
   }
   return label;
-}
-
-function scrollSlider(direction: 'prev' | 'next') {
-  const el = sliderRef.value;
-  if (!el) return;
-  const amount = Math.max(280, Math.round(el.clientWidth * 0.75));
-  el.scrollBy({
-    left: direction === 'next' ? -amount : amount,
-    behavior: 'smooth',
-  });
 }
 </script>
 
@@ -170,30 +157,9 @@ function scrollSlider(direction: 'prev' | 'next') {
   </div>
 
   <div v-else class="space-y-4" dir="rtl">
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-xs text-ink-muted">
-        روی هر محصول کلیک کنید تا ویژگی‌ها و توضیحات کامل در پنجره کنار نمایش داده شود.
-      </p>
-
-      <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          aria-label="محصول قبلی"
-          class="size-8 rounded-lg border border-hairline-strong bg-surface hover:border-brass text-ink-soft hover:text-brass inline-flex items-center justify-center transition-colors cursor-pointer"
-          @click="scrollSlider('prev')"
-        >
-          <ChevronRight class="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="محصول بعدی"
-          class="size-8 rounded-lg border border-hairline-strong bg-surface hover:border-brass text-ink-soft hover:text-brass inline-flex items-center justify-center transition-colors cursor-pointer"
-          @click="scrollSlider('next')"
-        >
-          <ChevronLeft class="w-4 h-4" />
-        </button>
-      </div>
-    </div>
+    <p class="text-xs text-ink-muted">
+      روی هر محصول کلیک کنید تا ویژگی‌ها و توضیحات کامل در پنجره کنار نمایش داده شود.
+    </p>
 
     <div
       :class="[
@@ -208,8 +174,7 @@ function scrollSlider(direction: 'prev' | 'next') {
         ]"
       >
         <div
-          ref="sliderRef"
-          class="flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-4 pb-3 scroll-smooth no-scrollbar"
+          class="flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-4 px-0.5 pt-0.5 pb-4 scroll-smooth"
         >
           <article
             v-for="group in groupedProducts"
@@ -217,8 +182,8 @@ function scrollSlider(direction: 'prev' | 'next') {
             :class="[
               'shrink-0 snap-start rounded-xl border p-3.5 sm:p-4 flex flex-col justify-between gap-4 transition-colors cursor-pointer',
               activePanelGroup
-                ? 'w-[76%] sm:w-[46%] md:w-[44%]'
-                : 'w-[76%] sm:w-[45%] md:w-[32%] lg:w-[31%]',
+                ? 'w-[80%] min-w-[260px] sm:w-[48%] lg:w-[47.5%]'
+                : 'w-[80%] min-w-[260px] sm:w-[46%] md:w-[32%]',
               activePanelGroupKey === group.groupKey
                 ? 'border-brass bg-brass/5'
                 : 'border-hairline bg-surface hover:border-hairline-strong',
@@ -226,7 +191,7 @@ function scrollSlider(direction: 'prev' | 'next') {
             @click="openProductPanel(group)"
           >
             <div class="space-y-3">
-              <div class="relative aspect-square overflow-hidden rounded-lg bg-surface-elevated">
+              <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-elevated">
                 <img
                   v-if="hasImage(getActiveVariant(group).imageUrl || group.imageUrl)"
                   :src="(getActiveVariant(group).imageUrl || group.imageUrl)!"
@@ -268,15 +233,38 @@ function scrollSlider(direction: 'prev' | 'next') {
               </div>
             </div>
 
-            <div class="space-y-3 pt-2 border-t border-hairline/70" @click.stop>
+            <div class="space-y-3 pt-2.5 border-t border-hairline/70" @click.stop>
+              <div class="flex items-center justify-between text-[10px] text-ink-muted">
+                <span>{{ group.variants.length > 1 ? 'انتخاب وزن بسته:' : 'بسته‌بندی:' }}</span>
+                <span
+                  v-if="group.variants.length > 1"
+                  class="tabular-nums text-ink-muted/80"
+                >
+                  {{ toPersianDigits(group.variants.length) }} وزن
+                </span>
+              </div>
+
               <div
+                v-if="group.variants.length === 1"
+                class="rounded-lg border border-brass/50 bg-brass/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              >
+                <span class="font-bold text-ink">
+                  {{ group.variants[0]!.unitLabel }}
+                </span>
+                <span class="font-bold text-brass tabular-nums">
+                  {{
+                    isCatalogItemOutOfStock(group.variants[0]!)
+                      ? 'ناموجود'
+                      : `${formatPersianNumber(group.variants[0]!.price)} ت`
+                  }}
+                </span>
+              </div>
+
+              <div
+                v-else
                 :class="[
                   'grid gap-1.5',
-                  group.variants.length >= 3
-                    ? 'grid-cols-3'
-                    : group.variants.length === 2
-                      ? 'grid-cols-2'
-                      : 'grid-cols-1',
+                  group.variants.length >= 3 ? 'grid-cols-3' : 'grid-cols-2',
                 ]"
               >
                 <button
@@ -285,19 +273,25 @@ function scrollSlider(direction: 'prev' | 'next') {
                   type="button"
                   :aria-pressed="getActiveVariant(group).id === variant.id"
                   :class="[
-                    'rounded-lg border px-1.5 py-2 text-center transition-colors cursor-pointer flex flex-col items-center gap-0.5',
+                    'relative min-w-0 rounded-lg border px-1 py-2 text-center transition-colors cursor-pointer flex flex-col items-center gap-0.5',
                     getActiveVariant(group).id === variant.id
-                      ? 'border-brass bg-brass/10 text-ink'
+                      ? 'border-brass bg-brass/12 text-ink'
                       : 'border-hairline bg-surface-sunken text-ink-muted hover:border-hairline-strong hover:text-ink-soft',
                   ]"
                   @click="selectVariant(group.groupKey, variant.id)"
                 >
-                  <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap">
+                  <span
+                    v-if="props.getQuantity(variant.id) > 0"
+                    class="absolute -top-1.5 -left-1.5 min-w-4 h-4 px-1 rounded-full bg-brass text-primary-foreground text-[9px] font-black flex items-center justify-center tabular-nums"
+                  >
+                    {{ toPersianDigits(props.getQuantity(variant.id)) }}
+                  </span>
+                  <span class="text-[10.5px] font-bold leading-tight whitespace-nowrap">
                     {{ formatCompactUnitLabel(variant.unitLabel) }}
                   </span>
                   <span
                     :class="[
-                      'text-[10px] tabular-nums whitespace-nowrap',
+                      'text-[9.5px] sm:text-[10px] leading-tight tabular-nums whitespace-nowrap',
                       isCatalogItemOutOfStock(variant)
                         ? 'text-destructive font-semibold'
                         : getActiveVariant(group).id === variant.id
@@ -308,7 +302,7 @@ function scrollSlider(direction: 'prev' | 'next') {
                     {{
                       isCatalogItemOutOfStock(variant)
                         ? 'ناموجود'
-                        : `${formatPersianNumber(variant.price)} ت`
+                        : formatPersianNumber(variant.price)
                     }}
                   </span>
                 </button>
@@ -386,6 +380,41 @@ function scrollSlider(direction: 'prev' | 'next') {
           </p>
 
           <div class="pt-3 border-t border-hairline space-y-3">
+            <div v-if="activePanelGroup.variants.length > 1" class="space-y-2">
+              <span class="text-[11px] text-ink-muted block">انتخاب وزن بسته:</span>
+              <div
+                :class="[
+                  'grid gap-1.5',
+                  activePanelGroup.variants.length >= 3 ? 'grid-cols-3' : 'grid-cols-2',
+                ]"
+              >
+                <button
+                  v-for="variant in activePanelGroup.variants"
+                  :key="variant.id"
+                  type="button"
+                  :aria-pressed="getActiveVariant(activePanelGroup).id === variant.id"
+                  :class="[
+                    'min-w-0 rounded-lg border px-1 py-2 text-center transition-colors cursor-pointer flex flex-col items-center gap-0.5',
+                    getActiveVariant(activePanelGroup).id === variant.id
+                      ? 'border-brass bg-brass/12 text-ink'
+                      : 'border-hairline bg-surface-sunken text-ink-muted hover:border-hairline-strong',
+                  ]"
+                  @click="selectVariant(activePanelGroup.groupKey, variant.id)"
+                >
+                  <span class="text-[10.5px] font-bold whitespace-nowrap">
+                    {{ formatCompactUnitLabel(variant.unitLabel) }}
+                  </span>
+                  <span class="text-[9.5px] tabular-nums text-brass whitespace-nowrap">
+                    {{
+                      isCatalogItemOutOfStock(variant)
+                        ? 'ناموجود'
+                        : formatPersianNumber(variant.price)
+                    }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <div class="flex items-center justify-between text-xs">
               <span class="text-ink-muted">بسته انتخاب‌شده:</span>
               <span class="font-bold text-ink">
@@ -466,6 +495,41 @@ function scrollSlider(direction: 'prev' | 'next') {
             >
               {{ getActiveVariant(activePanelGroup).description || activePanelGroup.description }}
             </p>
+
+            <div v-if="activePanelGroup.variants.length > 1" class="space-y-2 pt-2 border-t border-hairline">
+              <span class="text-[11px] text-ink-muted block">انتخاب وزن بسته:</span>
+              <div
+                :class="[
+                  'grid gap-1.5',
+                  activePanelGroup.variants.length >= 3 ? 'grid-cols-3' : 'grid-cols-2',
+                ]"
+              >
+                <button
+                  v-for="variant in activePanelGroup.variants"
+                  :key="variant.id"
+                  type="button"
+                  :aria-pressed="getActiveVariant(activePanelGroup).id === variant.id"
+                  :class="[
+                    'min-w-0 rounded-lg border px-1 py-2 text-center transition-colors cursor-pointer flex flex-col items-center gap-0.5',
+                    getActiveVariant(activePanelGroup).id === variant.id
+                      ? 'border-brass bg-brass/12 text-ink'
+                      : 'border-hairline bg-surface-sunken text-ink-muted',
+                  ]"
+                  @click="selectVariant(activePanelGroup.groupKey, variant.id)"
+                >
+                  <span class="text-[10.5px] font-bold whitespace-nowrap">
+                    {{ formatCompactUnitLabel(variant.unitLabel) }}
+                  </span>
+                  <span class="text-[9.5px] tabular-nums text-brass whitespace-nowrap">
+                    {{
+                      isCatalogItemOutOfStock(variant)
+                        ? 'ناموجود'
+                        : formatPersianNumber(variant.price)
+                    }}
+                  </span>
+                </button>
+              </div>
+            </div>
 
             <div class="flex items-center justify-between gap-3 pt-3 border-t border-hairline">
               <div>

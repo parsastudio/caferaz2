@@ -113,6 +113,25 @@ function openEditModal(item: CatalogItemDto) {
   isModalOpen.value = true;
 }
 
+function openAddVariantModal(item: CatalogItemDto) {
+  editingId.value = null;
+  formSectionId.value = item.sectionId;
+  formTitle.value = extractBaseCatalogTitle(item.title);
+  formSubtitle.value = item.subtitle;
+  formDescription.value = item.description;
+  formUnitLabel.value = '';
+  formPrice.value = 0;
+  formStockCount.value = 25;
+  formTrackStock.value = item.trackStock;
+  formImageUrl.value = item.imageUrl;
+  formBadgeText.value = item.badgeText ?? '';
+  formIsFeatured.value = item.isFeatured;
+  formIsActive.value = true;
+  formSortOrder.value = item.sortOrder + 1;
+  formError.value = null;
+  isModalOpen.value = true;
+}
+
 async function handleImageSelect(file: File) {
   const url = await uploadImage('catalog_modal', file, 'catalog_item');
   if (url) {
@@ -414,6 +433,15 @@ async function executeDeleteItem() {
                 </div>
 
                 <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    title="افزودن وزن یا بسته‌بندی دیگر برای همین محصول"
+                    class="px-2.5 py-2 rounded-xl border border-brass/30 text-brass hover:bg-brass/10 cursor-pointer inline-flex items-center gap-1 text-[10px] font-bold"
+                    @click="openAddVariantModal(item)"
+                  >
+                    <Plus class="w-3 h-3" />
+                    <span>وزن دیگر</span>
+                  </button>
                   <button
                     type="button"
                     class="p-2 rounded-xl border border-stone-800 text-blue-400 hover:bg-blue-500/10 cursor-pointer"

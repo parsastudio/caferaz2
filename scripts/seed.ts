@@ -187,7 +187,7 @@ async function main() {
     {
       id: 'cat_inst_gold_100',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری گلد ویژه - ۱۰۰ گرم',
+      title: 'قهوه فوری گلد ویژه',
       subtitle: 'فریز درای معطر با تلخی ملایم',
       description:
         'قهوه فوری گلد با بافت کریستالی، عطر لطیف و حلالیت سریع در آب داغ و شیر. مناسب مصرف روزانه خانه و محیط کار.',
@@ -204,7 +204,7 @@ async function main() {
     {
       id: 'cat_inst_gold_250',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری گلد ویژه - ۲۵۰ گرم',
+      title: 'قهوه فوری گلد ویژه',
       subtitle: 'فریز درای معطر با تلخی ملایم',
       description:
         'قهوه فوری گلد با بافت کریستالی، عطر لطیف و حلالیت سریع در آب داغ و شیر. مناسب مصرف روزانه خانه و محیط کار.',
@@ -221,7 +221,7 @@ async function main() {
     {
       id: 'cat_inst_gold_500',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری گلد ویژه - ۵۰۰ گرم',
+      title: 'قهوه فوری گلد ویژه',
       subtitle: 'فریز درای معطر با تلخی ملایم',
       description:
         'قهوه فوری گلد با بافت کریستالی، عطر لطیف و حلالیت سریع در آب داغ و شیر. مناسب مصرف روزانه خانه و محیط کار.',
@@ -238,7 +238,7 @@ async function main() {
     {
       id: 'cat_inst_classic_100',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری کلاسیک - ۱۰۰ گرم',
+      title: 'قهوه فوری کلاسیک',
       subtitle: 'طعمی گرم، گیرا و اقتصادی',
       description:
         'انتخاب محبوب طرفداران قهوه فوری با کافئین متعادل و طعم کلاسیک برشته.',
@@ -255,7 +255,7 @@ async function main() {
     {
       id: 'cat_inst_classic_250',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری کلاسیک - ۲۵۰ گرم',
+      title: 'قهوه فوری کلاسیک',
       subtitle: 'طعمی گرم، گیرا و اقتصادی',
       description:
         'انتخاب محبوب طرفداران قهوه فوری با کافئین متعادل و طعم کلاسیک برشته.',
@@ -272,7 +272,7 @@ async function main() {
     {
       id: 'cat_inst_classic_500',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'قهوه فوری کلاسیک - ۵۰۰ گرم',
+      title: 'قهوه فوری کلاسیک',
       subtitle: 'طعمی گرم، گیرا و اقتصادی',
       description:
         'انتخاب محبوب طرفداران قهوه فوری با کافئین متعادل و طعم کلاسیک برشته.',
@@ -289,7 +289,7 @@ async function main() {
     {
       id: 'cat_inst_mix_100',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'کافی‌میکس ۳ در ۱ کافه راز - ۱۰۰ گرم',
+      title: 'کافی‌میکس ۳ در ۱ کافه راز',
       subtitle: 'شیرین و خامه‌ای، آماده در ۱۰ ثانیه',
       description:
         'ترکیب متعادل قهوه فوری، خامه غیرلبنی و شکر با غلظت عالی برای همراهی در سفر و محل کار.',
@@ -306,7 +306,7 @@ async function main() {
     {
       id: 'cat_inst_mix_250',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'کافی‌میکس ۳ در ۱ کافه راز - ۲۵۰ گرم',
+      title: 'کافی‌میکس ۳ در ۱ کافه راز',
       subtitle: 'شیرین و خامه‌ای، آماده در ۱۰ ثانیه',
       description:
         'ترکیب متعادل قهوه فوری، خامه غیرلبنی و شکر با غلظت عالی برای همراهی در سفر و محل کار.',
@@ -323,7 +323,7 @@ async function main() {
     {
       id: 'cat_inst_mix_500',
       sectionId: STORE_SECTION_IDS.instant,
-      title: 'کافی‌میکس ۳ در ۱ کافه راز - ۵۰۰ گرم',
+      title: 'کافی‌میکس ۳ در ۱ کافه راز',
       subtitle: 'شیرین و خامه‌ای، آماده در ۱۰ ثانیه',
       description:
         'ترکیب متعادل قهوه فوری، خامه غیرلبنی و شکر با غلظت عالی برای همراهی در سفر و محل کار.',
