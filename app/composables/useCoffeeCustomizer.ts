@@ -120,13 +120,6 @@ export function useCoffeeCustomizer(
       null,
   );
 
-  const activeGrindOption = computed<EspressoGrindOptionDto | null>(
-    () =>
-      availableGrinds.value.find((g) => g.title === selectedGrind.value) ??
-      availableGrinds.value[0] ??
-      null,
-  );
-
   const blendProfile = computed<BlendProfile>(() => {
     const opt = activeBlendOption.value;
     if (!opt) {
