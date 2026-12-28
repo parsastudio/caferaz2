@@ -47,6 +47,7 @@ export function toEspressoBlendOptionDto(
     productId: row.productId,
     title: row.title,
     description: row.description,
+    imageUrl: row.imageUrl ?? null,
     arabicaPct: row.arabicaPct,
     robustaPct: row.robustaPct,
     caffeine: row.caffeine,
@@ -158,6 +159,7 @@ export function toUserDto(row: DbUserRow): UserDto {
     phone: row.phone,
     createdAt: row.createdAt.toISOString(),
     address: row.address ?? undefined,
+    birthDate: row.birthDate ?? undefined,
   };
 }
 

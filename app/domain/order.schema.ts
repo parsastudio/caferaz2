@@ -4,6 +4,7 @@ import {
   NormalizedMultilineStringSchema,
   IranianPhoneSchema,
   OtpCodeSchema,
+  OptionalJalaliDateStringSchema,
   RoastInfoSchema,
 } from './shared.schema';
 import { POSTPAID_SHIPPING_LABEL } from './shipping.schema';
@@ -185,6 +186,7 @@ export const CreateOrderPayloadSchema = z
         .max(120, 'نام وارد شده بیش از حد طولانی است.'),
     ),
     customerPhone: IranianPhoneSchema,
+    customerBirthDate: OptionalJalaliDateStringSchema,
     customerAddress: NormalizedMultilineStringSchema.pipe(
       z
         .string()

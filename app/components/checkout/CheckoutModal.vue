@@ -11,6 +11,10 @@ const {
   firstName,
   lastName,
   phone,
+  birthDate,
+  availableGrinds,
+  updateCustomBlendGrind,
+  applyGrindToAllCustomBlends,
   destination,
   postalCode,
   paymentMethod,
@@ -62,15 +66,38 @@ const totalOrderCount = computed(() =>
 
 const progressIndex = computed(() => {
   if (step.value === 'user_info') return 0;
-  if (step.value === 'shipping') return 1;
+  if (step.value === 'otp') return 1;
   return 2;
 });
 
 const progressSteps = computed(() => [
   { key: 'user_info', num: '۰۱', label: checkoutCopy.value.userInfoStepDesc },
-  { key: 'shipping', num: '۰۲', label: checkoutCopy.value.shippingStepDesc },
-  { key: 'otp', num: '۰۳', label: checkoutCopy.value.otpStepDesc },
+  { key: 'otp', num: '۰۲', label: checkoutCopy.value.otpStepDesc },
+  { key: 'shipping', num: '۰۳', label: checkoutCopy.value.shippingStepDesc },
 ]);
+
+function handleSelectGrind(lineKey: string, grind: EspressoGrindOptionDto) {
+  updateCustomBlendGrind(
+    lineKey,
+    grind.title,
+    !grind.id.startsWith('fb_') ? grind.id : undefined,
+  );
+  if (fieldErrors.value.grind) {
+    const { grind: _removed, ...rest } = fieldErrors.value;
+    fieldErrors.value = rest;
+  }
+}
+
+function handleApplyGrindAll(grind: EspressoGrindOptionDto) {
+  applyGrindToAllCustomBlends(
+    grind.title,
+    !grind.id.startsWith('fb_') ? grind.id : undefined,
+  );
+  if (fieldErrors.value.grind) {
+    const { grind: _removed, ...rest } = fieldErrors.value;
+    fieldErrors.value = rest;
+  }
+}
 
 const modalWidthClass = computed(() =>
   step.value === 'shipping' ? 'sm:max-w-xl lg:max-w-4xl' : 'sm:max-w-lg md:max-w-xl',
@@ -165,6 +192,7 @@ async function handleViewProfile() {
           v-model:first-name="firstName"
           v-model:last-name="lastName"
           v-model:phone="phone"
+          v-model:birth-date="birthDate"
           v-model:honeypot="honeypot"
           :final-price="checkoutFinalPrice"
           :is-login-mode="isLoginMode"
@@ -176,6 +204,23 @@ async function handleViewProfile() {
           @toggle-login-mode="toggleLoginMode"
           @close="closeAndResetModal"
           @submit="handleUserInfoSubmit"
+        />
+
+        <OtpStep
+          v-else-if="step === 'otp'"
+          key="otp"
+          v-model:otp="otp"
+          :phone="phone"
+          :timer="otpTimer"
+          :is-submitting="isSubmitting"
+          :final-price="payableFinalPrice"
+          :field-errors="fieldErrors"
+          :checkout-copy="checkoutCopy"
+          :summary-lines="summaryLines"
+          :roast-info="roastInfo"
+          @resend="handleResendOtp"
+          @back="handleBackStep"
+          @submit="handleOtpSubmit"
         />
 
         <ShippingStep
@@ -202,29 +247,15 @@ async function handleViewProfile() {
           :field-errors="fieldErrors"
           :checkout-copy="checkoutCopy"
           :summary-lines="summaryLines"
+          :available-grinds="availableGrinds"
           :roast-info="roastInfo"
           @update:destination="setDestination"
+          @select-grind="handleSelectGrind"
+          @apply-grind-all="handleApplyGrindAll"
           @apply-coupon="handleApplyCoupon"
           @remove-coupon="handleRemoveCoupon"
           @back="handleBackStep"
           @submit="handleShippingSubmit"
-        />
-
-        <OtpStep
-          v-else-if="step === 'otp'"
-          key="otp"
-          v-model:otp="otp"
-          :phone="phone"
-          :timer="otpTimer"
-          :is-submitting="isSubmitting"
-          :final-price="payableFinalPrice"
-          :field-errors="fieldErrors"
-          :checkout-copy="checkoutCopy"
-          :summary-lines="summaryLines"
-          :roast-info="roastInfo"
-          @resend="handleResendOtp"
-          @back="handleBackStep"
-          @submit="handleOtpSubmit"
         />
 
         <SuccessStep

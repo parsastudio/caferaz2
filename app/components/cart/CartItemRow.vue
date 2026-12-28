@@ -59,7 +59,12 @@ function markFailed(url: string | null) {
             <p class="text-ink-soft font-medium">
               {{ props.line.unitLabel }} — {{ props.line.blend }}
             </p>
-            <p>{{ props.line.grind }}</p>
+            <p :class="props.line.grind ? '' : 'text-brass'">
+              {{
+                props.line.grind ||
+                'نوع آسیاب در مرحله نهایی کردن سفارش انتخاب می‌شود'
+              }}
+            </p>
           </div>
 
           <p v-else-if="props.line.unitLabel" class="text-[11px] text-ink-muted">

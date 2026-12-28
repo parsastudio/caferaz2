@@ -5,6 +5,8 @@ export interface DetailedCartLine {
   itemType: 'custom_blend' | 'standard_sku';
   sectionId: string | null;
   productId?: string;
+  blendOptionId?: string;
+  grindOptionId?: string;
   catalogItemId?: string;
   title: string;
   unitLabel: string;
@@ -67,9 +69,9 @@ export function useCart() {
     productId: string;
     weightGrams: number;
     blend: string;
-    grind: string;
+    grind?: string;
   }): string {
-    return `blend:${params.productId}:${params.weightGrams}:${params.blend}:${params.grind}`;
+    return `blend:${params.productId}:${params.weightGrams}:${params.blend}:${params.grind || 'pending'}`;
   }
 
   function buildSkuKey(catalogItemId: string): string {
@@ -181,6 +183,8 @@ export function useCart() {
         itemType: 'custom_blend',
         sectionId: item.sectionId ?? product?.sectionId ?? null,
         productId: item.productId,
+        blendOptionId: item.blendOptionId,
+        grindOptionId: item.grindOptionId,
         title: product?.name ?? 'قهوه اسپرسو فله',
         unitLabel: `${formatPersianNumber(item.weightGrams)} گرم`,
         blend: item.blend,
@@ -223,11 +227,12 @@ export function useCart() {
     weightGrams: number;
     quantity: number;
     blend: string;
-    grind: string;
+    grind?: string;
     arabicaPct: number;
     robustaPct: number;
   }) {
-    const key = buildCustomBlendKey(params);
+    const cleanGrind = params.grind?.trim() || '';
+    const key = buildCustomBlendKey({ ...params, grind: cleanGrind });
     const existing = items.value.find((i) => i.key === key);
     if (existing && existing.itemType === 'custom_blend') {
       items.value = items.value.map((i) =>
@@ -248,7 +253,7 @@ export function useCart() {
           weightGrams: params.weightGrams,
           quantity: params.quantity,
           blend: params.blend,
-          grind: params.grind,
+          grind: cleanGrind,
           arabicaPct: params.arabicaPct,
           robustaPct: params.robustaPct,
         },
@@ -256,6 +261,34 @@ export function useCart() {
     }
     persistCart();
     toast.success('قهوه اسپرسو به سبد خرید اضافه شد.');
+  }
+
+  function updateCustomBlendGrind(
+    key: string,
+    grind: string,
+    grindOptionId?: string,
+  ) {
+    items.value = items.value.map((i) => {
+      if (i.key !== key || i.itemType !== 'custom_blend') return i;
+      return {
+        ...i,
+        grind,
+        grindOptionId,
+      };
+    });
+    persistCart();
+  }
+
+  function applyGrindToAllCustomBlends(grind: string, grindOptionId?: string) {
+    items.value = items.value.map((i) => {
+      if (i.itemType !== 'custom_blend') return i;
+      return {
+        ...i,
+        grind,
+        grindOptionId,
+      };
+    });
+    persistCart();
   }
 
   function addStandardSku(item: CatalogItemDto, quantityToAdd = 1) {
@@ -338,11 +371,10 @@ export function useCart() {
             weightGrams: item.weightGrams,
             quantity: item.quantity,
             blend: item.blend,
-            grind: item.grind,
+            grind: item.grind?.trim() || undefined,
           },
-    );
-  }
-
+      );
+    }
   function openDrawer() {
     isDrawerOpen.value = true;
   }
@@ -367,6 +399,8 @@ export function useCart() {
     addCustomBlend,
     addStandardSku,
     updateItemQuantity,
+    updateCustomBlendGrind,
+    applyGrindToAllCustomBlends,
     removeItem,
     clearCart,
     getSkuQuantityInCart,

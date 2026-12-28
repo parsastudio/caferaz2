@@ -4,6 +4,7 @@ import {
   Loader2,
   Ticket,
   Mail,
+  Coffee,
 } from 'lucide-vue-next';
 import type { DetailedCartLine } from '~/composables/useCart';
 
@@ -25,13 +26,19 @@ interface Props {
   fieldErrors: Record<string, string>;
   checkoutCopy: SiteCheckoutContent;
   summaryLines?: DetailedCartLine[];
+  availableGrinds?: EspressoGrindOptionDto[];
   roastInfo?: RoastInfo | null;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   summaryLines: () => [],
+  availableGrinds: () => [],
   roastInfo: null,
 });
+
+const customBlendLines = computed(() =>
+  props.summaryLines.filter((l) => l.itemType === 'custom_blend'),
+);
 
 const postalCode = defineModel<string>('postalCode', { required: true });
 const paymentMethod = defineModel<PaymentMethod>('paymentMethod', { required: true });
@@ -40,6 +47,8 @@ const couponCode = defineModel<string>('couponCode', { required: true });
 
 const emit = defineEmits<{
   'update:destination': [val: DeliveryDestination];
+  selectGrind: [lineKey: string, grind: EspressoGrindOptionDto];
+  applyGrindAll: [grind: EspressoGrindOptionDto];
   applyCoupon: [];
   removeCoupon: [];
   back: [];
@@ -60,6 +69,87 @@ function handlePostalCodeInput(event: Event) {
     @submit.prevent="emit('submit')"
   >
     <div class="lg:col-span-7 space-y-6">
+      <div
+        v-if="customBlendLines.length > 0 && props.availableGrinds.length > 0"
+        class="space-y-3 border-b border-hairline pb-5"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-xs font-bold text-ink inline-flex items-center gap-1.5">
+            <Coffee class="w-3.5 h-3.5 text-brass" />
+            انتخاب نوع آسیاب دانه قهوه
+            <span class="text-destructive">*</span>
+          </label>
+          <span
+            v-if="customBlendLines.length > 1"
+            class="text-[10px] text-ink-muted"
+          >
+            می‌توانید برای هر بسته جداگانه انتخاب کنید
+          </span>
+        </div>
+
+        <div class="space-y-3">
+          <div
+            v-for="line in customBlendLines"
+            :key="line.key"
+            class="rounded-xl border border-hairline bg-surface-sunken/50 p-3.5 space-y-2.5"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-ink">
+                {{ line.unitLabel }} — {{ line.blend }}
+              </span>
+              <span class="text-[11px] text-ink-muted tabular-nums">
+                × {{ toPersianDigits(line.quantity) }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                v-for="grind in props.availableGrinds"
+                :key="grind.id"
+                type="button"
+                :aria-pressed="line.grind === grind.title"
+                :class="[
+                  'p-2.5 rounded-lg border text-right transition-colors cursor-pointer flex flex-col gap-0.5',
+                  line.grind === grind.title
+                    ? 'border-brass bg-brass/10 text-ink'
+                    : 'border-hairline bg-surface hover:border-hairline-strong text-ink-soft',
+                ]"
+                @click="emit('selectGrind', line.key, grind)"
+              >
+                <span class="text-[11px] font-bold leading-snug">
+                  {{ grind.title }}
+                </span>
+                <span class="text-[10px] text-ink-muted leading-normal">
+                  {{ grind.description }}
+                </span>
+              </button>
+            </div>
+
+            <button
+              v-if="
+                customBlendLines.length > 1 &&
+                line.grind &&
+                props.availableGrinds.some((g) => g.title === line.grind)
+              "
+              type="button"
+              class="text-[10px] text-brass hover:underline font-semibold cursor-pointer"
+              @click="
+                emit(
+                  'applyGrindAll',
+                  props.availableGrinds.find((g) => g.title === line.grind)!,
+                )
+              "
+            >
+              اعمال همین نوع آسیاب برای همه بسته‌های اسپرسو
+            </button>
+          </div>
+        </div>
+
+        <p v-if="fieldErrors.grind" class="text-[11px] text-destructive font-medium">
+          {{ fieldErrors.grind }}
+        </p>
+      </div>
+
       <div class="space-y-2">
         <label class="text-xs font-bold text-ink block">
           {{ checkoutCopy.deliveryAreaLabel }}
@@ -420,11 +510,7 @@ function handlePostalCodeInput(event: Event) {
             {{ checkoutCopy.submittingButton }}
           </span>
           <span v-else>
-            {{
-              isLoggedIn
-                ? checkoutCopy.completeOrderButton
-                : checkoutCopy.getOtpCodeButton
-            }}
+            {{ checkoutCopy.completeOrderButton }}
           </span>
         </BaseButton>
         <BaseButton

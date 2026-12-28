@@ -2,7 +2,93 @@ import type {
   CatalogItemDto,
   CatalogFilterOptions,
 } from '../domain/catalog.schema';
-import { toPersianDigits } from './normalizers';
+import { toEnglishDigits, toPersianDigits } from './normalizers';
+
+export interface GroupedCatalogProduct {
+  groupKey: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string | null;
+  badgeText: string | null;
+  isFeatured: boolean;
+  variants: CatalogItemDto[];
+}
+
+export function parseUnitWeightGrams(unitLabel: string): number {
+  const normalized = toEnglishDigits(unitLabel).replace(/[,٬\s]/g, '');
+  const kgMatch = normalized.match(/(\d+(?:\.\d+)?)(?:کیلوگرم|کیلو|kg)/i);
+  if (kgMatch) {
+    return Math.round(parseFloat(kgMatch[1]!) * 1000);
+  }
+  const gMatch = normalized.match(/(\d+(?:\.\d+)?)(?:گرمی|گرم|g)/i);
+  if (gMatch) {
+    return Math.round(parseFloat(gMatch[1]!));
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+
+function extractBaseCatalogTitle(title: string): string {
+  const cleaned = title
+    .replace(/\s*[-–—|]\s*(?:\d+|[۰-۹]+)\s*(?:گرمی|گرم|کیلوگرمی|کیلوگرم|کیلو|عددی|g|kg)\s*$/i, '')
+    .trim();
+  return cleaned || title.trim();
+}
+
+export function groupCatalogItemsByVariant(
+  items: ReadonlyArray<CatalogItemDto>,
+): GroupedCatalogProduct[] {
+  const groups = new Map<string, GroupedCatalogProduct>();
+  const order: string[] = [];
+
+  for (const item of items) {
+    const baseTitle = extractBaseCatalogTitle(item.title);
+    const groupKey = baseTitle.toLowerCase();
+
+    const existing = groups.get(groupKey);
+    if (!existing) {
+      order.push(groupKey);
+      groups.set(groupKey, {
+        groupKey,
+        title: baseTitle,
+        subtitle: item.subtitle,
+        description: item.description,
+        imageUrl: item.imageUrl,
+        badgeText: item.badgeText,
+        isFeatured: item.isFeatured,
+        variants: [item],
+      });
+    } else {
+      existing.variants.push(item);
+      if (!existing.imageUrl && item.imageUrl) {
+        existing.imageUrl = item.imageUrl;
+      }
+      if (!existing.subtitle && item.subtitle) {
+        existing.subtitle = item.subtitle;
+      }
+      if (!existing.description && item.description) {
+        existing.description = item.description;
+      }
+      if (!existing.badgeText && item.badgeText) {
+        existing.badgeText = item.badgeText;
+      }
+      if (item.isFeatured) {
+        existing.isFeatured = true;
+      }
+    }
+  }
+
+  return order.map((key) => {
+    const group = groups.get(key)!;
+    group.variants.sort((a, b) => {
+      const weightDiff =
+        parseUnitWeightGrams(a.unitLabel) - parseUnitWeightGrams(b.unitLabel);
+      if (weightDiff !== 0) return weightDiff;
+      return a.sortOrder - b.sortOrder || a.price - b.price;
+    });
+    return group;
+  });
+}
 
 export function isCatalogItemOutOfStock(item: CatalogItemDto): boolean {
   return item.trackStock && item.stockCount <= 0;

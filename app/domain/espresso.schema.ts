@@ -3,6 +3,7 @@ import {
   NormalizedStringSchema,
   NormalizedMultilineStringSchema,
 } from './shared.schema';
+import { SafeImageUrlSchema } from './section.schema';
 
 const MAX_SAFE_WEIGHT_GRAMS = 50_000;
 
@@ -37,6 +38,7 @@ export const EspressoBlendOptionDtoSchema = z.object({
   productId: z.string(),
   title: z.string(),
   description: z.string(),
+  imageUrl: z.string().nullable().default(null),
   arabicaPct: z.number().int().min(0).max(100),
   robustaPct: z.number().int().min(0).max(100),
   caffeine: z.number().int().min(0).max(100),
@@ -54,6 +56,7 @@ const EspressoBlendFieldsSchema = z.object({
   description: NormalizedMultilineStringSchema.pipe(
     z.string().max(400),
   ).default(''),
+  imageUrl: SafeImageUrlSchema.nullable().optional(),
   arabicaPct: z.number().int().min(0).max(100),
   robustaPct: z.number().int().min(0).max(100),
   caffeine: z.number().int().min(0).max(100).default(50),

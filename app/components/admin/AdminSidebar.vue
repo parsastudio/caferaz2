@@ -6,6 +6,7 @@ import {
   Loader2,
   LayoutDashboard,
   ShoppingBag,
+  Users,
   MessageSquare,
   Tag,
   Ticket,
@@ -35,6 +36,7 @@ const isCollapsed = ref(false);
 const menuItems = [
   { path: '/admin', label: 'داشبورد', icon: LayoutDashboard },
   { path: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag },
+  { path: '/admin/users', label: 'مشتریان', icon: Users },
   { path: '/admin/sections', label: 'بخش‌های فروشگاه', icon: Layers },
   { path: '/admin/espresso', label: 'اسپرسو فله', icon: Tag },
   { path: '/admin/catalog', label: 'فوری و پودریجات', icon: Package },

@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
       productId: input.productId,
       title: input.title,
       description: input.description,
+      imageUrl: input.imageUrl ?? null,
       arabicaPct: input.arabicaPct,
       robustaPct: input.robustaPct,
       caffeine: input.caffeine,

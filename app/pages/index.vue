@@ -43,28 +43,11 @@ watch(
 );
 
 const {
-  availableWeights,
   availableBlends,
-  availableGrinds,
-  allowCustomWeight,
-  minCustomWeightGrams,
-  maxCustomWeightGrams,
-  selectedWeight,
-  isCustomWeight,
-  customWeightVal,
-  selectedBlend,
-  selectedGrind,
-  quantity,
-  blendProfile,
-  priceMetrics,
-  remainingStockCount,
-  isOutOfStock,
   roastInfo,
-  selectPresetWeight,
-  enableCustomWeight,
-  updateCustomWeight,
-  normalizeCustomWeightOnBlur,
-  addSelectionToCart,
+  calculateBlendPriceForWeight,
+  isBlendWeightOutOfStock,
+  addBlendVariantToCart,
 } = useCoffeeCustomizer(
   mainProduct,
   espressoConfig,
@@ -332,10 +315,10 @@ useHead({
     </div>
 
     <template v-else>
-      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-14" dir="rtl">
+      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10" dir="rtl">
         <SectionErrorBoundary wrapper-class="my-0">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div class="lg:col-span-5 lg:sticky lg:top-24">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center border-b border-hairline pb-8 sm:pb-10">
+            <div class="lg:col-span-5">
               <ProductVisuals
                 :product-name="mainProduct.name"
                 :hero-copy="siteContent.hero"
@@ -344,74 +327,41 @@ useHead({
               />
             </div>
 
-            <div class="lg:col-span-7 space-y-7">
-              <div class="space-y-3.5">
-                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-                  <span class="inline-flex items-center gap-2 text-brass">
-                    <span class="w-5 h-px bg-brass/70" aria-hidden="true" />
-                    <span>برشته‌کاری مستقیم</span>
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                <span class="inline-flex items-center gap-2 text-brass">
+                  <span class="w-5 h-px bg-brass/70" aria-hidden="true" />
+                  <span>برشته‌کاری مستقیم</span>
+                </span>
+                <template v-if="roastInfo">
+                  <span class="w-1 h-1 rounded-full bg-hairline-strong" aria-hidden="true" />
+                  <span class="inline-flex items-center gap-1 text-ink-soft tabular-nums">
+                    <Flame class="w-3.5 h-3.5 text-brass shrink-0" :stroke-width="1.75" />
+                    {{ roastInfo.freshnessLabel }} —
+                    {{ toPersianDigits(roastInfo.formattedDate) }}
                   </span>
-                  <template v-if="roastInfo">
-                    <span class="w-1 h-1 rounded-full bg-hairline-strong" aria-hidden="true" />
-                    <span class="inline-flex items-center gap-1 text-ink-soft tabular-nums">
-                      <Flame class="w-3.5 h-3.5 text-brass shrink-0" :stroke-width="1.75" />
-                      {{ roastInfo.freshnessLabel }} —
-                      {{ toPersianDigits(roastInfo.formattedDate) }}
-                    </span>
-                  </template>
-                </div>
-
-                <h1 class="text-2xl sm:text-4xl font-black text-ink tracking-tight leading-tight">
-                  {{ mainProduct.name }}
-                </h1>
-                <p class="text-xs sm:text-sm text-ink-muted leading-7 max-w-2xl">
-                  {{ productDescription }}
-                </p>
+                </template>
               </div>
 
-              <WeightSelector
-                :weights="availableWeights"
-                :selected-weight="selectedWeight"
-                :is-custom-weight="isCustomWeight"
-                :custom-weight-val="customWeightVal"
-                :allow-custom-weight="allowCustomWeight"
-                :min-custom-weight-grams="minCustomWeightGrams"
-                :max-custom-weight-grams="maxCustomWeightGrams"
-                :product-copy="siteContent.product"
-                @select-preset="selectPresetWeight"
-                @enable-custom="enableCustomWeight"
-                @update-custom="updateCustomWeight"
-                @blur-custom="normalizeCustomWeightOnBlur"
-              />
-
-              <BlendSelector
-                v-model:selected-blend="selectedBlend"
-                :blends="availableBlends"
-                :blend-profile="blendProfile"
-                :product-copy="siteContent.product"
-              />
-
-              <GrindSelector
-                v-model:selected-grind="selectedGrind"
-                :grinds="availableGrinds"
-                :product-copy="siteContent.product"
-              />
-
-              <QuantitySelector
-                v-model:quantity="quantity"
-                :remaining-stock-count="remainingStockCount"
-                :product-copy="siteContent.product"
-              />
-
-              <PriceSummary
-                :base-price="priceMetrics.basePrice"
-                :final-price="priceMetrics.finalPrice"
-                :is-out-of-stock="isOutOfStock"
-                :product-copy="siteContent.product"
-                :roast-info="roastInfo"
-                @checkout="addSelectionToCart"
-              />
+              <h1 class="text-2xl sm:text-4xl font-black text-ink tracking-tight leading-tight">
+                {{ mainProduct.name }}
+              </h1>
+              <p class="text-xs sm:text-sm text-ink-muted leading-7 max-w-2xl">
+                {{ productDescription }}
+              </p>
             </div>
+          </div>
+
+          <div class="pt-8">
+            <BlendProductShowcase
+              :blends="availableBlends"
+              :fallback-image-url="espressoCoverImage"
+              :product-copy="siteContent.product"
+              :roast-info="roastInfo"
+              :calculate-price="calculateBlendPriceForWeight"
+              :is-out-of-stock="isBlendWeightOutOfStock"
+              @add-variant="(blend, grams) => addBlendVariantToCart(blend, grams, 1)"
+            />
           </div>
         </SectionErrorBoundary>
 
@@ -438,13 +388,6 @@ useHead({
           @dismiss-success="commentSuccessMessage = null"
         />
 
-        <MobileStickyBar
-          :base-price="priceMetrics.basePrice"
-          :final-price="priceMetrics.finalPrice"
-          :is-out-of-stock="isOutOfStock"
-          :product-copy="siteContent.product"
-          @checkout="addSelectionToCart"
-        />
       </div>
 
       <SectionErrorBoundary wrapper-class="max-w-7xl mx-auto px-4">

@@ -119,6 +119,10 @@ function getOrderTotalPacks(order: OrderDto): number {
                   {{ pCopy.joinDateLabel }}
                   <strong class="text-ink-soft font-medium">{{ formatPersianJalaliDate(user?.createdAt) }}</strong>
                 </span>
+                <span v-if="user?.birthDate">
+                  تاریخ تولد:
+                  <strong class="text-ink-soft font-medium">{{ toPersianDigits(user.birthDate) }}</strong>
+                </span>
               </p>
             </div>
 

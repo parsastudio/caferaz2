@@ -42,7 +42,10 @@ const totalCount = computed(() =>
             v-if="line.itemType === 'custom_blend'"
             class="text-[11px] text-ink-muted leading-5"
           >
-            {{ line.unitLabel }} — {{ line.blend }} — {{ line.grind }}
+            {{ line.unitLabel }} — {{ line.blend }} —
+            <span :class="line.grind ? '' : 'text-brass font-medium'">
+              {{ line.grind || 'آسیاب انتخاب نشده' }}
+            </span>
           </p>
           <p v-else-if="line.unitLabel" class="text-[11px] text-ink-muted">
             {{ line.unitLabel }}

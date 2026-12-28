@@ -34,6 +34,10 @@ async function cleanupOrphanMediaAssets() {
           SELECT 1 FROM ${catalogItems}
           WHERE ${catalogItems.imageUrl} = '/media/' || ${mediaAssets.filename}
         )`,
+        sql`NOT EXISTS (
+          SELECT 1 FROM ${espressoBlendOptions}
+          WHERE ${espressoBlendOptions.imageUrl} = '/media/' || ${mediaAssets.filename}
+        )`,
       ),
     )
     .returning({ filename: mediaAssets.filename });

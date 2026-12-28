@@ -17,6 +17,7 @@ defineProps<Props>();
 const firstName = defineModel<string>('firstName', { required: true });
 const lastName = defineModel<string>('lastName', { required: true });
 const phone = defineModel<string>('phone', { required: true });
+const birthDate = defineModel<string>('birthDate', { default: '' });
 const honeypot = defineModel<string>('honeypot', { required: true });
 
 const emit = defineEmits<{
@@ -151,6 +152,12 @@ function handlePhoneInput(event: Event) {
           {{ fieldErrors.phone }}
         </p>
       </div>
+
+      <JalaliBirthDatePicker
+        v-model="birthDate"
+        :disabled="isCheckingPhone"
+        :error="fieldErrors.birthDate"
+      />
     </template>
 
     <div class="pt-1">
@@ -198,7 +205,7 @@ function handlePhoneInput(event: Event) {
           {{
             isCheckingPhone
               ? checkoutCopy.checkingButton
-              : checkoutCopy.nextStepButton
+              : checkoutCopy.getOtpCodeButton
           }}
         </BaseButton>
       </div>

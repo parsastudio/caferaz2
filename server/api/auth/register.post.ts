@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm';
+
 export default defineEventHandler(async (event) => {
-  const input = await readValidatedBody(
-    event,
+  const input = await readValidatedBody(    event,
     RegisterUserInputSchema,
     'اطلاعات ثبت‌نام ناقص است.',
   );
@@ -19,6 +20,13 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const cleanBirthDate = input.birthDate?.trim() || null;
+  const [existingUser] = await db
+    .select({ id: users.id, birthDate: users.birthDate })
+    .from(users)
+    .where(eq(users.phone, input.phone))
+    .limit(1);
+
   const [userRow] = await db
     .insert(users)
     .values({
@@ -26,12 +34,15 @@ export default defineEventHandler(async (event) => {
       phone: input.phone,
       name: input.name,
       address: input.address,
+      birthDate: cleanBirthDate,
     })
     .onConflictDoUpdate({
       target: users.phone,
       set: {
         name: input.name,
         address: input.address,
+        birthDate: existingUser?.birthDate || cleanBirthDate,
+        updatedAt: new Date(),
       },
     })
     .returning();

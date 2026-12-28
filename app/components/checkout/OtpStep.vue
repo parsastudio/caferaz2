@@ -135,7 +135,7 @@ function formatTime(seconds: number): string {
             {{
               isSubmitting
                 ? checkoutCopy.verifyingButton
-                : checkoutCopy.verifyAndSubmitButton
+                : 'تایید شماره و ادامه'
             }}
           </span>
         </BaseButton>

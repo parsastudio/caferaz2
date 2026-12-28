@@ -12,6 +12,7 @@ function getInitialCheckoutState() {
     firstName: '',
     lastName: '',
     phone: '',
+    birthDate: '',
     destination: 'tehran' as DeliveryDestination,
     postalCode: '',
     paymentMethod: 'cod' as PaymentMethod,
@@ -39,11 +40,19 @@ function getInitialCheckoutState() {
 
 export function useCheckoutFlow() {
   const { currentUser, setAuthStatus } = useAuthState();
-  const { mainProduct, shippingConfig, catalogItemsById, serverTodayStr } =
-    useSiteData();
+  const {
+    mainProduct,
+    espressoConfig,
+    siteContent,
+    shippingConfig,
+    catalogItemsById,
+    serverTodayStr,
+  } = useSiteData();
   const {
     detailedLines,
     priceMetrics: cartPriceMetrics,
+    updateCustomBlendGrind,
+    applyGrindToAllCustomBlends,
     toApiCartItems,
     clearCart,
   } = useCart();
@@ -60,6 +69,7 @@ export function useCheckoutFlow() {
     firstName,
     lastName,
     phone,
+    birthDate,
     destination,
     postalCode,
     paymentMethod,
@@ -176,6 +186,19 @@ export function useCheckoutFlow() {
     },
     { immediate: true },
   );
+
+  const availableGrinds = computed<EspressoGrindOptionDto[]>(() => {
+    const dbGrinds = espressoConfig.value?.grinds ?? [];
+    if (dbGrinds.length > 0) return dbGrinds;
+    return siteContent.value.product.grinds.map((g, idx) => ({
+      id: `fb_g_${idx}`,
+      productId: '',
+      title: g.value,
+      description: g.desc,
+      isActive: true,
+      sortOrder: idx,
+    }));
+  });
 
   const summaryLines = computed<DetailedCartLine[]>(() => detailedLines.value);
   const basePrice = computed(() => cartPriceMetrics.value.basePrice);
@@ -330,8 +353,16 @@ export function useCheckoutFlow() {
       return;
     }
 
-    otpPurpose.value = 'checkout';
-    step.value = 'shipping';
+    isCheckingPhone.value = true;
+    try {
+      otpPurpose.value = 'checkout';
+      const sent = await sendOtpChallenge(cleanPhone);
+      if (sent) {
+        step.value = 'otp';
+      }
+    } finally {
+      isCheckingPhone.value = false;
+    }
   }
 
   async function executeOrderSubmission(otpCode?: string) {
@@ -359,6 +390,7 @@ export function useCheckoutFlow() {
           cartItems: apiItems,
           customerName: fullName,
           customerPhone: cleanPhone,
+          customerBirthDate: birthDate.value.trim() || undefined,
           customerAddress: shippingAddress.value.trim(),
           destination: destination.value,
           postalCode: postalCode.value.trim() || undefined,
@@ -456,26 +488,19 @@ export function useCheckoutFlow() {
           'برای ارسال با پست پیشتاز، کد پستی دقیق ۱۰ رقمی الزامی است.';
       }
     }
+    const hasMissingGrind = detailedLines.value.some(
+      (line) => line.itemType === 'custom_blend' && !line.grind?.trim(),
+    );
+    if (hasMissingGrind) {
+      errors.grind =
+        'لطفاً نوع آسیاب را برای تمام بسته‌های قهوه اسپرسو انتخاب کنید.';
+    }
     if (Object.keys(errors).length > 0) {
       fieldErrors.value = errors;
       return;
     }
 
-    if (isLoggedInUser.value) {
-      await executeOrderSubmission();
-      return;
-    }
-
-    isSubmitting.value = true;
-    try {
-      const sent = await sendOtpChallenge(normalizePhone(phone.value));
-      if (sent) {
-        otpPurpose.value = 'checkout';
-        step.value = 'otp';
-      }
-    } finally {
-      isSubmitting.value = false;
-    }
+    await executeOrderSubmission();
   }
 
   async function handleOtpSubmit() {
@@ -491,45 +516,50 @@ export function useCheckoutFlow() {
       return;
     }
 
-    if (otpPurpose.value === 'login') {
-      isSubmitting.value = true;
-      try {
-        const res = await $fetch<{
-          success: boolean;
-          user: UserDto;
-          authStatus: GlobalStatusBarData;
-        }>('/api/auth/login-otp', {
-          method: 'POST',
-          body: {
-            phone: normalizePhone(phone.value),
-            otp: cleanOtp,
-          },
-        });
+    isSubmitting.value = true;
+    try {
+      const res = await $fetch<{
+        success: boolean;
+        user: UserDto;
+        authStatus: GlobalStatusBarData;
+      }>('/api/auth/verify-phone', {
+        method: 'POST',
+        body: {
+          phone: normalizePhone(phone.value),
+          otp: cleanOtp,
+          firstName: firstName.value.trim() || undefined,
+          lastName: lastName.value.trim() || undefined,
+          birthDate: birthDate.value.trim() || undefined,
+          isLoginMode: otpPurpose.value === 'login',
+        },
+      });
 
-        if (res.user) {
-          const parts = res.user.name.trim().split(/\s+/);
-          firstName.value = parts[0] || '';
-          lastName.value = parts.slice(1).join(' ') || '';
-          shippingAddress.value = res.user.address || '';
+      if (res.user) {
+        const parts = res.user.name.trim().split(/\s+/);
+        firstName.value = parts[0] || firstName.value;
+        lastName.value = parts.slice(1).join(' ') || lastName.value;
+        if (!shippingAddress.value && res.user.address) {
+          shippingAddress.value = res.user.address;
         }
-        if (res.authStatus) {
-          setAuthStatus(res.authStatus);
+        if (res.user.birthDate) {
+          birthDate.value = res.user.birthDate;
         }
-        isLoggedInUser.value = true;
-        isLoginMode.value = false;
-        otp.value = '';
-        stopOtpTimer();
-        step.value = 'shipping';
-      } catch (err) {
-        errorMessage.value = extractErrorMessage(
-          err,
-          'کد تایید وارد شده نادرست است.',
-        );
-      } finally {
-        isSubmitting.value = false;
       }
-    } else {
-      await executeOrderSubmission(cleanOtp);
+      if (res.authStatus) {
+        setAuthStatus(res.authStatus);
+      }
+      isLoggedInUser.value = true;
+      isLoginMode.value = false;
+      otp.value = '';
+      stopOtpTimer();
+      step.value = 'shipping';
+    } catch (err) {
+      errorMessage.value = extractErrorMessage(
+        err,
+        'کد تایید وارد شده نادرست است.',
+      );
+    } finally {
+      isSubmitting.value = false;
     }
   }
 
@@ -550,7 +580,8 @@ export function useCheckoutFlow() {
     if (step.value === 'shipping') {
       step.value = 'user_info';
     } else if (step.value === 'otp') {
-      step.value = otpPurpose.value === 'login' ? 'user_info' : 'shipping';
+      stopOtpTimer();
+      step.value = 'user_info';
     }
   }
 
@@ -582,6 +613,10 @@ export function useCheckoutFlow() {
     firstName,
     lastName,
     phone,
+    birthDate,
+    availableGrinds,
+    updateCustomBlendGrind,
+    applyGrindToAllCustomBlends,
     destination,
     postalCode,
     paymentMethod,

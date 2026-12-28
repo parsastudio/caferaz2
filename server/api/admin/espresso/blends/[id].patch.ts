@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
       ...(input.description !== undefined
         ? { description: input.description }
         : {}),
+      ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
       ...(input.arabicaPct !== undefined
         ? { arabicaPct: input.arabicaPct }
         : {}),

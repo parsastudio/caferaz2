@@ -164,6 +164,7 @@ export const espressoBlendOptions = pgTable(
       .references(() => products.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
+    imageUrl: text('image_url'),
     arabicaPct: integer('arabica_pct').notNull(),
     robustaPct: integer('robusta_pct').notNull(),
     caffeine: integer('caffeine').notNull().default(50),
@@ -314,6 +315,7 @@ export const users = pgTable('users', {
     .notNull()
     .defaultNow(),
   address: text('address'),
+  birthDate: text('birth_date'),
 });
 
 export const coupons = pgTable(

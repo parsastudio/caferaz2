@@ -101,11 +101,57 @@ function isLeapJalaaliYear(jy: number): boolean {
   return jalCal(jy).leap === 0;
 }
 
-function jalaaliMonthLength(jy: number, jm: number): number {
+export const JALALI_MONTH_NAMES = [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+] as const;
+
+export function getJalaliMonthLength(jy: number, jm: number): number {
   if (jm <= 6) return 31;
   if (jm <= 11) return 30;
   if (isLeapJalaaliYear(jy)) return 30;
   return 29;
+}
+
+export function getJalaliBirthMonth(
+  birthDate: string | null | undefined,
+): number | null {
+  if (!birthDate || !birthDate.trim()) return null;
+  const clean = toEnglishDigits(birthDate.trim());
+  const match = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (!match) return null;
+  const month = parseInt(match[2]!, 10);
+  if (Number.isNaN(month) || month < 1 || month > 12) return null;
+  return month;
+}
+
+export function getCurrentJalaliMonthNumber(todayGregorianStr?: string): number {
+  const tehranToday = todayGregorianStr || getTehranTodayString();
+  const parts = tehranToday.split('-').map((p) => parseInt(p, 10));
+  return toJalaali(parts[0] || 2026, parts[1] || 1, parts[2] || 1).jm;
+}
+
+export function isBirthDateInCurrentJalaliMonth(
+  birthDate: string | null | undefined,
+  todayGregorianStr?: string,
+): boolean {
+  const birthMonth = getJalaliBirthMonth(birthDate);
+  if (birthMonth === null) return false;
+  return birthMonth === getCurrentJalaliMonthNumber(todayGregorianStr);
+}
+
+function jalaaliMonthLength(jy: number, jm: number): number {
+  return getJalaliMonthLength(jy, jm);
 }
 
 function extractTehranDateParts(date: Date): {

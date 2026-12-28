@@ -15,6 +15,7 @@ export function useAuthState() {
     clearNuxtData([
       'user-profile-orders',
       'admin-orders-list',
+      'admin-users-list',
       'admin-comments-list',
       'admin-coupons-list',
       'admin-dashboard-summary',

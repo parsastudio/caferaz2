@@ -8,7 +8,11 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
 
 export const MEDIA_UPLOAD_FILENAME_REGEX = /^[a-f0-9-]{36}\.webp$/i;
 
-export const MediaPurposeSchema = z.enum(['section_cover', 'catalog_item']);
+export const MediaPurposeSchema = z.enum([
+  'section_cover',
+  'catalog_item',
+  'blend_image',
+]);
 
 export const MediaAssetDtoSchema = z.object({
   id: z.string(),

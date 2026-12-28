@@ -39,7 +39,9 @@ const sortBy = ref<CatalogSortOption>('recommended');
 const viewMode = ref<CatalogViewMode>('gallery');
 const inspectedItemId = ref<string | null>(null);
 
-const showToolbar = computed(() => (data.value?.items.length ?? 0) > 6);
+const showToolbar = computed(
+  () => props.slug !== 'instant' && (data.value?.items.length ?? 0) > 6,
+);
 
 const availableBadges = computed(() =>
   extractCatalogBadges(data.value?.items ?? []),

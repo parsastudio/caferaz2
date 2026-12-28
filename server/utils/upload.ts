@@ -11,6 +11,7 @@ const MAX_DIMENSIONS_BY_PURPOSE: Record<
 > = {
   section_cover: { width: 1200, height: 1200 },
   catalog_item: { width: 720, height: 720 },
+  blend_image: { width: 720, height: 720 },
 };
 
 const MAX_INPUT_PIXELS = 40_000_000;

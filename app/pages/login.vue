@@ -29,6 +29,7 @@ const step = ref<'phone_or_details' | 'otp'>('phone_or_details');
 
 const phone = ref('');
 const name = ref('');
+const birthDate = ref('');
 const address = ref('');
 const otp = ref('');
 const honeypot = ref('');
@@ -214,6 +215,7 @@ async function handleOtpVerify() {
           phone: cleanPhone,
           name: name.value.trim(),
           address: address.value.trim(),
+          birthDate: birthDate.value.trim() || undefined,
           otp: cleanOtp,
         },
       });
@@ -383,6 +385,11 @@ async function handleOtpVerify() {
                     class="w-full bg-surface-sunken border border-hairline-strong focus:border-brass focus:ring-1 focus:ring-brass/30 rounded-lg px-4 py-2.5 text-sm text-ink outline-none text-right"
                   />
                 </div>
+
+                <JalaliBirthDatePicker
+                  v-model="birthDate"
+                  :disabled="isSubmitting"
+                />
 
                 <div class="space-y-1.5 text-right">
                   <label class="text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5">

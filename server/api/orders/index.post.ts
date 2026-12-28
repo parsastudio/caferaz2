@@ -251,6 +251,7 @@ export default defineEventHandler(async (event) => {
 
     // ۵. ایجاد کاربر جدید بدون بازنویسی بی‌صدای نام و آدرس کاربران قبلی
     const rawCleanAddress = payload.customerAddress.trim();
+    const cleanBirthDate = payload.customerBirthDate?.trim() || null;
     const [existingUser] = await tx
       .select()
       .from(users)
@@ -266,6 +267,7 @@ export default defineEventHandler(async (event) => {
           phone: cleanPhone,
           name: payload.customerName,
           address: rawCleanAddress,
+          birthDate: cleanBirthDate,
         })
         .onConflictDoNothing()
         .returning();
@@ -279,10 +281,17 @@ export default defineEventHandler(async (event) => {
           .limit(1);
         userRow = refetched;
       }
-    } else if (!userRow.address && rawCleanAddress) {
+    } else if (
+      (!userRow.address && rawCleanAddress) ||
+      (!userRow.birthDate && cleanBirthDate)
+    ) {
       const [updatedUser] = await tx
         .update(users)
-        .set({ address: rawCleanAddress })
+        .set({
+          address: userRow.address || rawCleanAddress,
+          birthDate: userRow.birthDate || cleanBirthDate,
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, userRow.id))
         .returning();
       if (updatedUser) userRow = updatedUser;

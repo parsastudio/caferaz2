@@ -26,6 +26,7 @@ export function useCoffeeCustomizer(
       productId: '',
       title: b.value,
       description: b.desc,
+      imageUrl: null,
       arabicaPct: Math.round(b.profile.arabica),
       robustaPct: 100 - Math.round(b.profile.arabica),
       caffeine: Math.round(b.profile.caffeine),
@@ -250,22 +251,85 @@ export function useCoffeeCustomizer(
     }
   }
 
+  function calculateBlendPriceForWeight(
+    blendOpt: EspressoBlendOptionDto,
+    weightGrams: number,
+  ) {
+    if (!product.value) {
+      return { basePrice: 0, finalPrice: 0 };
+    }
+    const res = calculateCartPriceMetrics({
+      pricing: product.value.pricing,
+      lines: [
+        {
+          itemType: 'custom_blend',
+          sectionId: product.value.sectionId ?? null,
+          productId: product.value.id,
+          weightGrams,
+          quantity: 1,
+          arabicaPct: blendOpt.arabicaPct,
+          robustaPct: blendOpt.robustaPct,
+        },
+      ],
+      activeCoupons: activeCoupons.value,
+      serverTodayStr: serverTodayStr.value,
+    });
+    return {
+      basePrice: res.basePrice,
+      finalPrice: res.finalPrice,
+    };
+  }
+
+  function isBlendWeightOutOfStock(
+    blendOpt: EspressoBlendOptionDto,
+    weightGrams: number,
+  ): boolean {
+    const maxPacks = calculateMaxPacksForBlend({
+      stockArabicaGrams: availableArabicaForSelection.value,
+      stockRobustaGrams: availableRobustaForSelection.value,
+      weightGrams,
+      arabicaPct: blendOpt.arabicaPct,
+      robustaPct: blendOpt.robustaPct,
+    });
+    return maxPacks <= 0;
+  }
+
+  function addBlendVariantToCart(
+    blendOpt: EspressoBlendOptionDto,
+    weightGrams: number,
+    qty = 1,
+  ) {
+    if (!product.value) return;
+    if (isBlendWeightOutOfStock(blendOpt, weightGrams)) return;
+
+    addCustomBlend({
+      sectionId: product.value.sectionId ?? null,
+      productId: product.value.id,
+      blendOptionId: !blendOpt.id.startsWith('fb_') ? blendOpt.id : undefined,
+      weightGrams,
+      quantity: qty,
+      blend: blendOpt.title,
+      grind: '',
+      arabicaPct: Math.round(blendOpt.arabicaPct),
+      robustaPct: 100 - Math.round(blendOpt.arabicaPct),
+    });
+
+    openDrawer();
+  }
+
   function addSelectionToCart() {
     if (!product.value || isOutOfStock.value) return;
     const blendOpt = activeBlendOption.value;
-    const grindOpt = activeGrindOption.value;
 
     addCustomBlend({
       sectionId: product.value.sectionId ?? null,
       productId: product.value.id,
       blendOptionId:
         blendOpt && !blendOpt.id.startsWith('fb_') ? blendOpt.id : undefined,
-      grindOptionId:
-        grindOpt && !grindOpt.id.startsWith('fb_') ? grindOpt.id : undefined,
       weightGrams: computedWeight.value,
       quantity: quantity.value,
       blend: blendOpt?.title ?? selectedBlend.value,
-      grind: grindOpt?.title ?? selectedGrind.value,
+      grind: '',
       arabicaPct: Math.round(blendProfile.value.arabica),
       robustaPct: 100 - Math.round(blendProfile.value.arabica),
     });
@@ -297,6 +361,9 @@ export function useCoffeeCustomizer(
     enableCustomWeight,
     updateCustomWeight,
     normalizeCustomWeightOnBlur,
+    calculateBlendPriceForWeight,
+    isBlendWeightOutOfStock,
+    addBlendVariantToCart,
     addSelectionToCart,
   };
 }

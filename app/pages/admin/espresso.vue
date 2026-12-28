@@ -22,6 +22,7 @@ definePageMeta({
 
 const toast = useToast();
 const { mainProduct } = useSiteData();
+const { uploadingKey, uploadErrors, uploadImage } = useAdminUpload();
 
 const { data, status, error, refresh } = await useFetch<{
   product: ProductDto;
@@ -239,6 +240,7 @@ async function handleToggleWeight(item: EspressoWeightOptionDto) {
 // مدیریت بلندها
 const blendTitle = ref('');
 const blendDesc = ref('');
+const blendImageUrl = ref<string | null>(null);
 const blendArabicaPct = ref<number>(50);
 const blendCaffeine = ref<number>(60);
 const blendBody = ref<number>(60);
@@ -248,12 +250,62 @@ const blendOrder = ref<number>(0);
 
 const blendRobustaPct = computed(() => 100 - blendArabicaPct.value);
 
+async function handleSelectNewBlendImage(file: File) {
+  const url = await uploadImage('blend_new', file, 'blend_image');
+  if (url) {
+    blendImageUrl.value = url;
+  }
+}
+
+async function handleUpdateBlendImage(
+  item: EspressoBlendOptionDto,
+  file: File,
+) {
+  const url = await uploadImage(`blend_${item.id}`, file, 'blend_image');
+  if (!url || !data.value) return;
+  try {
+    const res = await $fetch<{
+      success: boolean;
+      option: EspressoBlendOptionDto;
+    }>(`/api/admin/espresso/blends/${item.id}`, {
+      method: 'PATCH',
+      body: { imageUrl: url },
+    });
+    data.value.config.blends = data.value.config.blends.map((b) =>
+      b.id === item.id ? res.option : b,
+    );
+    toast.success('تصویر ترکیب ذخیره شد.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در ذخیره تصویر ترکیب.'));
+  }
+}
+
+async function handleRemoveBlendImage(item: EspressoBlendOptionDto) {
+  if (!data.value) return;
+  try {
+    const res = await $fetch<{
+      success: boolean;
+      option: EspressoBlendOptionDto;
+    }>(`/api/admin/espresso/blends/${item.id}`, {
+      method: 'PATCH',
+      body: { imageUrl: null },
+    });
+    data.value.config.blends = data.value.config.blends.map((b) =>
+      b.id === item.id ? res.option : b,
+    );
+    toast.success('تصویر ترکیب حذف شد.');
+  } catch (err) {
+    toast.error(extractErrorMessage(err, 'خطا در حذف تصویر ترکیب.'));
+  }
+}
+
 async function handleAddBlend() {
   if (!data.value?.product || isSubmitting.value) return;
   const parsed = CreateEspressoBlendOptionInputSchema.safeParse({
     productId: data.value.product.id,
     title: blendTitle.value,
     description: blendDesc.value,
+    imageUrl: blendImageUrl.value,
     arabicaPct: Number(blendArabicaPct.value),
     robustaPct: 100 - Number(blendArabicaPct.value),
     caffeine: Number(blendCaffeine.value),
@@ -284,6 +336,7 @@ async function handleAddBlend() {
     );
     blendTitle.value = '';
     blendDesc.value = '';
+    blendImageUrl.value = null;
     blendTasteNote.value = '';
     toast.success(res.message);
   } catch (err) {
@@ -814,6 +867,18 @@ async function executeConfirmedDelete() {
               />
             </div>
 
+            <div class="max-w-xs">
+              <AdminImageUploader
+                :image-url="blendImageUrl"
+                aspect-class="aspect-[16/10]"
+                recommendation="تصویر ترکیب (اختیاری - نسبت ۱۶:۱۰)"
+                :is-uploading="uploadingKey === 'blend_new'"
+                :error="uploadErrors.blend_new"
+                @select-file="handleSelectNewBlendImage"
+                @remove="blendImageUrl = null"
+              />
+            </div>
+
             <div class="bg-stone-950/70 border border-stone-800 rounded-2xl p-4 space-y-4">
               <div class="flex items-center justify-between text-xs font-black">
                 <span class="text-stone-300">روبوستا: {{ toPersianDigits(blendRobustaPct) }}٪</span>
@@ -913,6 +978,15 @@ async function executeConfirmedDelete() {
                 <div :style="{ width: `${b.robustaPct}%` }" class="h-full bg-stone-700" />
                 <div :style="{ width: `${b.arabicaPct}%` }" class="h-full bg-gold-500" />
               </div>
+              <AdminImageUploader
+                :image-url="b.imageUrl"
+                aspect-class="aspect-[16/10]"
+                recommendation="تصویر نمایشی این ترکیب"
+                :is-uploading="uploadingKey === `blend_${b.id}`"
+                :error="uploadErrors[`blend_${b.id}`]"
+                @select-file="(file) => handleUpdateBlendImage(b, file)"
+                @remove="handleRemoveBlendImage(b)"
+              />
               <div class="flex justify-between text-[10px] text-stone-400 font-sans">
                 <span>روبوستا {{ toPersianDigits(b.robustaPct) }}٪ / عربیکا {{ toPersianDigits(b.arabicaPct) }}٪</span>
                 <span class="text-gold-400 font-bold">{{ b.tasteNote }}</span>

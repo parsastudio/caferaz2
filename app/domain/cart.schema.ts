@@ -11,7 +11,7 @@ export const CartCustomBlendItemSchema = z.object({
   weightGrams: z.number().int().min(100).max(50_000),
   quantity: z.number().int().min(1).max(500),
   blend: NormalizedStringSchema.pipe(z.string().min(1)),
-  grind: NormalizedStringSchema.pipe(z.string().min(1)),
+  grind: NormalizedStringSchema.default(''),
   arabicaPct: z.number().int().min(0).max(100),
   robustaPct: z.number().int().min(0).max(100),
 });

@@ -4,6 +4,7 @@ import {
   NormalizedMultilineStringSchema,
   IranianPhoneSchema,
   OtpCodeSchema,
+  OptionalJalaliDateStringSchema,
 } from './shared.schema';
 
 export const SessionScopeSchema = z.enum(['admin', 'user', 'form']);
@@ -19,6 +20,19 @@ export const UserDtoSchema = z.object({
   phone: z.string(),
   createdAt: z.string(),
   address: z.string().optional(),
+  birthDate: z.string().optional(),
+});
+
+export const AdminUserSummaryDtoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  birthDate: z.string().nullable(),
+  address: z.string().nullable(),
+  createdAt: z.string(),
+  ordersCount: z.number().int().min(0),
+  totalSpent: z.number().int().min(0),
+  lastOrderAt: z.string().nullable(),
 });
 
 export const AdminLoginInputSchema = z.object({
@@ -70,7 +84,17 @@ export const RegisterUserInputSchema = z.object({
   address: NormalizedMultilineStringSchema.pipe(
     z.string().min(5, 'آدرس باید حداقل ۵ کاراکتر باشد.').max(500),
   ),
+  birthDate: OptionalJalaliDateStringSchema,
   otp: OtpCodeSchema,
+});
+
+export const VerifyPhoneForCheckoutInputSchema = z.object({
+  phone: IranianPhoneSchema,
+  otp: OtpCodeSchema,
+  firstName: NormalizedStringSchema.optional(),
+  lastName: NormalizedStringSchema.optional(),
+  birthDate: OptionalJalaliDateStringSchema,
+  isLoginMode: z.boolean().default(false),
 });
 
 export const GlobalStatusBarDataSchema = z.discriminatedUnion('type', [
@@ -98,6 +122,7 @@ export const GlobalStatusBarDataSchema = z.discriminatedUnion('type', [
 export type SessionScope = z.infer<typeof SessionScopeSchema>;
 export type SmsSendResult = z.infer<typeof SmsSendResultSchema>;
 export type UserDto = z.infer<typeof UserDtoSchema>;
+export type AdminUserSummaryDto = z.infer<typeof AdminUserSummaryDtoSchema>;
 export type AdminLoginInput = z.infer<typeof AdminLoginInputSchema>;
 export type UpdateAdminPasswordInput = z.infer<typeof UpdateAdminPasswordInputSchema>;
 export type CheckPhoneInput = z.infer<typeof CheckPhoneInputSchema>;
@@ -105,4 +130,7 @@ export type CheckPhoneResponse = z.infer<typeof CheckPhoneResponseSchema>;
 export type SendOtpInput = z.infer<typeof SendOtpInputSchema>;
 export type LoginUserWithOtpInput = z.infer<typeof LoginUserWithOtpInputSchema>;
 export type RegisterUserInput = z.infer<typeof RegisterUserInputSchema>;
+export type VerifyPhoneForCheckoutInput = z.infer<
+  typeof VerifyPhoneForCheckoutInputSchema
+>;
 export type GlobalStatusBarData = z.infer<typeof GlobalStatusBarDataSchema>;
